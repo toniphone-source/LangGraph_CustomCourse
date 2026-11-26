@@ -1,0 +1,13 @@
+LangGraph Course 1: quick start
+================================
+
+You need: Python 3.10+ (python.org, tick "Add python.exe to PATH"), VS Code, and Claude Code.
+
+1. Unzip this folder anywhere.
+2. In VS Code: File > Open Folder... > choose the "langgraph-course" folder.
+3. Open Claude Code and type:   set up the course
+   (Claude installs everything and checks it works.)
+4. Open course.html in Chrome and click "Start here".
+
+Stuck on an exercise? Ask Claude:  why is my module 2 exercise failing?
+Claude will explain the problem without giving away the answer.

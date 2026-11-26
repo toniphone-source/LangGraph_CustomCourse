@@ -1,0 +1,8 @@
+langgraph==1.2.22
+anthropic==2.10.0
+# jiter 0.19.0 is blocked by Windows Smart App Control on some PCs; 0.18.0 works
+jiter==0.18.0
+flask==3.1.3
+# only needed to rebuild course.html with build_site.py:
+markdown==3.11.3
+pygments==2.21.0

@@ -1,0 +1,710 @@
+<title>LangGraph State &amp; Graphs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a lab-notebook page on faint graph paper; one reading column, figures wider than the text. */
+:root {
+  --bg: #f3f6f8;          /* graph paper */
+  --surface: #ffffff;
+  --fg: #16202a;
+  --muted: #5b6875;
+  --line: #c6d0d9;
+  --grid: #e3e9ee;
+  --node: #2a5bd0;        /* nodes, edges in play */
+  --state: #b86a00;       /* the state dict travelling through */
+  --state-bg: #fff2da;
+  --add: #1c8549;         /* new / added values */
+  --add-bg: #e1f3e8;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1418; --surface: #151d23; --fg: #e5ecf1; --muted: #93a2ae; --line: #2d3a45; --grid: #1a242c;
+    --node: #7ea4ff; --state: #f0a93c; --state-bg: #3a2a0e; --add: #4fc48b; --add-bg: #11301f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1418; --surface: #151d23; --fg: #e5ecf1; --muted: #93a2ae; --line: #2d3a45; --grid: #1a242c;
+  --node: #7ea4ff; --state: #f0a93c; --state-bg: #3a2a0e; --add: #4fc48b; --add-bg: #11301f;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+  color: var(--fg);
+  font: 16px/1.65 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+.page { max-width: 1040px; margin: 0 auto; display: grid; gap: 64px; }
+.prose { max-width: 680px; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -0.01em; }
+p { margin: 0; }
+.stack { display: grid; gap: 16px; }
+.eyebrow { font: 600 12px/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--state); }
+.lede { font-size: 1.15rem; color: var(--muted); max-width: 640px; }
+code, pre { font-family: var(--font-mono); font-size: 0.86em; }
+:not(pre) > code { background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 0.05em 0.35em; }
+pre {
+  margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 14px 16px; overflow-x: auto; line-height: 1.55; font-size: 13px;
+}
+pre .k { color: var(--node); font-weight: 600; }
+pre .s { color: var(--add); }
+pre .c { color: var(--muted); font-style: italic; }
+pre .st { color: var(--state); font-weight: 600; }
+
+/* figures */
+figure { margin: 0; display: grid; gap: 10px; }
+.fig-frame { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; overflow-x: auto; }
+figure svg { display: block; width: 100%; height: auto; min-width: 560px; color: var(--fg); }
+figcaption { color: var(--muted); font-size: 0.92rem; max-width: 680px; }
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 820px) { .two-col { grid-template-columns: minmax(0, 1fr); } }
+
+/* SVG vocabulary, shared by every diagram */
+svg text { font-family: var(--font-body); font-size: 13px; fill: currentColor; }
+svg .mono { font-family: var(--font-mono); font-size: 12px; }
+svg .small { font-size: 11.5px; fill: var(--muted); }
+svg .lbl { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; fill: var(--muted); }
+svg .lbl-state { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; fill: var(--state); font-weight: 600; }
+svg .node-box { fill: var(--surface); stroke: var(--node); stroke-width: 1.6; }
+svg .term-box { fill: var(--fg); stroke: none; }
+svg .term-text { fill: var(--bg); font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; }
+svg .node-title { font-weight: 600; }
+svg .edge { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+svg .edge.dashed { stroke-dasharray: 6 5; }
+svg .arrowhead { fill: var(--muted); }
+svg .arrowhead.on { fill: var(--node); }
+svg .dots { fill: none; stroke: var(--state); stroke-width: 1.4; stroke-dasharray: 2 4; }
+svg .card { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+svg .card.state { fill: var(--state-bg); stroke: var(--state); stroke-width: 1.6; }
+svg .hl-add { fill: var(--add-bg); }
+svg .hl-chg { fill: var(--state-bg); }
+svg .panel { fill: none; stroke: var(--line); stroke-width: 1.2; }
+svg .band { fill: var(--bg); stroke: var(--line); }
+svg .chip { fill: var(--bg); stroke: var(--line); }
+svg .chip.add { fill: var(--add-bg); stroke: var(--add); }
+svg .chip.old { fill: none; stroke: var(--line); stroke-dasharray: 3 3; }
+svg .strike { stroke: var(--muted); stroke-width: 1.4; }
+svg .snap { fill: var(--state-bg); stroke: var(--state); }
+svg .accent-text { fill: var(--state); font-weight: 600; }
+svg .ok-box { fill: var(--add-bg); stroke: var(--add); stroke-width: 1.4; }
+svg .warn-box { fill: var(--state-bg); stroke: var(--state); stroke-width: 1.4; }
+svg .pause { fill: var(--state); }
+svg .big-op { font-family: var(--font-display); font-size: 30px; fill: var(--muted); }
+
+/* interactive player */
+.player { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.tab {
+  font: 600 14px var(--font-body); color: var(--muted); background: none; border: 1px solid transparent;
+  border-radius: 8px; padding: 8px 14px; cursor: pointer;
+}
+.tab[aria-selected="true"] { color: var(--fg); background: var(--surface); border-color: var(--line); }
+.tab:focus-visible, .btn:focus-visible, select:focus-visible { outline: 2px solid var(--node); outline-offset: 2px; }
+.player-body { display: grid; grid-template-columns: minmax(0, 1fr); }
+.stage { padding: 18px; border-bottom: 1px solid var(--line); display: grid; gap: 14px; align-content: start; min-width: 0; }
+.stage .svg-wrap { overflow-x: auto; }
+.stage svg { display: block; width: 100%; max-width: 820px; margin: 0 auto; height: auto; min-width: 460px; color: var(--fg); }
+.param[hidden] { display: none; }
+.stage svg .node-g .node-box { transition: fill .25s, stroke-width .25s; }
+.stage svg .node-g.visited .node-box { fill: var(--bg); }
+.stage svg .node-g.active .node-box { fill: var(--state-bg); stroke: var(--state); stroke-width: 2.6; }
+.stage svg .node-g.active.term .term-box { fill: var(--state); }
+.stage svg .edge.on { stroke: var(--node); stroke-width: 2.6; }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { display: inline-block; width: 26px; border-top: 2px solid var(--muted); }
+.legend i.d { border-top-style: dashed; }
+.legend i.box { width: 14px; height: 14px; border: 2px solid var(--state); background: var(--state-bg); border-radius: 3px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.btn {
+  font: 600 14px var(--font-body); border-radius: 8px; padding: 8px 14px; cursor: pointer;
+  background: var(--surface); color: var(--fg); border: 1px solid var(--line);
+}
+.btn.primary { background: var(--node); border-color: var(--node); color: var(--surface); }
+.btn:disabled { opacity: .45; cursor: default; }
+.step-count { margin-left: auto; font: 600 13px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.param { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.param select { font: 500 14px var(--font-body); padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+.inspector { padding: 18px; display: grid; gap: 16px 24px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; min-width: 0; }
+.inspector .note { grid-column: 1 / -1; }
+@media (max-width: 700px) { .inspector { grid-template-columns: minmax(0, 1fr); } }
+.note { font-size: 15px; min-height: 3.4em; }
+.note b { color: var(--state); }
+.insp-label { font: 600 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.returned { font: 13px/1.5 var(--font-mono); background: var(--bg); border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: pre; }
+.state-card { border: 2px solid var(--state); border-radius: 12px; background: var(--state-bg); padding: 4px; }
+.state-card table { width: 100%; border-collapse: collapse; font: 13px/1.45 var(--font-mono); }
+.state-card td { padding: 7px 10px; vertical-align: top; border-radius: 6px; }
+.state-card td:first-child { color: var(--muted); width: 1%; white-space: nowrap; }
+.state-card td:last-child { word-break: break-word; }
+.state-card tr.added td { background: var(--add-bg); }
+.state-card tr.added td:last-child::after { content: "  new"; color: var(--add); font-weight: 600; }
+.state-card tr.changed td { background: var(--surface); }
+.state-card tr.changed td:last-child::after { content: "  changed"; color: var(--state); font-weight: 600; }
+.msgs { display: grid; gap: 6px; padding: 6px; }
+.msg { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; font: 13px/1.45 var(--font-mono); padding: 6px 8px; border-radius: 8px; }
+.msg.new { background: var(--add-bg); }
+.role { font: 600 11px var(--font-mono); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+.role.assistant { color: var(--node); border-color: var(--node); }
+details { border-top: 1px solid var(--line); }
+details summary { cursor: pointer; padding: 12px 18px; font-weight: 600; font-size: 14px; color: var(--muted); }
+details pre { margin: 0 18px 18px; }
+
+.cheat { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.cheat div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.cheat b { font-family: var(--font-display); font-size: 1.05rem; }
+.cheat span { color: var(--muted); font-size: 0.92rem; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main class="page">
+
+  <!-- Hero ---------------------------------------------------------------->
+  <header class="stack">
+    <p class="eyebrow">LangGraph, visually</p>
+    <h1>State and graphs</h1>
+    <p class="lede">A LangGraph program is a flowchart that runs. The <b>state</b> is one dictionary that travels through it; each <b>node</b> reads it and hands back the changes; the <b>edges</b> decide which node runs next.</p>
+  </header>
+
+  <figure>
+    <div class="fig-frame">
+      <svg viewBox="0 0 720 312" role="img" aria-label="Anatomy of a graph: a state dictionary shared by two nodes, clean and count, connected by edges from START to END, with a dashed conditional edge looping back from count to clean.">
+        <defs>
+          <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+        <!-- state card -->
+        <rect class="card state" x="230" y="16" width="260" height="86" rx="10"/>
+        <text class="lbl-state" x="246" y="38">STATE</text>
+        <text class="mono" x="246" y="62">text: "hello langgraph world"</text>
+        <text class="mono" x="246" y="86">word_count: 3</text>
+        <text x="508" y="44" class="node-title">One dict, shared</text>
+        <text class="small" x="508" y="62">every node reads it and</text>
+        <text class="small" x="508" y="78">returns what it changed</text>
+        <path class="dots" d="M318,102 L258,170"/>
+        <path class="dots" d="M402,102 L428,170"/>
+        <!-- edges -->
+        <path class="edge" d="M105,200 L180,200" marker-end="url(#a1)"/>
+        <path class="edge" d="M305,200 L370,200" marker-end="url(#a1)"/>
+        <path class="edge" d="M495,200 L580,200" marker-end="url(#a1)"/>
+        <path class="edge dashed" d="M420,230 C410,286 282,286 272,232" marker-end="url(#a1)"/>
+        <text class="small" x="338" y="190" text-anchor="middle">edge</text>
+        <text class="small" x="346" y="300" text-anchor="middle">conditional edge: a router function picks the next node</text>
+        <!-- nodes -->
+        <rect class="term-box" x="35" y="183" width="70" height="34" rx="17"/>
+        <text class="term-text" x="70" y="204" text-anchor="middle">START</text>
+        <rect class="node-box" x="185" y="172" width="120" height="56" rx="10"/>
+        <text class="node-title" x="245" y="196" text-anchor="middle">clean</text>
+        <text class="mono small" x="245" y="214" text-anchor="middle">def clean(state)</text>
+        <rect class="node-box" x="375" y="172" width="120" height="56" rx="10"/>
+        <text class="node-title" x="435" y="196" text-anchor="middle">count</text>
+        <text class="mono small" x="435" y="214" text-anchor="middle">def count(state)</text>
+        <rect class="term-box" x="585" y="183" width="70" height="34" rx="17"/>
+        <text class="term-text" x="620" y="204" text-anchor="middle">END</text>
+      </svg>
+    </div>
+    <figcaption>The four parts of every graph. Nodes are ordinary Python functions. START and END are built-in markers, not functions you write. A dashed edge is a choice made while the graph runs.</figcaption>
+  </figure>
+
+  <!-- 1. State ------------------------------------------------------------>
+  <section class="two-col">
+    <div class="stack prose">
+      <p class="eyebrow">1 · State</p>
+      <h2>The state is one dictionary with a declared shape</h2>
+      <p>You describe the keys once with a <code>TypedDict</code>. While the graph runs, the state is a plain Python <code>dict</code> with those keys. There is only one state per run, and every node sees all of it.</p>
+      <p>Think of it as a form that gets passed from desk to desk: each desk fills in or corrects some fields, and nobody keeps their own copy.</p>
+    </div>
+    <pre><span class="k">from</span> typing <span class="k">import</span> TypedDict
+
+<span class="k">class</span> <span class="st">State</span>(TypedDict):     <span class="c"># the shape</span>
+    text: str
+    word_count: int
+
+<span class="c"># while running, the state is just a dict:</span>
+{<span class="s">"text"</span>: <span class="s">"hello langgraph world"</span>,
+ <span class="s">"word_count"</span>: 3}</pre>
+  </section>
+
+  <!-- 2. Nodes ------------------------------------------------------------>
+  <section class="stack">
+    <div class="stack prose">
+      <p class="eyebrow">2 · Nodes</p>
+      <h2>A node returns only what it changed, and LangGraph merges it in</h2>
+      <p>A node never returns the whole state. It returns a small dict of the keys it changed. LangGraph merges that into the state, and every other key keeps its value.</p>
+    </div>
+    <figure>
+      <div class="fig-frame">
+        <svg viewBox="0 0 720 176" role="img" aria-label="Merging: the state before has name ana, greeting empty, loud empty. The node returns only greeting Hello, Ana. The state after has name ana unchanged and greeting set to Hello, Ana.">
+          <text class="lbl" x="10" y="26">STATE BEFORE</text>
+          <rect class="card" x="10" y="38" width="210" height="112" rx="10"/>
+          <text class="mono" x="26" y="70">name: "ana"</text>
+          <text class="mono" x="26" y="98">greeting: —</text>
+          <text class="mono" x="26" y="126">loud: —</text>
+          <text class="big-op" x="239" y="104" text-anchor="middle">+</text>
+          <text class="lbl" x="258" y="26">MAKE_GREETING RETURNED</text>
+          <rect class="card" x="258" y="38" width="214" height="112" rx="10" style="stroke-dasharray:5 4"/>
+          <text class="mono" x="272" y="98">greeting: "Hello, Ana!"</text>
+          <text class="big-op" x="491" y="104" text-anchor="middle">=</text>
+          <text class="lbl-state" x="510" y="26">STATE AFTER</text>
+          <rect class="card state" x="510" y="38" width="200" height="112" rx="10"/>
+          <text class="mono" x="526" y="70">name: "ana"</text>
+          <rect class="hl-add" x="516" y="82" width="188" height="24" rx="6"/>
+          <text class="mono" x="526" y="98">greeting: "Hello, Ana!"</text>
+          <text class="mono" x="526" y="126">loud: —</text>
+        </svg>
+      </div>
+      <figcaption>The node touched one key, so only that key changes. <code>name</code> survives without the node mentioning it. That's why returning <code>{"greeting": ...}</code> is enough.</figcaption>
+    </figure>
+    <pre><span class="k">def</span> <span class="st">make_greeting</span>(state):
+    name = state[<span class="s">"name"</span>].capitalize()
+    <span class="k">return</span> {<span class="s">"greeting"</span>: f<span class="s">"Hello, {name}!"</span>}   <span class="c"># only what changed; never edit state[...] directly</span></pre>
+  </section>
+
+  <!-- 3. Player ------------------------------------------------------------>
+  <section class="stack">
+    <div class="stack prose">
+      <p class="eyebrow">3 · Edges, step by step</p>
+      <h2>Watch the state move through the graph</h2>
+      <p>Pick an example and press <b>Next</b>. The highlighted node is running, the blue edge is the one just taken, and the state card shows exactly which keys are new or changed after each step.</p>
+    </div>
+
+    <div class="player" id="player">
+      <div class="tabs" role="tablist" aria-label="Examples">
+        <button class="tab" role="tab" data-scn="pipeline" aria-selected="true">Straight line</button>
+        <button class="tab" role="tab" data-scn="router" aria-selected="false">Decision (if/else)</button>
+        <button class="tab" role="tab" data-scn="loop" aria-selected="false">Loop (while)</button>
+        <button class="tab" role="tab" data-scn="agent" aria-selected="false">Agent with a tool</button>
+      </div>
+      <div class="player-body">
+        <div class="stage">
+          <div class="svg-wrap" id="graph"></div>
+          <div class="legend">
+            <span><i></i>always taken</span>
+            <span><i class="d"></i>a router decides</span>
+            <span><i class="box"></i>running now</span>
+          </div>
+          <div class="controls">
+            <button class="btn" id="prev">Back</button>
+            <button class="btn primary" id="next">Next</button>
+            <button class="btn" id="play">Play</button>
+            <button class="btn" id="reset">Reset</button>
+            <label class="param" id="param" hidden>temperature
+              <select id="temp"><option value="30">30</option><option value="10">10</option></select>
+            </label>
+            <span class="step-count" id="count"></span>
+          </div>
+        </div>
+        <div class="inspector">
+          <p class="note" id="note" aria-live="polite"></p>
+          <div>
+            <p class="insp-label">The node returned</p>
+            <div class="returned" id="returned"></div>
+          </div>
+          <div>
+            <p class="insp-label">State now</p>
+            <div class="state-card" id="state"></div>
+          </div>
+        </div>
+      </div>
+      <details>
+        <summary>See the code for this example</summary>
+        <pre id="code"></pre>
+      </details>
+    </div>
+  </section>
+
+  <!-- 4. Reducers ------------------------------------------------------------>
+  <section class="stack">
+    <div class="stack prose">
+      <p class="eyebrow">4 · Reducers</p>
+      <h2>Replace or add: a reducer decides how an update lands</h2>
+      <p>By default, a node's value <b>replaces</b> the old one. For lists such as a conversation, you usually want to <b>add</b>. You declare that once in the state, with <code>Annotated[list, operator.add]</code>, and every node's update gets appended.</p>
+    </div>
+    <figure>
+      <div class="fig-frame">
+        <svg viewBox="0 0 720 236" role="img" aria-label="Without a reducer the list clean is replaced by count. With operator.add the result is clean followed by count.">
+          <rect class="panel" x="10" y="8" width="340" height="220" rx="12"/>
+          <text class="mono node-title" x="28" y="38">log: list</text>
+          <text class="small" x="28" y="58">no reducer: the new value REPLACES the old</text>
+          <text class="lbl" x="28" y="100">BEFORE</text>
+          <rect class="chip" x="112" y="84" width="74" height="26" rx="13"/><text class="mono" x="149" y="101" text-anchor="middle">"clean"</text>
+          <text class="lbl" x="28" y="146">RETURNS</text>
+          <rect class="chip" x="112" y="130" width="74" height="26" rx="13"/><text class="mono" x="149" y="147" text-anchor="middle">"count"</text>
+          <text class="lbl" x="28" y="192">AFTER</text>
+          <rect class="chip add" x="112" y="176" width="74" height="26" rx="13"/><text class="mono" x="149" y="193" text-anchor="middle">"count"</text>
+          <rect class="chip old" x="200" y="176" width="74" height="26" rx="13"/><text class="mono small" x="237" y="193" text-anchor="middle">"clean"</text>
+          <line class="strike" x1="204" y1="189" x2="270" y2="189"/>
+          <text class="small" x="284" y="193">lost</text>
+
+          <rect class="panel" x="370" y="8" width="340" height="220" rx="12"/>
+          <text class="mono node-title" x="388" y="38">log: Annotated[list, operator.add]</text>
+          <text class="small" x="388" y="58">reducer: the new value is ADDED to the old</text>
+          <text class="lbl" x="388" y="100">BEFORE</text>
+          <rect class="chip" x="472" y="84" width="74" height="26" rx="13"/><text class="mono" x="509" y="101" text-anchor="middle">"clean"</text>
+          <text class="lbl" x="388" y="146">RETURNS</text>
+          <rect class="chip" x="472" y="130" width="74" height="26" rx="13"/><text class="mono" x="509" y="147" text-anchor="middle">"count"</text>
+          <text class="lbl" x="388" y="192">AFTER</text>
+          <rect class="chip" x="472" y="176" width="74" height="26" rx="13"/><text class="mono" x="509" y="193" text-anchor="middle">"clean"</text>
+          <rect class="chip add" x="554" y="176" width="74" height="26" rx="13"/><text class="mono" x="591" y="193" text-anchor="middle">"count"</text>
+        </svg>
+      </div>
+      <figcaption>Same node, same return value <code>{"log": ["count"]}</code>. Only the state declaration differs. That one line is how a chat graph keeps the whole conversation.</figcaption>
+    </figure>
+  </section>
+
+  <!-- 5. Checkpointer ------------------------------------------------------------>
+  <section class="stack">
+    <div class="stack prose">
+      <p class="eyebrow">5 · Memory between runs</p>
+      <h2>A checkpointer saves the state after every run, one thread per conversation</h2>
+      <p>Without a checkpointer, every <code>invoke()</code> starts from an empty state. With one, LangGraph saves the state when a run ends and loads it when the next run with the same <code>thread_id</code> starts. A different <code>thread_id</code> gets its own, separate memory.</p>
+    </div>
+    <figure>
+      <div class="fig-frame">
+        <svg viewBox="0 0 720 248" role="img" aria-label="Thread ana: run one saves visits 1, run two loads it and saves visits 2. Thread ben: run one saves visits 1, separately from ana.">
+          <defs>
+            <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="band" x="10" y="20" width="700" height="92" rx="12"/>
+          <text class="mono node-title" x="28" y="62">thread</text>
+          <text class="mono accent-text" x="28" y="82">"ana"</text>
+          <rect class="node-box" x="130" y="46" width="112" height="40" rx="9"/><text x="186" y="71" text-anchor="middle" class="node-title">invoke #1</text>
+          <path class="edge" d="M242,66 L292,66" marker-end="url(#a4)"/><text class="small" x="267" y="56" text-anchor="middle">saves</text>
+          <rect class="snap" x="296" y="50" width="104" height="32" rx="8"/><text class="mono" x="348" y="71" text-anchor="middle">visits: 1</text>
+          <path class="edge" d="M400,66 L452,66" marker-end="url(#a4)"/><text class="small" x="426" y="56" text-anchor="middle">loads</text>
+          <rect class="node-box" x="456" y="46" width="112" height="40" rx="9"/><text x="512" y="71" text-anchor="middle" class="node-title">invoke #2</text>
+          <path class="edge" d="M568,66 L590,66" marker-end="url(#a4)"/>
+          <rect class="snap" x="594" y="50" width="104" height="32" rx="8"/><text class="mono" x="646" y="71" text-anchor="middle">visits: 2</text>
+
+          <rect class="band" x="10" y="136" width="700" height="92" rx="12"/>
+          <text class="mono node-title" x="28" y="178">thread</text>
+          <text class="mono accent-text" x="28" y="198">"ben"</text>
+          <rect class="node-box" x="130" y="162" width="112" height="40" rx="9"/><text x="186" y="187" text-anchor="middle" class="node-title">invoke #1</text>
+          <path class="edge" d="M242,182 L292,182" marker-end="url(#a4)"/><text class="small" x="267" y="172" text-anchor="middle">saves</text>
+          <rect class="snap" x="296" y="166" width="104" height="32" rx="8"/><text class="mono" x="348" y="187" text-anchor="middle">visits: 1</text>
+          <text class="small" x="424" y="179">its own memory: Ben's run never</text>
+          <text class="small" x="424" y="196">sees Ana's state</text>
+        </svg>
+      </div>
+      <figcaption>The orange boxes are saved snapshots of the state. <code>InMemorySaver</code> keeps them while the program runs; a database-backed saver keeps them across restarts.</figcaption>
+    </figure>
+    <pre>graph = builder.compile(checkpointer=<span class="st">InMemorySaver</span>())
+ana = {<span class="s">"configurable"</span>: {<span class="s">"thread_id"</span>: <span class="s">"ana"</span>}}
+graph.invoke({...}, ana)   <span class="c"># visits: 1</span>
+graph.invoke({...}, ana)   <span class="c"># visits: 2  (remembered)</span></pre>
+  </section>
+
+  <!-- 6. Interrupt ------------------------------------------------------------>
+  <section class="stack">
+    <div class="stack prose">
+      <p class="eyebrow">6 · Pausing for a human</p>
+      <h2>interrupt() saves the state and stops; resuming re-runs the node from the top</h2>
+      <p>Because the state is saved by the checkpointer, a graph can stop in the middle of a node, wait for a person, and continue later. When it continues, the paused node starts again from its first line, and this time <code>interrupt()</code> returns the person's answer.</p>
+    </div>
+    <figure>
+      <div class="fig-frame">
+        <svg viewBox="0 0 720 240" role="img" aria-label="First run: the tools node starts, reaches interrupt, and pauses with the state saved. After Command resume yes, the tools node starts again from the top, interrupt returns yes, and place_order runs.">
+          <defs>
+            <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <text class="lbl" x="10" y="64">FIRST RUN</text>
+          <rect class="node-box" x="100" y="40" width="150" height="40" rx="9"/><text x="175" y="65" text-anchor="middle">tools node starts</text>
+          <path class="edge" d="M250,60 L286,60" marker-end="url(#a5)"/>
+          <rect class="warn-box" x="290" y="40" width="180" height="40" rx="9"/><text class="mono" x="380" y="65" text-anchor="middle">interrupt("Approve?")</text>
+          <path class="edge" d="M470,60 L506,60" marker-end="url(#a5)"/>
+          <rect class="card state" x="510" y="40" width="200" height="40" rx="9"/>
+          <rect class="pause" x="526" y="51" width="5" height="18" rx="1"/><rect class="pause" x="535" y="51" width="5" height="18" rx="1"/>
+          <text x="552" y="65" class="node-title">paused, state saved</text>
+
+          <path class="edge dashed" d="M610,80 C610,122 175,104 175,146" marker-end="url(#a5)"/>
+          <text class="mono small" x="392" y="124" text-anchor="middle">person says "yes" → Command(resume="yes")</text>
+
+          <text class="lbl" x="10" y="174">RESUMED</text>
+          <rect class="warn-box" x="100" y="150" width="150" height="40" rx="9"/><text x="175" y="175" text-anchor="middle">tools node AGAIN</text>
+          <path class="edge" d="M250,170 L286,170" marker-end="url(#a5)"/>
+          <rect class="node-box" x="290" y="150" width="200" height="40" rx="9"/><text class="mono" x="390" y="175" text-anchor="middle">interrupt() → "yes"</text>
+          <path class="edge" d="M490,170 L526,170" marker-end="url(#a5)"/>
+          <rect class="ok-box" x="530" y="150" width="180" height="40" rx="9"/><text class="mono" x="620" y="175" text-anchor="middle">place_order()</text>
+          <text class="small" x="175" y="214" text-anchor="middle">code above interrupt() runs twice,</text>
+          <text class="small" x="175" y="230" text-anchor="middle">so keep risky actions below it</text>
+        </svg>
+      </div>
+      <figcaption>The pause is just a saved state, so the "while there's an interrupt, ask and resume" loop in your <code>chat_turn()</code> can take as long as the person needs.</figcaption>
+    </figure>
+  </section>
+
+  <!-- 7. Cheat sheet ------------------------------------------------------------>
+  <section class="stack">
+    <div class="stack prose">
+      <p class="eyebrow">Cheat sheet</p>
+      <h2>Every graph in five steps</h2>
+    </div>
+    <div class="cheat">
+      <div><b>1 · State</b><span>A <code>TypedDict</code> with the keys. Add <code>Annotated[list, operator.add]</code> for lists that grow.</span></div>
+      <div><b>2 · Nodes</b><span>Functions: state in, small dict of changes out.</span></div>
+      <div><b>3 · Builder</b><span><code>builder = StateGraph(State)</code>, then <code>add_node("name", fn)</code>.</span></div>
+      <div><b>4 · Edges</b><span><code>add_edge(a, b)</code> always; <code>add_conditional_edges(a, router)</code> when a router decides.</span></div>
+      <div><b>5 · Run</b><span><code>compile()</code> (with a checkpointer for memory), then <code>invoke(input, config)</code>.</span></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  /* Each example: nodes (centre x/y, "term" = START/END), edges (hand-placed paths), the code, and the timeline. */
+  const N = (id, label, cx, cy, term = false) => ({ id, label, cx, cy, term });
+  const E = (from, to, d, dashed = false, label = "", lx = 0, ly = 0, anchor = "middle") =>
+    ({ id: from + ">" + to, d, dashed, label, lx, ly, anchor });
+
+  const SCN = {
+    pipeline: {
+      viewBox: "0 0 660 200",
+      nodes: [N("START", "START", 55, 100, true), N("clean", "clean", 220, 100), N("count", "count", 400, 100), N("END", "END", 590, 100, true)],
+      edges: [E("START", "clean", "M90,100 L155,100"), E("clean", "count", "M280,100 L335,100"), E("count", "END", "M460,100 L550,100")],
+      keys: ["text", "word_count"],
+      code: `class State(TypedDict):
+    text: str
+    word_count: int
+
+def clean(state):
+    return {"text": state["text"].strip().lower()}
+
+def count(state):
+    return {"word_count": len(state["text"].split())}
+
+builder.add_edge(START, "clean")
+builder.add_edge("clean", "count")
+builder.add_edge("count", END)
+graph.invoke({"text": "  Hello LangGraph WORLD "})`,
+      steps: () => [
+        { at: "START", note: "<b>invoke()</b> creates the starting state from your input. <code>word_count</code> doesn't exist yet.",
+          ret: "—", state: { text: '"  Hello LangGraph WORLD "', word_count: "—" } },
+        { at: "clean", edge: "START>clean", note: "<b>clean</b> runs. It reads <code>state[\"text\"]</code> and returns only the key it changed.",
+          ret: '{"text": "hello langgraph world"}', state: { text: '"hello langgraph world"', word_count: "—" } },
+        { at: "count", edge: "clean>count", note: "<b>count</b> sees the already-cleaned text, because the state carries it forward. It adds a new key.",
+          ret: '{"word_count": 3}', state: { text: '"hello langgraph world"', word_count: "3" } },
+        { at: "END", edge: "count>END", note: "<b>END</b>: no more nodes. <code>invoke()</code> returns this final state.",
+          ret: "—", state: { text: '"hello langgraph world"', word_count: "3" } },
+      ],
+    },
+
+    router: {
+      viewBox: "0 0 660 230",
+      param: true,
+      nodes: [N("START", "START", 55, 115, true), N("measure", "measure", 210, 115), N("hot", "hot", 410, 50), N("cold", "cold", 410, 180), N("END", "END", 595, 115, true)],
+      edges: [
+        E("START", "measure", "M90,115 L145,115"),
+        E("measure", "hot", "M270,105 C305,105 315,50 345,50", true, "temp > 25", 318, 98),
+        E("measure", "cold", "M270,125 C305,125 315,180 345,180", true, "else", 318, 140),
+        E("hot", "END", "M470,50 C520,50 530,104 555,110"),
+        E("cold", "END", "M470,180 C520,180 530,126 555,120"),
+      ],
+      keys: ["temperature", "advice"],
+      code: `def measure(state):
+    return {}                          # changes nothing: allowed
+
+def route(state):                      # the router: reads, never writes
+    if state["temperature"] > 25:
+        return "hot"
+    return "cold"
+
+builder.add_edge(START, "measure")
+builder.add_conditional_edges("measure", route)
+builder.add_edge("hot", END)
+builder.add_edge("cold", END)`,
+      steps: (t) => {
+        const hot = t > 25, branch = hot ? "hot" : "cold", advice = hot ? '"Wear shorts"' : '"Take a jacket"';
+        return [
+          { at: "START", note: `<b>invoke()</b> starts with <code>temperature: ${t}</code>.`, ret: "—", state: { temperature: String(t), advice: "—" } },
+          { at: "measure", edge: "START>measure", note: "<b>measure</b> returns <code>{}</code>. An empty update is allowed: nothing changes.", ret: "{}", state: { temperature: String(t), advice: "—" } },
+          { at: branch, edge: "measure>" + branch, note: `The <b>router</b> <code>route(state)</code> reads ${t} ${hot ? "&gt;" : "≤"} 25 and returns <code>"${branch}"</code>. Routers only read the state; the dashed edge it picked lights up.`,
+            ret: `route() → "${branch}"`, state: { temperature: String(t), advice: "—" }, routerStep: true },
+          { at: branch, note: `<b>${branch}</b> runs and writes the advice.`, ret: `{"advice": ${advice}}`, state: { temperature: String(t), advice } },
+          { at: "END", edge: branch + ">END", note: "<b>END</b>: only one branch ran. Change the temperature above and replay.", ret: "—", state: { temperature: String(t), advice } },
+        ];
+      },
+    },
+
+    loop: {
+      viewBox: "0 0 660 220",
+      nodes: [N("START", "START", 55, 140, true), N("countdown", "countdown", 240, 140), N("liftoff", "liftoff", 440, 140), N("END", "END", 595, 140, true)],
+      edges: [
+        E("START", "countdown", "M90,140 L175,140"),
+        E("countdown", "countdown", "M212,116 C196,46 284,46 268,112", true, "n > 0", 240, 40),
+        E("countdown", "liftoff", "M300,140 L375,140", true, "n == 0", 338, 130),
+        E("liftoff", "END", "M500,140 L555,140"),
+      ],
+      keys: ["n", "log"],
+      code: `def countdown(state):
+    return {"n": state["n"] - 1,
+            "log": state["log"] + f"{state['n']}... "}
+
+def keep_going(state):                 # the "while" condition
+    return "countdown" if state["n"] > 0 else "liftoff"
+
+builder.add_edge(START, "countdown")
+builder.add_conditional_edges("countdown", keep_going)
+builder.add_edge("liftoff", END)
+graph.invoke({"n": 3, "log": ""}, {"recursion_limit": 20})`,
+      steps: () => [
+        { at: "START", note: "<b>invoke()</b> starts with <code>n: 3</code> and an empty log.", ret: "—", state: { n: "3", log: '""' } },
+        { at: "countdown", edge: "START>countdown", note: "<b>countdown</b> lowers n and extends the log. Then the router sees n = 2 &gt; 0 and <b>loops back</b>.", ret: '{"n": 2, "log": "3... "}', state: { n: "2", log: '"3... "' } },
+        { at: "countdown", edge: "countdown>countdown", note: "Same node again, but the state is different now. Router: 1 &gt; 0, loop again.", ret: '{"n": 1, "log": "3... 2... "}', state: { n: "1", log: '"3... 2... "' } },
+        { at: "countdown", edge: "countdown>countdown", note: "n reaches 0. The router's answer changes: <b>exit the loop</b> to liftoff.", ret: '{"n": 0, "log": "3... 2... 1... "}', state: { n: "0", log: '"3... 2... 1... "' } },
+        { at: "liftoff", edge: "countdown>liftoff", note: "<b>liftoff</b> finishes the log.", ret: '{"log": "3... 2... 1... Liftoff!"}', state: { n: "0", log: '"3... 2... 1... Liftoff!"' } },
+        { at: "END", edge: "liftoff>END", note: "<b>END</b>. A loop is just a dashed edge that points backwards; <code>recursion_limit</code> is the safety net if it never stops.", ret: "—", state: { n: "0", log: '"3... 2... 1... Liftoff!"' } },
+      ],
+    },
+
+    agent: {
+      viewBox: "0 0 660 236",
+      nodes: [N("START", "START", 55, 90, true), N("agent", "agent", 240, 90), N("tools", "tools", 470, 90), N("END", "END", 240, 200, true)],
+      edges: [
+        E("START", "agent", "M90,90 L175,90"),
+        E("agent", "tools", "M300,80 C340,46 372,46 405,80", true, "tool_use", 353, 40),
+        E("tools", "agent", "M410,100 C372,134 340,134 305,100", false, "results", 357, 148),
+        E("agent", "END", "M240,114 L240,178", true, "no tool", 250, 152, "start"),
+      ],
+      messages: true,
+      code: `class State(TypedDict):
+    messages: Annotated[list, operator.add]   # reducer: every update is ADDED
+
+def agent(state):                  # ask Claude, offering the tools
+    response = call_claude(client, state["messages"], tools=TOOLS)
+    return {"messages": [{"role": "assistant", "content": [...]}]}
+
+def tools(state):                  # run every tool_use, send results back
+    return {"messages": [{"role": "user", "content": results}]}
+
+def route(state):
+    return "tools" if wants_a_tool(state["messages"][-1]) else END
+
+builder.add_edge(START, "agent")
+builder.add_conditional_edges("agent", route)
+builder.add_edge("tools", "agent")`,
+      steps: () => {
+        const q = { role: "user", text: '"How much do 3 coffees cost?"' };
+        const a1 = { role: "assistant", text: 'tool_use get_price(product="coffee")' };
+        const r1 = { role: "user", text: "tool_result 4.5" };
+        const a2 = { role: "assistant", text: "tool_use multiply(a=4.5, b=3)" };
+        const r2 = { role: "user", text: "tool_result 13.5" };
+        const a3 = { role: "assistant", text: '"3 coffees cost $13.50."' };
+        return [
+          { at: "START", note: "The state holds one list: the conversation. It starts with your question.", ret: "—", msgs: [q] },
+          { at: "agent", edge: "START>agent", note: "<b>agent</b> sends all messages to Claude. Claude asks for a tool. The reducer <b>adds</b> the reply to the list.", ret: "[assistant: tool_use get_price]", msgs: [q, a1] },
+          { at: "tools", edge: "agent>tools", note: "The router saw a <code>tool_use</code> block, so <b>tools</b> runs <code>get_price</code> and adds the result.", ret: "[user: tool_result 4.5]", msgs: [q, a1, r1] },
+          { at: "agent", edge: "tools>agent", note: "Back to <b>agent</b>: Claude now knows the price and asks for one more tool.", ret: "[assistant: tool_use multiply]", msgs: [q, a1, r1, a2] },
+          { at: "tools", edge: "agent>tools", note: "<b>tools</b> multiplies and adds the result. Same loop as the countdown, with Claude deciding when to stop.", ret: "[user: tool_result 13.5]", msgs: [q, a1, r1, a2, r2] },
+          { at: "agent", edge: "tools>agent", note: "<b>agent</b>: Claude has everything and writes the answer as plain text.", ret: '[assistant: "3 coffees cost $13.50."]', msgs: [q, a1, r1, a2, r2, a3] },
+          { at: "END", edge: "agent>END", note: "No <code>tool_use</code> block in the last message, so the router returns <b>END</b>. The state is the whole conversation.", ret: "—", msgs: [q, a1, r1, a2, r2, a3] },
+        ];
+      },
+    },
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  let current = "pipeline", steps = [], i = 0, timer = null;
+
+  function drawGraph(s) {
+    const marker = (id, on) => `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead${on ? " on" : ""}" d="M0,0 L10,5 L0,10 z"/></marker>`;
+    let out = `<svg viewBox="${s.viewBox}" role="img" aria-label="Graph for the selected example"><defs>${marker("pm", false)}${marker("pm-on", true)}</defs>`;
+    for (const e of s.edges) {
+      out += `<path class="edge${e.dashed ? " dashed" : ""}" data-edge="${e.id}" d="${e.d}" marker-end="url(#pm)"/>`;
+      if (e.label) out += `<text class="small mono" x="${e.lx}" y="${e.ly}" text-anchor="${e.anchor}">${esc(e.label)}</text>`;
+    }
+    for (const n of s.nodes) {
+      if (n.term) {
+        out += `<g class="node-g term" data-node="${n.id}"><rect class="term-box" x="${n.cx - 35}" y="${n.cy - 17}" width="70" height="34" rx="17"/><text class="term-text" x="${n.cx}" y="${n.cy + 4}" text-anchor="middle">${n.label}</text></g>`;
+      } else {
+        out += `<g class="node-g" data-node="${n.id}"><rect class="node-box" x="${n.cx - 60}" y="${n.cy - 24}" width="120" height="48" rx="10"/><text class="node-title" x="${n.cx}" y="${n.cy + 5}" text-anchor="middle">${n.label}</text></g>`;
+      }
+    }
+    $("graph").innerHTML = out + "</svg>";
+  }
+
+  function renderState(s, step, prev) {
+    if (s.messages) {
+      const before = prev ? prev.msgs.length : 0;
+      $("state").innerHTML = `<div class="msgs">${step.msgs.map((m, k) =>
+        `<div class="msg${k >= before && prev ? " new" : ""}"><span class="role ${m.role}">${m.role}</span><span>${esc(m.text)}</span></div>`).join("")}</div>`;
+      return;
+    }
+    const rows = s.keys.map((key) => {
+      const now = step.state[key], was = prev ? prev.state[key] : undefined;
+      let cls = "";
+      if (prev && now !== was) cls = was === "—" ? "added" : "changed";
+      return `<tr class="${cls}"><td>${key}</td><td>${esc(now)}</td></tr>`;
+    }).join("");
+    $("state").innerHTML = `<table>${rows}</table>`;
+  }
+
+  function render() {
+    const s = SCN[current], step = steps[i], prev = i > 0 ? steps[i - 1] : null;
+    const seen = new Set(steps.slice(0, i + 1).map((x) => x.at));
+    document.querySelectorAll("#graph .node-g").forEach((g) => {
+      g.classList.toggle("active", g.dataset.node === step.at);
+      g.classList.toggle("visited", seen.has(g.dataset.node) && g.dataset.node !== step.at);
+    });
+    document.querySelectorAll("#graph .edge").forEach((p) => {
+      const on = p.dataset.edge === step.edge;
+      p.classList.toggle("on", on);
+      p.setAttribute("marker-end", on ? "url(#pm-on)" : "url(#pm)");
+    });
+    $("note").innerHTML = step.note;
+    $("returned").textContent = step.ret;
+    renderState(s, step, prev);
+    $("count").textContent = `step ${i + 1} / ${steps.length}`;
+    $("prev").disabled = i === 0;
+    $("next").disabled = i === steps.length - 1;
+  }
+
+  function load(name) {
+    stop();
+    current = name;
+    const s = SCN[name];
+    $("param").hidden = !s.param;
+    steps = s.steps(Number($("temp").value));
+    i = 0;
+    drawGraph(s);
+    $("code").textContent = s.code;
+    document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.scn === name)));
+    render();
+  }
+
+  function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play"; }
+
+  document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => load(t.dataset.scn)));
+  $("next").addEventListener("click", () => { stop(); if (i < steps.length - 1) { i++; render(); } });
+  $("prev").addEventListener("click", () => { stop(); if (i > 0) { i--; render(); } });
+  $("reset").addEventListener("click", () => { stop(); i = 0; render(); });
+  $("temp").addEventListener("change", () => load("router"));
+  $("play").addEventListener("click", () => {
+    if (timer) return stop();
+    if (i === steps.length - 1) i = 0;
+    render();
+    $("play").textContent = "Pause";
+    timer = setInterval(() => { if (i < steps.length - 1) { i++; render(); } else stop(); }, 1500);
+  });
+  $("player").addEventListener("keydown", (e) => {
+    if (e.target.tagName === "SELECT") return;
+    if (e.key === "ArrowRight") $("next").click();
+    if (e.key === "ArrowLeft") $("prev").click();
+  });
+
+  load("pipeline");
+})();
+</script>

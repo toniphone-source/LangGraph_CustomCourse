@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop Assistant</title>
+<!--
+  The chat page (done for you). It talks to YOUR Python server with two requests:
+    POST /chat     {"message": "...", "thread": "..."}  ->  {"reply": "..."}  or  {"question": "..."}
+    POST /approve  {"answer": "yes"/"no", "thread": "..."} ->  same kind of answer
+-->
+<style>
+  :root {
+    --bg: #f5f4ef; --surface: #ffffff; --text: #1d1d1b; --muted: #6b6963; --border: #e2dfd6;
+    --you: #2f6f5e; --you-text: #ffffff; --claude: #ffffff; --warn: #8a5a00; --warn-soft: #fbf0dc;
+    --error: #a33a2a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161715; --surface: #1f201e; --text: #ecebe6; --muted: #a3a19a; --border: #34352f;
+      --you: #6cc3a6; --you-text: #0f1f1a; --claude: #262724; --warn: #e3b25f; --warn-soft: #33291a;
+      --error: #f08a78;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, "Segoe UI", sans-serif;
+         height: 100vh; display: flex; flex-direction: column; }
+  header { padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  header h1 { margin: 0; font-size: 18px; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  #messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px;
+              max-width: 760px; width: 100%; margin: 0 auto; }
+  .bubble { max-width: 80%; padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; }
+  .you { align-self: flex-end; background: var(--you); color: var(--you-text); border-bottom-right-radius: 4px; }
+  .claude { align-self: flex-start; background: var(--claude); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .error { align-self: center; color: var(--error); font-size: 14px; }
+  .thinking { align-self: flex-start; color: var(--muted); font-style: italic; }
+  .approval { align-self: stretch; background: var(--warn-soft); border-left: 4px solid var(--warn);
+              border-radius: 10px; padding: 12px 14px; }
+  .approval p { margin: 0 0 10px; font-weight: 600; }
+  .approval button { margin-right: 8px; }
+  form { display: flex; gap: 10px; padding: 14px 20px; background: var(--surface); border-top: 1px solid var(--border); }
+  form > * { max-width: 760px; }
+  input { flex: 1; font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+          background: var(--bg); color: var(--text); }
+  button { font: inherit; padding: 10px 16px; border-radius: 10px; border: none; cursor: pointer;
+           background: var(--you); color: var(--you-text); font-weight: 600; }
+  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  button:disabled, input:disabled { opacity: .5; cursor: default; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Shop Assistant</h1>
+  <p>We sell coffee, tea and cake. Ask for prices or place an order.</p>
+</header>
+<div id="messages"></div>
+<form id="form">
+  <input id="input" placeholder="e.g. How much do 3 coffees cost?" autocomplete="off" autofocus>
+  <button id="send">Send</button>
+</form>
+
+<script>
+const thread = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));  // one conversation per page load
+const messages = document.getElementById("messages");
+const input = document.getElementById("input");
+const sendButton = document.getElementById("send");
+
+function add(kind, text) {
+  const div = document.createElement("div");
+  div.className = "bubble " + kind;
+  div.textContent = text;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+  return div;
+}
+
+function busy(on) {
+  input.disabled = on; sendButton.disabled = on;
+  if (!on) input.focus();
+}
+
+async function post(url, body) {
+  const thinking = add("thinking", "Claude is thinking…");
+  busy(true);
+  try {
+    const response = await fetch(url, {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error("The server answered " + response.status + ". Look at the terminal for the Python error.");
+    show(await response.json());
+  } catch (err) {
+    add("error", err.message);
+    busy(false);
+  } finally {
+    thinking.remove();
+  }
+}
+
+function show(data) {
+  if (data.question) {                       // the graph paused with interrupt(): ask the person
+    const box = document.createElement("div");
+    box.className = "approval";
+    box.innerHTML = "<p></p>";
+    box.querySelector("p").textContent = data.question;
+    for (const [label, answer, cls] of [["Approve", "yes", ""], ["Decline", "no", "secondary"]]) {
+      const b = document.createElement("button");
+      b.textContent = label; b.className = cls;
+      b.onclick = () => { box.querySelectorAll("button").forEach(x => x.disabled = true);
+                          add("you", label); post("/approve", {answer, thread}); };
+      box.appendChild(b);
+    }
+    messages.appendChild(box);
+    messages.scrollTop = messages.scrollHeight;
+  } else if (typeof data.reply === "string") {
+    add("claude", data.reply);
+    busy(false);
+  } else {
+    add("error", "The server's answer should contain \"reply\" or \"question\". It sent: " + JSON.stringify(data));
+    busy(false);
+  }
+}
+
+add("claude", "Hi! Ask me for prices, or ask me to order something.");
+
+document.getElementById("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+  add("you", text);
+  post("/chat", {message: text, thread});
+});
+</script>
+</body>
+</html>

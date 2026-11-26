@@ -1,0 +1,1727 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LangGraph Course 3</title>
+<style>
+:root {
+  --bg: #f7f6f2; --surface: #ffffff; --surface-2: #f0eee8; --text: #1d1d1b; --muted: #66645e;
+  --border: #e2dfd6; --accent: #2f6f5e; --accent-text: #ffffff; --accent-soft: #e3efe9;
+  --warn-soft: #fbf0dc; --warn: #8a5a00; --code-bg: #faf9f6;
+  --radius: 10px; --sidebar: 260px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161715; --surface: #1f201e; --surface-2: #272825; --text: #ecebe6; --muted: #a3a19a;
+    --border: #34352f; --accent: #6cc3a6; --accent-text: #0f1f1a; --accent-soft: #1e3029;
+    --warn-soft: #33291a; --warn: #e3b25f; --code-bg: #272822;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161715; --surface: #1f201e; --surface-2: #272825; --text: #ecebe6; --muted: #a3a19a;
+  --border: #34352f; --accent: #6cc3a6; --accent-text: #0f1f1a; --accent-soft: #1e3029;
+  --warn-soft: #33291a; --warn: #e3b25f; --code-bg: #272822;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--accent); }
+code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-size: .9em; }
+:not(pre) > code { background: var(--surface-2); padding: .1em .35em; border-radius: 4px; }
+
+/* layout */
+.topbar {
+  position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 16px;
+  padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.topbar .brand { font-weight: 650; text-decoration: none; color: var(--text); white-space: nowrap; }
+.progress { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.progress-track { flex: 1; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; max-width: 320px; }
+.progress-fill { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.progress-label { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.theme-btn { background: none; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 14px; }
+
+.layout { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); max-width: 1200px; margin: 0 auto; }
+.sidebar { position: sticky; top: 53px; align-self: start; height: calc(100vh - 53px); overflow-y: auto; padding: 20px 12px; border-right: 1px solid var(--border); }
+.sidebar a {
+  display: grid; grid-template-columns: 28px 1fr auto 16px; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 15px;
+}
+.sidebar a:hover { background: var(--surface-2); }
+.sidebar a.active { background: var(--accent-soft); font-weight: 600; }
+.nav-badge { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2); font-size: 13px; font-weight: 650; }
+.sidebar a.active .nav-badge { background: var(--accent); color: var(--accent-text); }
+.nav-min { color: var(--muted); font-size: 13px; }
+.nav-check { color: var(--accent); font-weight: 700; visibility: hidden; }
+.nav-check.on { visibility: visible; }
+.sidebar .home-link { grid-template-columns: 28px 1fr; margin-bottom: 8px; }
+
+main { padding: 32px 40px 80px; min-width: 0; }
+.module, #home { max-width: 780px; }
+
+/* content */
+h1, h2, h3 { line-height: 1.25; }
+.lesson h1:first-child { display: none; } /* the module header already shows the title */
+.lesson h2 { margin-top: 2em; padding-top: .5em; border-top: 1px solid var(--border); }
+#home h1 { font-size: 2rem; margin-top: 0; }
+table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: 15px; display: block; overflow-x: auto; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { background: var(--surface-2); }
+blockquote { margin: 1em 0; padding: 10px 16px; background: var(--warn-soft); border-left: 4px solid var(--warn); border-radius: 0 var(--radius) var(--radius) 0; }
+blockquote p { margin: .3em 0; }
+hr { border: none; border-top: 1px solid var(--border); margin: 2em 0; }
+
+.hl { position: relative; background: var(--code-bg) !important; border: 1px solid var(--border); border-radius: var(--radius); margin: 1em 0; }
+.hl pre { margin: 0; padding: 14px 16px; overflow-x: auto; font-size: 14px; line-height: 1.5; background: transparent !important; }
+.hl .copy { position: absolute; top: 8px; right: 8px; opacity: 0; transition: opacity .15s; }
+.hl:hover .copy, .hl .copy:focus { opacity: 1; }
+
+/* module header */
+.module-head { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; flex-wrap: wrap; }
+.badge { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--accent); color: var(--accent-text); font-size: 24px; font-weight: 700; flex: none; }
+.eyebrow { margin: 0; color: var(--muted); font-size: 14px; }
+.module-title { margin: 0; font-size: 1.8rem; }
+.timer { margin-left: auto; display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px 6px 14px; }
+.timer-display { font-variant-numeric: tabular-nums; font-weight: 650; font-size: 18px; }
+.timer.over .timer-display { color: var(--warn); }
+
+/* buttons */
+button, .btn { font: inherit; cursor: pointer; }
+.copy, .timer-btn {
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 7px; padding: 4px 10px; font-size: 13px;
+}
+.copy:hover, .timer-btn:hover { border-color: var(--accent); }
+.btn { display: inline-block; padding: 10px 16px; border-radius: 8px; text-decoration: none; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+.btn:hover { filter: brightness(1.05); }
+
+/* task panel */
+.task { margin-top: 2.5em; padding: 24px; background: var(--surface); border: 2px solid var(--accent); border-radius: 14px; }
+.task h2 { margin-top: 0; border: none; padding: 0; }
+.task-steps { padding-left: 1.2em; margin: 0 0 1em; }
+.task-steps li { margin-bottom: 1.2em; }
+.step-label { margin: 0 0 8px; }
+.cmd { display: flex; align-items: center; gap: 10px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 8px 8px 14px; }
+.cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; background: none; padding: 0; }
+.done { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; padding: 8px 14px; border-radius: 8px; background: var(--accent-soft); }
+.done input { width: 20px; height: 20px; accent-color: var(--accent); }
+.peek { border-top: 1px solid var(--border); padding: 10px 0 0; margin-top: 10px; }
+.peek summary { cursor: pointer; color: var(--muted); font-weight: 600; padding: 4px 0; }
+.peek.solution summary { color: var(--warn); }
+
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 32px; }
+.pager .btn { max-width: 48%; }
+
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 8px; font-size: 14px; transition: transform .2s; z-index: 20; }
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* syntax colors */
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f0f0f0; }
+.hl .c { color: #60A0B0; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #007020; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #007020 } /* Comment.Preproc */
+.hl .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.hl .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #F00 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #00A000 } /* Generic.Inserted */
+.hl .go { color: #888 } /* Generic.Output */
+.hl .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #007020 } /* Keyword.Pseudo */
+.hl .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #902000 } /* Keyword.Type */
+.hl .m { color: #40A070 } /* Literal.Number */
+.hl .s { color: #4070A0 } /* Literal.String */
+.hl .na { color: #4070A0 } /* Name.Attribute */
+.hl .nb { color: #007020 } /* Name.Builtin */
+.hl .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.hl .no { color: #60ADD5 } /* Name.Constant */
+.hl .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.hl .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #007020 } /* Name.Exception */
+.hl .nf { color: #06287E } /* Name.Function */
+.hl .nl { color: #002070; font-weight: bold } /* Name.Label */
+.hl .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #BB60D5 } /* Name.Variable */
+.hl .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #40A070 } /* Literal.Number.Bin */
+.hl .mf { color: #40A070 } /* Literal.Number.Float */
+.hl .mh { color: #40A070 } /* Literal.Number.Hex */
+.hl .mi { color: #40A070 } /* Literal.Number.Integer */
+.hl .mo { color: #40A070 } /* Literal.Number.Oct */
+.hl .sa { color: #4070A0 } /* Literal.String.Affix */
+.hl .sb { color: #4070A0 } /* Literal.String.Backtick */
+.hl .sc { color: #4070A0 } /* Literal.String.Char */
+.hl .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.hl .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #4070A0 } /* Literal.String.Double */
+.hl .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.hl .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.hl .sx { color: #C65D09 } /* Literal.String.Other */
+.hl .sr { color: #235388 } /* Literal.String.Regex */
+.hl .s1 { color: #4070A0 } /* Literal.String.Single */
+.hl .ss { color: #517918 } /* Literal.String.Symbol */
+.hl .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #06287E } /* Name.Function.Magic */
+.hl .vc { color: #BB60D5 } /* Name.Variable.Class */
+.hl .vg { color: #BB60D5 } /* Name.Variable.Global */
+.hl .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.hl .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.hl .il { color: #40A070 } /* Literal.Number.Integer.Long */
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) .hl .hll { background-color: #49483e }
+:root:not([data-theme="light"]) .hl { background: #272822; color: #F8F8F2 }
+:root:not([data-theme="light"]) .hl .c { color: #959077 } /* Comment */
+:root:not([data-theme="light"]) .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root:not([data-theme="light"]) .hl .esc { color: #F8F8F2 } /* Escape */
+:root:not([data-theme="light"]) .hl .g { color: #F8F8F2 } /* Generic */
+:root:not([data-theme="light"]) .hl .k { color: #66D9EF } /* Keyword */
+:root:not([data-theme="light"]) .hl .l { color: #AE81FF } /* Literal */
+:root:not([data-theme="light"]) .hl .n { color: #F8F8F2 } /* Name */
+:root:not([data-theme="light"]) .hl .o { color: #FF4689 } /* Operator */
+:root:not([data-theme="light"]) .hl .x { color: #F8F8F2 } /* Other */
+:root:not([data-theme="light"]) .hl .p { color: #F8F8F2 } /* Punctuation */
+:root:not([data-theme="light"]) .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root:not([data-theme="light"]) .hl .cm { color: #959077 } /* Comment.Multiline */
+:root:not([data-theme="light"]) .hl .cp { color: #959077 } /* Comment.Preproc */
+:root:not([data-theme="light"]) .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root:not([data-theme="light"]) .hl .c1 { color: #959077 } /* Comment.Single */
+:root:not([data-theme="light"]) .hl .cs { color: #959077 } /* Comment.Special */
+:root:not([data-theme="light"]) .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root:not([data-theme="light"]) .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root:not([data-theme="light"]) .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme="light"]) .hl .gr { color: #FF4689 } /* Generic.Error */
+:root:not([data-theme="light"]) .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root:not([data-theme="light"]) .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root:not([data-theme="light"]) .hl .go { color: #66D9EF } /* Generic.Output */
+:root:not([data-theme="light"]) .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root:not([data-theme="light"]) .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme="light"]) .hl .gu { color: #959077 } /* Generic.Subheading */
+:root:not([data-theme="light"]) .hl .gt { color: #66D9EF } /* Generic.Traceback */
+:root:not([data-theme="light"]) .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root:not([data-theme="light"]) .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root:not([data-theme="light"]) .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root:not([data-theme="light"]) .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root:not([data-theme="light"]) .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root:not([data-theme="light"]) .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root:not([data-theme="light"]) .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root:not([data-theme="light"]) .hl .m { color: #AE81FF } /* Literal.Number */
+:root:not([data-theme="light"]) .hl .s { color: #E6DB74 } /* Literal.String */
+:root:not([data-theme="light"]) .hl .na { color: #A6E22E } /* Name.Attribute */
+:root:not([data-theme="light"]) .hl .nb { color: #A6E22E } /* Name.Builtin */
+:root:not([data-theme="light"]) .hl .nc { color: #A6E22E } /* Name.Class */
+:root:not([data-theme="light"]) .hl .no { color: #66D9EF } /* Name.Constant */
+:root:not([data-theme="light"]) .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root:not([data-theme="light"]) .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root:not([data-theme="light"]) .hl .ne { color: #A6E22E } /* Name.Exception */
+:root:not([data-theme="light"]) .hl .nf { color: #A6E22E } /* Name.Function */
+:root:not([data-theme="light"]) .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root:not([data-theme="light"]) .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root:not([data-theme="light"]) .hl .nx { color: #A6E22E } /* Name.Other */
+:root:not([data-theme="light"]) .hl .py { color: #F8F8F2 } /* Name.Property */
+:root:not([data-theme="light"]) .hl .nt { color: #FF4689 } /* Name.Tag */
+:root:not([data-theme="light"]) .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root:not([data-theme="light"]) .hl .ow { color: #FF4689 } /* Operator.Word */
+:root:not([data-theme="light"]) .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root:not([data-theme="light"]) .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root:not([data-theme="light"]) .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root:not([data-theme="light"]) .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root:not([data-theme="light"]) .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root:not([data-theme="light"]) .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root:not([data-theme="light"]) .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root:not([data-theme="light"]) .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root:not([data-theme="light"]) .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root:not([data-theme="light"]) .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root:not([data-theme="light"]) .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root:not([data-theme="light"]) .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root:not([data-theme="light"]) .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root:not([data-theme="light"]) .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root:not([data-theme="light"]) .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root:not([data-theme="light"]) .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root:not([data-theme="light"]) .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root:not([data-theme="light"]) .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root:not([data-theme="light"]) .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root:not([data-theme="light"]) .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root:not([data-theme="light"]) .hl .bp { color: #A6E22E } /* Name.Builtin.Pseudo */
+:root:not([data-theme="light"]) .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root:not([data-theme="light"]) .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root:not([data-theme="light"]) .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root:not([data-theme="light"]) .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root:not([data-theme="light"]) .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root:not([data-theme="light"]) .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+}
+:root[data-theme="dark"] .hl .hll { background-color: #49483e }
+:root[data-theme="dark"] .hl { background: #272822; color: #F8F8F2 }
+:root[data-theme="dark"] .hl .c { color: #959077 } /* Comment */
+:root[data-theme="dark"] .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root[data-theme="dark"] .hl .esc { color: #F8F8F2 } /* Escape */
+:root[data-theme="dark"] .hl .g { color: #F8F8F2 } /* Generic */
+:root[data-theme="dark"] .hl .k { color: #66D9EF } /* Keyword */
+:root[data-theme="dark"] .hl .l { color: #AE81FF } /* Literal */
+:root[data-theme="dark"] .hl .n { color: #F8F8F2 } /* Name */
+:root[data-theme="dark"] .hl .o { color: #FF4689 } /* Operator */
+:root[data-theme="dark"] .hl .x { color: #F8F8F2 } /* Other */
+:root[data-theme="dark"] .hl .p { color: #F8F8F2 } /* Punctuation */
+:root[data-theme="dark"] .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root[data-theme="dark"] .hl .cm { color: #959077 } /* Comment.Multiline */
+:root[data-theme="dark"] .hl .cp { color: #959077 } /* Comment.Preproc */
+:root[data-theme="dark"] .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root[data-theme="dark"] .hl .c1 { color: #959077 } /* Comment.Single */
+:root[data-theme="dark"] .hl .cs { color: #959077 } /* Comment.Special */
+:root[data-theme="dark"] .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root[data-theme="dark"] .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root[data-theme="dark"] .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme="dark"] .hl .gr { color: #FF4689 } /* Generic.Error */
+:root[data-theme="dark"] .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root[data-theme="dark"] .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root[data-theme="dark"] .hl .go { color: #66D9EF } /* Generic.Output */
+:root[data-theme="dark"] .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root[data-theme="dark"] .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root[data-theme="dark"] .hl .gu { color: #959077 } /* Generic.Subheading */
+:root[data-theme="dark"] .hl .gt { color: #66D9EF } /* Generic.Traceback */
+:root[data-theme="dark"] .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root[data-theme="dark"] .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root[data-theme="dark"] .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root[data-theme="dark"] .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root[data-theme="dark"] .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root[data-theme="dark"] .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root[data-theme="dark"] .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root[data-theme="dark"] .hl .m { color: #AE81FF } /* Literal.Number */
+:root[data-theme="dark"] .hl .s { color: #E6DB74 } /* Literal.String */
+:root[data-theme="dark"] .hl .na { color: #A6E22E } /* Name.Attribute */
+:root[data-theme="dark"] .hl .nb { color: #A6E22E } /* Name.Builtin */
+:root[data-theme="dark"] .hl .nc { color: #A6E22E } /* Name.Class */
+:root[data-theme="dark"] .hl .no { color: #66D9EF } /* Name.Constant */
+:root[data-theme="dark"] .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root[data-theme="dark"] .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root[data-theme="dark"] .hl .ne { color: #A6E22E } /* Name.Exception */
+:root[data-theme="dark"] .hl .nf { color: #A6E22E } /* Name.Function */
+:root[data-theme="dark"] .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root[data-theme="dark"] .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root[data-theme="dark"] .hl .nx { color: #A6E22E } /* Name.Other */
+:root[data-theme="dark"] .hl .py { color: #F8F8F2 } /* Name.Property */
+:root[data-theme="dark"] .hl .nt { color: #FF4689 } /* Name.Tag */
+:root[data-theme="dark"] .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root[data-theme="dark"] .hl .ow { color: #FF4689 } /* Operator.Word */
+:root[data-theme="dark"] .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root[data-theme="dark"] .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root[data-theme="dark"] .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root[data-theme="dark"] .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root[data-theme="dark"] .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root[data-theme="dark"] .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root[data-theme="dark"] .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root[data-theme="dark"] .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root[data-theme="dark"] .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root[data-theme="dark"] .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root[data-theme="dark"] .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root[data-theme="dark"] .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root[data-theme="dark"] .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root[data-theme="dark"] .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root[data-theme="dark"] .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root[data-theme="dark"] .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root[data-theme="dark"] .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root[data-theme="dark"] .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root[data-theme="dark"] .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root[data-theme="dark"] .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root[data-theme="dark"] .hl .bp { color: #A6E22E } /* Name.Builtin.Pseudo */
+:root[data-theme="dark"] .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root[data-theme="dark"] .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root[data-theme="dark"] .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root[data-theme="dark"] .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root[data-theme="dark"] .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root[data-theme="dark"] .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+
+/* phone / narrow */
+@media (max-width: 820px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .progress-track { min-width: 40px; }
+  .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); padding: 8px 16px; display: flex; gap: 4px; overflow-x: auto; }
+  .sidebar a { grid-template-columns: auto; padding: 6px; }
+  .sidebar .nav-title, .sidebar .nav-min, .sidebar .nav-check { display: none; }
+  main { padding: 20px 16px 60px; }
+  .topbar { padding: 10px 16px; }
+  .progress-label { display: none; }
+  .timer { margin-left: 0; }
+  .task { padding: 16px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#home">LangGraph · Course 3</a>
+  <div class="progress">
+    <div class="progress-track"><div class="progress-fill"></div></div>
+    <span class="progress-label">0 / 2 done</span>
+  </div>
+  <button class="theme-btn" title="Toggle light/dark">◐</button>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <a href="#home" data-nav="home" class="home-link"><span class="nav-badge">⌂</span><span class="nav-title">Start here</span></a>
+    <a href="#module1_multi_agent" data-nav="module1_multi_agent"><span class="nav-badge">1</span><span class="nav-title">Multi-agent graphs</span><span class="nav-min">25m</span><span class="nav-check" data-check="module1_multi_agent">✓</span></a>
+<a href="#module2_web_ui" data-nav="module2_web_ui"><span class="nav-badge">2</span><span class="nav-title">A web UI for your agent</span><span class="nav-min">25m</span><span class="nav-check" data-check="module2_web_ui">✓</span></a>
+  </nav>
+  <main>
+    <section id="home" class="module-home"><h1>LangGraph Course 3: Agent teams and a web UI (≈ 50 min)</h1>
+<p><strong>Who this is for:</strong> you finished Course 2. You can build an agent with Claude, tools, memory
+and human approval.
+<strong>What you'll be able to do after this course:</strong> split work across a <strong>team of agents</strong> with a
+router, and put an agent behind a <strong>web page</strong> that anyone can open in a browser.</p>
+<hr />
+<h2>The big idea</h2>
+<div class="hl"><pre><span></span><code>   Module 1: a team of agents                    Module 2: a web page for your agent
+
+                ┌─► [ shop ] (a subgraph)        Browser ──POST /chat──► your Flask server
+ [ router ] ────┼─► [ translator ]                  ▲                         │
+                └─► [ general ]                     └──── {"reply": "..."} ◄──┘ GRAPH.invoke(...)
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>New concept</th>
+<th>What it is</th>
+<th>What it builds on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Router agent</strong></td>
+<td>Claude classifies a message and picks a specialist</td>
+<td>Course 1's router, Course 2's LLM node</td>
+</tr>
+<tr>
+<td><strong>Subgraph</strong></td>
+<td>A whole compiled graph used as one step of another graph</td>
+<td>Course 2's agent loop</td>
+</tr>
+<tr>
+<td><strong>Web server (Flask)</strong></td>
+<td>Python functions that answer requests from a browser</td>
+<td>functions and dicts</td>
+</tr>
+<tr>
+<td><strong>Approval in a web page</strong></td>
+<td><code>interrupt()</code> becomes Approve/Decline buttons</td>
+<td>Course 2, Module 4</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>Schedule</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Module</th>
+<th>Time</th>
+<th>You will build</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="#module1_multi_agent">Multi-agent graphs</a></td>
+<td>25 min</td>
+<td>a router that hands work to a shop agent, a translator or a general assistant</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="#module2_web_ui">A web UI for your agent</a></td>
+<td>25 min</td>
+<td>a browser chat page for your shop agent, with Approve/Decline buttons</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>Setup (first time only)</h2>
+<p>You need <strong>Python 3.10 or newer</strong> and <strong>VS Code</strong>, as in Courses 1 and 2.</p>
+<ol>
+<li>Double-click <strong><code>setup.cmd</code></strong> in this folder. It creates <code>.venv</code> and installs LangGraph, the
+   Anthropic SDK and Flask.</li>
+<li><strong>API key: optional.</strong> Everything works for free with the fake and pretend Claude. Only
+   <code>live</code> mode needs a key, in a <code>.env</code> file in this folder or its parent:
+   <code>ANTHROPIC_API_KEY=sk-ant-...</code>. <strong>Never share or commit your <code>.env</code> file.</strong></li>
+<li>In VS Code: <strong>File → Open Folder…</strong> → choose this course folder, then open a terminal.</li>
+</ol>
+<hr />
+<h2>Three ways to run every exercise</h2>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Command</th>
+<th>Uses</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Self-check</strong></td>
+<td><code>.\.venv\Scripts\python module1_multi_agent\exercise.py</code></td>
+<td>a fake Claude with scripted answers</td>
+<td>free</td>
+</tr>
+<tr>
+<td><strong>Fake</strong></td>
+<td><code>.\.venv\Scripts\python module1_multi_agent\exercise.py fake</code></td>
+<td>a rule-based <em>pretend</em> Claude you can chat with</td>
+<td>free</td>
+</tr>
+<tr>
+<td><strong>Live</strong></td>
+<td><code>.\.venv\Scripts\python module1_multi_agent\exercise.py live</code></td>
+<td>the real Claude</td>
+<td>a few cents</td>
+</tr>
+</tbody>
+</table>
+<p>In Module 2, <code>fake</code> and <code>live</code> start a <strong>web server</strong>: open <strong>http://127.0.0.1:5000</strong> in Chrome,
+and stop the server with <strong>Ctrl+C</strong>.</p>
+<p>The shop agent you built in Course 2 is included, ready-made, in
+<a href="course_helpers.py">course_helpers.py</a> (<code>build_shop_agent</code>).</p>
+<hr />
+      <div class="pager"><span></span><a class="btn primary" href="#module1_multi_agent">Start Module 1 →</a></div>
+    </section>
+    
+<section class="module" id="module1_multi_agent" data-minutes="25" hidden>
+  <div class="module-head">
+    <span class="badge">1</span>
+    <div>
+      <p class="eyebrow">Module 1 · 25 min</p>
+      <h1 class="module-title">Multi-agent graphs</h1>
+    </div>
+    <div class="timer" data-seconds="1500">
+      <span class="timer-display">25:00</span>
+      <button class="timer-btn">Start timer</button>
+    </div>
+  </div>
+
+  <article class="lesson"><h1>Module 1: Multi-agent graphs (25 min)</h1>
+<h2>One agent can't be good at everything</h2>
+<p>Your shop agent is great at prices. But what if a customer asks <em>"translate 'thank you' to
+Spanish"</em> or <em>"what's a good name for a cat?"</em> You could keep adding tools and instructions to
+one agent until it's a confused mess, or you can build a <strong>team</strong>:</p>
+<div class="hl"><pre><span></span><code>                         ┌──► [ shop ]        a whole agent: agent ⇄ tools (Course 2!)
+START ──► [ router ] ────┼──► [ translator ]  one Claude call with a translator prompt
+                         └──► [ general ]     one Claude call with a general prompt
+                                    │
+                                    ▼
+                                   END
+</code></pre></div>
+
+<ul>
+<li>The <strong>router agent</strong> reads the message and decides <em>who</em> should handle it. That's Course 1's
+  support-ticket router, except Claude makes the decision instead of <code>if "refund" in text</code>.</li>
+<li>Each <strong>specialist agent</strong> has its own instructions (and maybe its own tools) and is good at one job.</li>
+</ul>
+<p>This pattern is called a <strong>router</strong>, or <strong>supervisor</strong>, multi-agent system.</p>
+<h2>The router: Claude answers with one word</h2>
+<p>The router doesn't chat. It asks Claude to <strong>classify</strong> the message:</p>
+<div class="hl"><pre><span></span><code><span class="n">ROUTER_SYSTEM</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"You are a router. Decide which specialist should handle the user's message: "</span>
+                 <span class="s2">"'shop', 'translator' or 'general'. Answer with exactly one word."</span><span class="p">)</span>
+
+<span class="n">response</span> <span class="o">=</span> <span class="n">call_claude</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">question</span><span class="p">}],</span> <span class="n">system</span><span class="o">=</span><span class="n">ROUTER_SYSTEM</span><span class="p">)</span>
+<span class="n">choice</span> <span class="o">=</span> <span class="n">text_of</span><span class="p">(</span><span class="n">response</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>     <span class="c1"># "shop"</span>
+</code></pre></div>
+
+<blockquote>
+<p><strong>Safety net:</strong> an AI doesn't always follow instructions perfectly. It might answer
+<code>"Shop."</code> or <code>"I'd say shop"</code>. Always check the answer is one you expect, and fall back to a
+safe default if it isn't. Never let an unexpected AI answer crash your graph.</p>
+</blockquote>
+<div class="hl"><pre><span></span><code><span class="k">if</span> <span class="n">choice</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"translator"</span><span class="p">,</span> <span class="s2">"general"</span><span class="p">]:</span>
+    <span class="n">choice</span> <span class="o">=</span> <span class="s2">"general"</span>
+</code></pre></div>
+
+<p>The router saves its choice in the state (<code>{"specialist": choice}</code>), and a normal conditional
+edge (Course 1!) sends the graph to that node.</p>
+<h2>Subgraphs: a whole graph as one step</h2>
+<p>The shop specialist isn't a single Claude call. It's the <strong>whole agent loop</strong> you built in
+Course 2 (<code>agent ⇄ tools</code>). In LangGraph, a compiled graph can be used <strong>inside another graph</strong>.
+Then it's called a <strong>subgraph</strong>.</p>
+<p>The clearest way: <strong>call the subgraph inside a normal node</strong>:</p>
+<div class="hl"><pre><span></span><code><span class="n">SHOP_AGENT</span> <span class="o">=</span> <span class="n">build_shop_agent</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">client</span><span class="p">)</span>      <span class="c1"># a compiled graph (done for you)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">shop</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">SHOP_AGENT</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]})</span>       <span class="c1"># run the whole sub-agent</span>
+    <span class="n">new_messages</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="nb">len</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]):]</span>        <span class="c1"># keep only what it ADDED</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="n">new_messages</span><span class="p">}</span>
+</code></pre></div>
+
+<p>To the main graph, <code>shop</code> is one ordinary node. Inside, the sub-agent may loop through its tools
+several times.</p>
+<h3>Why "keep only what it added"?</h3>
+<p><code>SHOP_AGENT</code> returns the <strong>whole</strong> conversation: the messages you gave it <em>plus</em> its new ones.
+Your main graph's <code>messages</code> uses the <code>operator.add</code> reducer, which <strong>adds</strong> whatever a node
+returns. Returning the whole list would add every old message a second time.</p>
+<div class="hl"><pre><span></span><code><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]</span>                                  <span class="c1"># [user]</span>
+<span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]</span>                                 <span class="c1"># [user, assistant, user(tool result), assistant]</span>
+<span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="nb">len</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]):]</span>        <span class="c1">#       [assistant, user(tool result), assistant]</span>
+</code></pre></div>
+
+<p><code>my_list[3:]</code> is a <strong>slice</strong>: "everything from position 3 to the end". Here the slice starts
+right after the old messages, so you keep only the new ones.</p>
+<blockquote>
+<p>LangGraph also lets you write <code>builder.add_node("shop", SHOP_AGENT)</code> directly. It's shorter,
+but with an <code>operator.add</code> list it <strong>duplicates</strong> the conversation for exactly the reason above.
+Calling the subgraph inside a node keeps you in control.</p>
+</blockquote>
+<h2><code>lambda: client</code>, what's that?</h2>
+<p><code>build_shop_agent(lambda: client)</code> gives the shop agent a tiny function that returns
+<strong>whatever <code>client</code> is right now</strong>. <code>lambda: client</code> is short for:</p>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_client</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">client</span>
+</code></pre></div>
+
+<p>That way the sub-agent uses the same fake, pretend or real Claude as the rest of the exercise.</p>
+<h2>Watching the team work</h2>
+<p><code>stream</code> (Course 1, Module 2) shows which specialist took the job:</p>
+<div class="hl"><pre><span></span><code><span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span><span class="n">user_input</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">stream_mode</span><span class="o">=</span><span class="s2">"updates"</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">step</span><span class="p">))</span>
+<span class="c1"># ['router']</span>
+<span class="c1"># ['shop']</span>
+</code></pre></div>
+
+<hr />
+<h2>✏️ Your task</h2>
+<p>Build the team in <a href="vscode-rel:module1_multi_agent/exercise.py">exercise.py</a>: a router plus three specialists (the shop agent is
+a subgraph).</p>
+<div class="hl"><pre><span></span><code><span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span> <span class="n">module1_multi_agent</span><span class="p">\</span><span class="n">exercise</span><span class="p">.</span><span class="n">py</span>          <span class="c"># self-check (free)</span>
+<span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span> <span class="n">module1_multi_agent</span><span class="p">\</span><span class="n">exercise</span><span class="p">.</span><span class="n">py</span> <span class="n">fake</span>     <span class="c"># chat with a free pretend team</span>
+<span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span> <span class="n">module1_multi_agent</span><span class="p">\</span><span class="n">exercise</span><span class="p">.</span><span class="n">py</span> <span class="n">live</span>     <span class="c"># real Claude (needs an API key)</span>
+</code></pre></div>
+
+<p>In fake mode, try: <em>"How much do 3 coffees cost?"</em>, <em>"Translate good morning to Spanish"</em>,
+<em>"What's a good name for a cat?"</em>. Each reply shows which specialist answered.</p>
+<p><strong>Bonus 1:</strong> add a fourth specialist, <code>"poet"</code>, that answers everything as a short poem. You'll
+need to update the router's prompt, <code>SPECIALISTS</code>, a node, and an edge.</p></article>
+
+  <div class="task">
+    <h2>Do the exercise</h2>
+    <ol class="task-steps">
+      <li>
+        <p class="step-label">Open the exercise in VS Code and fill in every <code>TODO</code>:</p>
+        <a class="btn primary" href="vscode-rel:module1_multi_agent/exercise.py">Open module1_multi_agent/exercise.py in VS Code</a>
+      </li>
+      <li>
+        <p class="step-label">Run it in the VS Code terminal (from the course folder). First the free self-check:</p>
+        <div class="cmd"><code>.\.venv\Scripts\python module1_multi_agent\exercise.py</code><button class="copy" data-copy=".\.venv\Scripts\python module1_multi_agent\exercise.py">Copy</button></div>
+        <p class="step-label">All <code>[PASS]</code>? Try it for free with the pretend Claude:</p>
+        <div class="cmd"><code>.\.venv\Scripts\python module1_multi_agent\exercise.py fake</code><button class="copy" data-copy=".\.venv\Scripts\python module1_multi_agent\exercise.py fake">Copy</button></div>
+        <p class="step-label">Or with the real Claude (needs an API key, costs a few cents):</p>
+        <div class="cmd"><code>.\.venv\Scripts\python module1_multi_agent\exercise.py live</code><button class="copy" data-copy=".\.venv\Scripts\python module1_multi_agent\exercise.py live">Copy</button></div>
+      </li>
+      <li>
+        <p class="step-label">All <code>[PASS]</code>? Mark it done:</p>
+        <label class="done"><input type="checkbox" data-done="module1_multi_agent"> I passed module 1</label>
+      </li>
+    </ol>
+
+    <details class="peek">
+      <summary>Show the exercise file here (read-only)</summary>
+      <div class="hl"><pre><span></span><span class="sd">"""</span>
+<span class="sd">Module 1: Multi-agent graphs</span>
+<span class="sd">                          +--&gt; shop        (a whole agent: agent &lt;-&gt; tools, as a SUBGRAPH)  --+</span>
+<span class="sd">    START --&gt; router -----+--&gt; translator  (one Claude call)                                --+--&gt; END</span>
+<span class="sd">                          +--&gt; general     (one Claude call)                                --+</span>
+
+<span class="sd">Self-check (free, fake Claude):    .venv/Scripts/python module1_multi_agent/exercise.py</span>
+<span class="sd">Chat with a free pretend team:     .venv/Scripts/python module1_multi_agent/exercise.py fake</span>
+<span class="sd">Live (real Claude, needs a key):   .venv/Scripts/python module1_multi_agent/exercise.py live</span>
+<span class="sd">"""</span>
+<span class="c1"># --- setup (done for you) ---------------------------------------------------</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pathlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>  <span class="c1"># lets us import course_helpers.py</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">operator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">TypedDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">END</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">call_claude</span><span class="p">,</span> <span class="n">text_of</span><span class="p">,</span> <span class="n">build_shop_agent</span><span class="p">,</span> <span class="n">last_text</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># filled in at the bottom: a fake, pretend or real Claude</span>
+<span class="c1"># -----------------------------------------------------------------------------</span>
+
+<span class="n">ROUTER_SYSTEM</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"You are a router. Decide which specialist should handle the user's message: "</span>
+                 <span class="s2">"'shop' (prices, products, orders), 'translator' (translating text) or "</span>
+                 <span class="s2">"'general' (anything else). Answer with exactly one word: shop, translator or general."</span><span class="p">)</span>
+<span class="n">TRANSLATOR_SYSTEM</span> <span class="o">=</span> <span class="s2">"You are a translator. Translate the user's text to Spanish. Reply with the translation only."</span>
+<span class="n">GENERAL_SYSTEM</span> <span class="o">=</span> <span class="s2">"You are a friendly general assistant. Keep answers short."</span>
+
+<span class="n">SPECIALISTS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"translator"</span><span class="p">,</span> <span class="s2">"general"</span><span class="p">]</span>
+
+<span class="c1"># The shop specialist: your whole Course 2 shop agent, compiled as its own graph (done for you).</span>
+<span class="c1"># `lambda: client` = a tiny function that returns whatever `client` is right now.</span>
+<span class="n">SHOP_AGENT</span> <span class="o">=</span> <span class="n">build_shop_agent</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">client</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">messages</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="n">operator</span><span class="o">.</span><span class="n">add</span><span class="p">]</span>   <span class="c1"># the conversation (grows)</span>
+    <span class="n">specialist</span><span class="p">:</span> <span class="nb">str</span>                           <span class="c1"># set by the router</span>
+
+
+<span class="c1"># TODO 1: router</span>
+<span class="c1">#   1. question = the LATEST message's content (the user's plain text)</span>
+<span class="c1">#   2. ask Claude with ONLY that one user message, and system=ROUTER_SYSTEM</span>
+<span class="c1">#   3. choice = text_of(response).strip().lower()</span>
+<span class="c1">#   4. safety net: if choice is not in SPECIALISTS, use "general"</span>
+<span class="c1">#   5. return {"specialist": choice}</span>
+<span class="c1">#   HINT: the latest message is state["messages"][-1], its text is ["content"]</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">router</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">pass</span>
+
+
+<span class="c1"># TODO 2: route_to_specialist (a router FUNCTION for the conditional edge, like Course 1)</span>
+<span class="c1">#   Return the node name stored in state["specialist"].</span>
+<span class="c1">#   The Literal[...] return type is already there so the Mermaid drawing is correct.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">route_to_specialist</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"translator"</span><span class="p">,</span> <span class="s2">"general"</span><span class="p">]:</span>
+    <span class="k">pass</span>
+
+
+<span class="c1"># TODO 3: shop (runs the SUBGRAPH)</span>
+<span class="c1">#   1. result = SHOP_AGENT.invoke({"messages": state["messages"]})</span>
+<span class="c1">#   2. keep only the NEW messages:  result["messages"][len(state["messages"]):]</span>
+<span class="c1">#   3. return {"messages": &lt;the new messages&gt;}</span>
+<span class="c1">#   HINT: returning the whole result["messages"] would DUPLICATE the conversation (see LESSON.md)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">shop</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">pass</span>
+
+
+<span class="c1"># TODO 4: translator and general: each is ONE Claude call</span>
+<span class="c1">#   - send ONLY the latest user message (like the router), with its own system prompt</span>
+<span class="c1">#   - return ONE assistant message, exactly like Course 2's chatbot:</span>
+<span class="c1">#       {"messages": [{"role": "assistant", "content": [b.to_dict() for b in response.content]}]}</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">translator</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">pass</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">general</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">pass</span>
+
+
+<span class="c1"># TODO 5: build the team</span>
+<span class="c1">#   - nodes: "router", "shop", "translator", "general"</span>
+<span class="c1">#   - START -&gt; router</span>
+<span class="c1">#   - conditional edge from router using route_to_specialist</span>
+<span class="c1">#   - every specialist -&gt; END</span>
+<span class="c1">#   - compile WITH a checkpointer (so the conversation is remembered)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_graph</span><span class="p">():</span>
+    <span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
+
+<span class="c1"># Done for you: send one message, return (which specialist answered, its text)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">ask</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">thread</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">thread</span><span class="p">}}</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">text</span><span class="p">}]},</span> <span class="n">config</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span><span class="p">[</span><span class="s2">"specialist"</span><span class="p">],</span> <span class="n">last_text</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># Running this file: don't edit below this line.</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">():</span>
+    <span class="k">global</span> <span class="n">client</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">FakeClaude</span><span class="p">,</span> <span class="n">fake_text</span><span class="p">,</span> <span class="n">fake_tool_calls</span><span class="p">,</span> <span class="n">node_path</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">graph</span> <span class="o">=</span> <span class="n">build_graph</span><span class="p">()</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] The graph could not be built: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: TODO 5 (nodes and edges)"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">graph</span><span class="o">.</span><span class="n">checkpointer</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[FAIL] TODO 5: compile WITH a checkpointer: builder.compile(checkpointer=InMemorySaver())"</span><span class="p">)</span>
+        <span class="k">return</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">thread</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">script</span><span class="p">):</span>
+        <span class="k">global</span> <span class="n">client</span>
+        <span class="n">fake</span> <span class="o">=</span> <span class="n">FakeClaude</span><span class="p">(</span><span class="n">script</span><span class="p">)</span>
+        <span class="n">client</span> <span class="o">=</span> <span class="n">fake</span>
+        <span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">thread</span><span class="p">}}</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">node_path</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">text</span><span class="p">}]},</span> <span class="n">config</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">path</span><span class="p">,</span> <span class="n">graph</span><span class="o">.</span><span class="n">get_state</span><span class="p">(</span><span class="n">config</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">fake</span>
+
+    <span class="n">ok</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="c1"># Test 1: a shop question goes to the shop SUBGRAPH, which loops through a tool</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">path</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">fake</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="s2">"t1"</span><span class="p">,</span> <span class="s2">"How much is a coffee?"</span><span class="p">,</span> <span class="p">[</span>
+            <span class="n">fake_text</span><span class="p">(</span><span class="s2">"shop"</span><span class="p">),</span>
+            <span class="n">fake_tool_calls</span><span class="p">((</span><span class="s2">"toolu_1"</span><span class="p">,</span> <span class="s2">"get_price"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"product"</span><span class="p">:</span> <span class="s2">"coffee"</span><span class="p">})),</span>
+            <span class="n">fake_text</span><span class="p">(</span><span class="s2">"A coffee costs $4.50."</span><span class="p">),</span>
+        <span class="p">])</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] A shop question crashed: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">first</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"system"</span><span class="p">)</span> <span class="o">==</span> <span class="n">ROUTER_SYSTEM</span> <span class="ow">and</span> <span class="n">first</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">)</span> <span class="o">==</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"How much is a coffee?"</span><span class="p">}]:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] router asked Claude with ROUTER_SYSTEM and only the latest message"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] router should send only the latest message with ROUTER_SYSTEM. Sent: </span><span class="si">{</span><span class="n">first</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: TODO 1"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">path</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"router"</span><span class="p">,</span> <span class="s2">"shop"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"specialist"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"shop"</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] 'How much is a coffee?' -&gt; router -&gt; shop"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] expected path router -&gt; shop, got </span><span class="si">{</span><span class="s1">' -&gt; '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'(nothing)'</span><span class="si">}</span><span class="s2"> "</span>
+              <span class="sa">f</span><span class="s2">"(specialist=</span><span class="si">{</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'specialist'</span><span class="p">)</span><span class="si">!r}</span><span class="s2">)"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: TODO 2 (return state['specialist']) and TODO 5 (the conditional edge)"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="n">roles</span> <span class="o">=</span> <span class="p">[</span><span class="n">m</span><span class="p">[</span><span class="s2">"role"</span><span class="p">]</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">,</span> <span class="p">[])]</span>
+    <span class="k">if</span> <span class="n">roles</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"user"</span><span class="p">,</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"assistant"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">last_text</span><span class="p">(</span><span class="n">state</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"A coffee costs $4.50."</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] the shop subgraph ran its tool loop and its messages were added once"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] after the shop subgraph the conversation should be user, assistant, user, assistant"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"       got roles </span><span class="si">{</span><span class="n">roles</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">roles</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"user"</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"       Messages were DUPLICATED: return only result['messages'][len(state['messages']):]"</span><span class="p">)</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="c1"># Test 2: a translation goes to the translator</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">path</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">fake</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="s2">"t2"</span><span class="p">,</span> <span class="s2">"Translate good morning to Spanish"</span><span class="p">,</span> <span class="p">[</span>
+            <span class="n">fake_text</span><span class="p">(</span><span class="s2">"translator"</span><span class="p">),</span> <span class="n">fake_text</span><span class="p">(</span><span class="s2">"Buenos días"</span><span class="p">),</span>
+        <span class="p">])</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] A translation crashed: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="n">req</span> <span class="o">=</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">path</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"router"</span><span class="p">,</span> <span class="s2">"translator"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">req</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"system"</span><span class="p">)</span> <span class="o">==</span> <span class="n">TRANSLATOR_SYSTEM</span>
+            <span class="ow">and</span> <span class="n">req</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">)</span> <span class="o">==</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Translate good morning to Spanish"</span><span class="p">}]</span>
+            <span class="ow">and</span> <span class="n">last_text</span><span class="p">(</span><span class="n">state</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"Buenos días"</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] 'Translate ...' -&gt; router -&gt; translator (with TRANSLATOR_SYSTEM)"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] translator: path </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">, sent </span><span class="si">{</span><span class="n">req</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'messages'</span><span class="p">)</span><span class="si">}</span><span class="s2"> with system </span><span class="si">{</span><span class="n">req</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'system'</span><span class="p">)</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: TODO 4 (send only the latest user message, with TRANSLATOR_SYSTEM)"</span><span class="p">)</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="c1"># Test 3: the safety net</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">path</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">fake</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="s2">"t3"</span><span class="p">,</span> <span class="s2">"What's a good name for a cat?"</span><span class="p">,</span> <span class="p">[</span>
+            <span class="n">fake_text</span><span class="p">(</span><span class="s2">"Hmm, I'd say this is a GENERAL question!"</span><span class="p">),</span> <span class="n">fake_text</span><span class="p">(</span><span class="s2">"How about Whiskers?"</span><span class="p">),</span>
+        <span class="p">])</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] An unexpected router answer crashed the graph: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: the safety net in TODO 1 (if choice not in SPECIALISTS: choice = 'general')"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">path</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"router"</span><span class="p">,</span> <span class="s2">"general"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">last_text</span><span class="p">(</span><span class="n">state</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"How about Whiskers?"</span> \
+            <span class="ow">and</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"system"</span><span class="p">)</span> <span class="o">==</span> <span class="n">GENERAL_SYSTEM</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] an unexpected router answer safely falls back to general"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] safety net: expected router -&gt; general, got </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="c1"># Test 4: memory: the shop subgraph sees the whole conversation of its thread</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">path</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">fake</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="s2">"t1"</span><span class="p">,</span> <span class="s2">"And how much is a tea?"</span><span class="p">,</span> <span class="p">[</span>
+            <span class="n">fake_text</span><span class="p">(</span><span class="s2">"shop"</span><span class="p">),</span> <span class="n">fake_text</span><span class="p">(</span><span class="s2">"Tea is $3.00."</span><span class="p">),</span>
+        <span class="p">])</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] Second shop question crashed: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="n">sent</span> <span class="o">=</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">,</span> <span class="p">[])</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sent</span><span class="p">)</span> <span class="o">==</span> <span class="mi">5</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] the shop subgraph received the whole conversation (memory works)"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] on the second question the shop subgraph should get 5 messages, got </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">sent</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: pass state['messages'] (all of them) to SHOP_AGENT.invoke"</span><span class="p">)</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="k">if</span> <span class="n">ok</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Module 1 self-check complete! Chat with your team for free:"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"  .</span><span class="se">\\</span><span class="s2">.venv</span><span class="se">\\</span><span class="s2">Scripts</span><span class="se">\\</span><span class="s2">python module1_multi_agent</span><span class="se">\\</span><span class="s2">exercise.py fake"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">live</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="k">global</span> <span class="n">client</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">PRICES</span><span class="p">,</span> <span class="n">PretendTeamClaude</span><span class="p">,</span> <span class="n">real_client</span>
+    <span class="k">if</span> <span class="n">pretend</span><span class="p">:</span>
+        <span class="n">client</span> <span class="o">=</span> <span class="n">PretendTeamClaude</span><span class="p">(</span><span class="n">PRICES</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Using the PRETEND team: free and rule-based. It only understands simple sentences."</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">client</span> <span class="o">=</span> <span class="n">real_client</span><span class="p">()</span>
+    <span class="n">graph</span> <span class="o">=</span> <span class="n">build_graph</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Talk to the team (shop, translator, general). Type 'quit' to exit.</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="nb">input</span><span class="p">(</span><span class="s2">"You: "</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"quit"</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="n">specialist</span><span class="p">,</span> <span class="n">reply</span> <span class="o">=</span> <span class="n">ask</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="s2">"live-team"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[router -&gt; </span><span class="si">{</span><span class="n">specialist</span><span class="si">}</span><span class="s2">]  </span><span class="si">{</span><span class="n">reply</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="k">if</span> <span class="s2">"live"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+        <span class="n">live</span><span class="p">()</span>
+    <span class="k">elif</span> <span class="s2">"fake"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+        <span class="n">live</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">check</span><span class="p">()</span>
+</pre></div>
+
+    </details>
+    <details class="peek solution">
+      <summary>Show the solution (try for at least 5 minutes first!)</summary>
+      <div class="hl"><pre><span></span><span class="sd">"""</span>
+<span class="sd">SOLUTION: Module 1, multi-agent graphs</span>
+<span class="sd">"""</span>
+<span class="c1"># --- setup (done for you) ---------------------------------------------------</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pathlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>  <span class="c1"># lets us import course_helpers.py</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">operator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">TypedDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">END</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">call_claude</span><span class="p">,</span> <span class="n">text_of</span><span class="p">,</span> <span class="n">build_shop_agent</span><span class="p">,</span> <span class="n">last_text</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># filled in at the bottom: a fake, pretend or real Claude</span>
+<span class="c1"># -----------------------------------------------------------------------------</span>
+
+<span class="n">ROUTER_SYSTEM</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"You are a router. Decide which specialist should handle the user's message: "</span>
+                 <span class="s2">"'shop' (prices, products, orders), 'translator' (translating text) or "</span>
+                 <span class="s2">"'general' (anything else). Answer with exactly one word: shop, translator or general."</span><span class="p">)</span>
+<span class="n">TRANSLATOR_SYSTEM</span> <span class="o">=</span> <span class="s2">"You are a translator. Translate the user's text to Spanish. Reply with the translation only."</span>
+<span class="n">GENERAL_SYSTEM</span> <span class="o">=</span> <span class="s2">"You are a friendly general assistant. Keep answers short."</span>
+
+<span class="n">SPECIALISTS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"translator"</span><span class="p">,</span> <span class="s2">"general"</span><span class="p">]</span>
+
+<span class="n">SHOP_AGENT</span> <span class="o">=</span> <span class="n">build_shop_agent</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">client</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
+    <span class="n">messages</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="n">operator</span><span class="o">.</span><span class="n">add</span><span class="p">]</span>
+    <span class="n">specialist</span><span class="p">:</span> <span class="nb">str</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">router</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="n">question</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="s2">"content"</span><span class="p">]</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">call_claude</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">question</span><span class="p">}],</span> <span class="n">system</span><span class="o">=</span><span class="n">ROUTER_SYSTEM</span><span class="p">)</span>
+    <span class="n">choice</span> <span class="o">=</span> <span class="n">text_of</span><span class="p">(</span><span class="n">response</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">choice</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">SPECIALISTS</span><span class="p">:</span>      <span class="c1"># safety net: never trust an AI answer blindly</span>
+        <span class="n">choice</span> <span class="o">=</span> <span class="s2">"general"</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"specialist"</span><span class="p">:</span> <span class="n">choice</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">route_to_specialist</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"translator"</span><span class="p">,</span> <span class="s2">"general"</span><span class="p">]:</span>
+    <span class="k">return</span> <span class="n">state</span><span class="p">[</span><span class="s2">"specialist"</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">shop</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">SHOP_AGENT</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]})</span>
+    <span class="n">new_messages</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="nb">len</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">]):]</span>     <span class="c1"># only what the sub-agent ADDED</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="n">new_messages</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_one_call</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">,</span> <span class="n">system</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="n">question</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="s2">"content"</span><span class="p">]</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">call_claude</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">question</span><span class="p">}],</span> <span class="n">system</span><span class="o">=</span><span class="n">system</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span><span class="n">b</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="p">]}]}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">translator</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">_one_call</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">TRANSLATOR_SYSTEM</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">general</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">_one_call</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">GENERAL_SYSTEM</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">build_graph</span><span class="p">():</span>
+    <span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
+    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"router"</span><span class="p">,</span> <span class="n">router</span><span class="p">)</span>
+    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"shop"</span><span class="p">,</span> <span class="n">shop</span><span class="p">)</span>
+    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"translator"</span><span class="p">,</span> <span class="n">translator</span><span class="p">)</span>
+    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"general"</span><span class="p">,</span> <span class="n">general</span><span class="p">)</span>
+    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"router"</span><span class="p">)</span>
+    <span class="n">builder</span><span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span><span class="s2">"router"</span><span class="p">,</span> <span class="n">route_to_specialist</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">SPECIALISTS</span><span class="p">:</span>
+        <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">())</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">ask</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">thread</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">thread</span><span class="p">}}</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">text</span><span class="p">}]},</span> <span class="n">config</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span><span class="p">[</span><span class="s2">"specialist"</span><span class="p">],</span> <span class="n">last_text</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># Running this file: don't edit below this line.</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">():</span>
+    <span class="k">global</span> <span class="n">client</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">FakeClaude</span><span class="p">,</span> <span class="n">fake_text</span><span class="p">,</span> <span class="n">fake_tool_calls</span><span class="p">,</span> <span class="n">node_path</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">graph</span> <span class="o">=</span> <span class="n">build_graph</span><span class="p">()</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] The graph could not be built: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: TODO 5 (nodes and edges)"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">graph</span><span class="o">.</span><span class="n">checkpointer</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[FAIL] TODO 5: compile WITH a checkpointer: builder.compile(checkpointer=InMemorySaver())"</span><span class="p">)</span>
+        <span class="k">return</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">thread</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">script</span><span class="p">):</span>
+        <span class="k">global</span> <span class="n">client</span>
+        <span class="n">fake</span> <span class="o">=</span> <span class="n">FakeClaude</span><span class="p">(</span><span class="n">script</span><span class="p">)</span>
+        <span class="n">client</span> <span class="o">=</span> <span class="n">fake</span>
+        <span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">thread</span><span class="p">}}</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">node_path</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">text</span><span class="p">}]},</span> <span class="n">config</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">path</span><span class="p">,</span> <span class="n">graph</span><span class="o">.</span><span class="n">get_state</span><span class="p">(</span><span class="n">config</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">fake</span>
+
+    <span class="n">ok</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="c1"># Test 1: a shop question goes to the shop SUBGRAPH, which loops through a tool</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">path</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">fake</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="s2">"t1"</span><span class="p">,</span> <span class="s2">"How much is a coffee?"</span><span class="p">,</span> <span class="p">[</span>
+            <span class="n">fake_text</span><span class="p">(</span><span class="s2">"shop"</span><span class="p">),</span>
+            <span class="n">fake_tool_calls</span><span class="p">((</span><span class="s2">"toolu_1"</span><span class="p">,</span> <span class="s2">"get_price"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"product"</span><span class="p">:</span> <span class="s2">"coffee"</span><span class="p">})),</span>
+            <span class="n">fake_text</span><span class="p">(</span><span class="s2">"A coffee costs $4.50."</span><span class="p">),</span>
+        <span class="p">])</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] A shop question crashed: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">first</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"system"</span><span class="p">)</span> <span class="o">==</span> <span class="n">ROUTER_SYSTEM</span> <span class="ow">and</span> <span class="n">first</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">)</span> <span class="o">==</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"How much is a coffee?"</span><span class="p">}]:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] router asked Claude with ROUTER_SYSTEM and only the latest message"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] router should send only the latest message with ROUTER_SYSTEM. Sent: </span><span class="si">{</span><span class="n">first</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: TODO 1"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">path</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"router"</span><span class="p">,</span> <span class="s2">"shop"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"specialist"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"shop"</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] 'How much is a coffee?' -&gt; router -&gt; shop"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] expected path router -&gt; shop, got </span><span class="si">{</span><span class="s1">' -&gt; '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'(nothing)'</span><span class="si">}</span><span class="s2"> "</span>
+              <span class="sa">f</span><span class="s2">"(specialist=</span><span class="si">{</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'specialist'</span><span class="p">)</span><span class="si">!r}</span><span class="s2">)"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: TODO 2 (return state['specialist']) and TODO 5 (the conditional edge)"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="n">roles</span> <span class="o">=</span> <span class="p">[</span><span class="n">m</span><span class="p">[</span><span class="s2">"role"</span><span class="p">]</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">,</span> <span class="p">[])]</span>
+    <span class="k">if</span> <span class="n">roles</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"user"</span><span class="p">,</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"assistant"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">last_text</span><span class="p">(</span><span class="n">state</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"A coffee costs $4.50."</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] the shop subgraph ran its tool loop and its messages were added once"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] after the shop subgraph the conversation should be user, assistant, user, assistant"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"       got roles </span><span class="si">{</span><span class="n">roles</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">roles</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"user"</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"       Messages were DUPLICATED: return only result['messages'][len(state['messages']):]"</span><span class="p">)</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="c1"># Test 2: a translation goes to the translator</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">path</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">fake</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="s2">"t2"</span><span class="p">,</span> <span class="s2">"Translate good morning to Spanish"</span><span class="p">,</span> <span class="p">[</span>
+            <span class="n">fake_text</span><span class="p">(</span><span class="s2">"translator"</span><span class="p">),</span> <span class="n">fake_text</span><span class="p">(</span><span class="s2">"Buenos días"</span><span class="p">),</span>
+        <span class="p">])</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] A translation crashed: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="n">req</span> <span class="o">=</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">path</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"router"</span><span class="p">,</span> <span class="s2">"translator"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">req</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"system"</span><span class="p">)</span> <span class="o">==</span> <span class="n">TRANSLATOR_SYSTEM</span>
+            <span class="ow">and</span> <span class="n">req</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">)</span> <span class="o">==</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Translate good morning to Spanish"</span><span class="p">}]</span>
+            <span class="ow">and</span> <span class="n">last_text</span><span class="p">(</span><span class="n">state</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"Buenos días"</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] 'Translate ...' -&gt; router -&gt; translator (with TRANSLATOR_SYSTEM)"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] translator: path </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">, sent </span><span class="si">{</span><span class="n">req</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'messages'</span><span class="p">)</span><span class="si">}</span><span class="s2"> with system </span><span class="si">{</span><span class="n">req</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'system'</span><span class="p">)</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: TODO 4 (send only the latest user message, with TRANSLATOR_SYSTEM)"</span><span class="p">)</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="c1"># Test 3: the safety net</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">path</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">fake</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="s2">"t3"</span><span class="p">,</span> <span class="s2">"What's a good name for a cat?"</span><span class="p">,</span> <span class="p">[</span>
+            <span class="n">fake_text</span><span class="p">(</span><span class="s2">"Hmm, I'd say this is a GENERAL question!"</span><span class="p">),</span> <span class="n">fake_text</span><span class="p">(</span><span class="s2">"How about Whiskers?"</span><span class="p">),</span>
+        <span class="p">])</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] An unexpected router answer crashed the graph: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: the safety net in TODO 1 (if choice not in SPECIALISTS: choice = 'general')"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">path</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"router"</span><span class="p">,</span> <span class="s2">"general"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">last_text</span><span class="p">(</span><span class="n">state</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"How about Whiskers?"</span> \
+            <span class="ow">and</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"system"</span><span class="p">)</span> <span class="o">==</span> <span class="n">GENERAL_SYSTEM</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] an unexpected router answer safely falls back to general"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] safety net: expected router -&gt; general, got </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="c1"># Test 4: memory: the shop subgraph sees the whole conversation of its thread</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">path</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">fake</span> <span class="o">=</span> <span class="n">run</span><span class="p">(</span><span class="s2">"t1"</span><span class="p">,</span> <span class="s2">"And how much is a tea?"</span><span class="p">,</span> <span class="p">[</span>
+            <span class="n">fake_text</span><span class="p">(</span><span class="s2">"shop"</span><span class="p">),</span> <span class="n">fake_text</span><span class="p">(</span><span class="s2">"Tea is $3.00."</span><span class="p">),</span>
+        <span class="p">])</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] Second shop question crashed: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="n">sent</span> <span class="o">=</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">,</span> <span class="p">[])</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sent</span><span class="p">)</span> <span class="o">==</span> <span class="mi">5</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] the shop subgraph received the whole conversation (memory works)"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] on the second question the shop subgraph should get 5 messages, got </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">sent</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: pass state['messages'] (all of them) to SHOP_AGENT.invoke"</span><span class="p">)</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="k">if</span> <span class="n">ok</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Module 1 self-check complete! Chat with your team for free:"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"  .</span><span class="se">\\</span><span class="s2">.venv</span><span class="se">\\</span><span class="s2">Scripts</span><span class="se">\\</span><span class="s2">python module1_multi_agent</span><span class="se">\\</span><span class="s2">exercise.py fake"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">live</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="k">global</span> <span class="n">client</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">PRICES</span><span class="p">,</span> <span class="n">PretendTeamClaude</span><span class="p">,</span> <span class="n">real_client</span>
+    <span class="k">if</span> <span class="n">pretend</span><span class="p">:</span>
+        <span class="n">client</span> <span class="o">=</span> <span class="n">PretendTeamClaude</span><span class="p">(</span><span class="n">PRICES</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Using the PRETEND team: free and rule-based. It only understands simple sentences."</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">client</span> <span class="o">=</span> <span class="n">real_client</span><span class="p">()</span>
+    <span class="n">graph</span> <span class="o">=</span> <span class="n">build_graph</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Talk to the team (shop, translator, general). Type 'quit' to exit.</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="nb">input</span><span class="p">(</span><span class="s2">"You: "</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"quit"</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="n">specialist</span><span class="p">,</span> <span class="n">reply</span> <span class="o">=</span> <span class="n">ask</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="s2">"live-team"</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[router -&gt; </span><span class="si">{</span><span class="n">specialist</span><span class="si">}</span><span class="s2">]  </span><span class="si">{</span><span class="n">reply</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="k">if</span> <span class="s2">"live"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+        <span class="n">live</span><span class="p">()</span>
+    <span class="k">elif</span> <span class="s2">"fake"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+        <span class="n">live</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">check</span><span class="p">()</span>
+</pre></div>
+
+    </details>
+  </div>
+
+  <nav class="pager"></nav>
+</section>
+
+<section class="module" id="module2_web_ui" data-minutes="25" hidden>
+  <div class="module-head">
+    <span class="badge">2</span>
+    <div>
+      <p class="eyebrow">Module 2 · 25 min</p>
+      <h1 class="module-title">A web UI for your agent</h1>
+    </div>
+    <div class="timer" data-seconds="1500">
+      <span class="timer-display">25:00</span>
+      <button class="timer-btn">Start timer</button>
+    </div>
+  </div>
+
+  <article class="lesson"><h1>Module 2: A web UI for your agent (25 min)</h1>
+<h2>From the terminal to the browser</h2>
+<p>So far you've talked to your agents with <code>input()</code> in a terminal. Real apps have a <strong>web page</strong>.
+In this module your shop agent (with order approval, from Course 2) gets one:</p>
+<div class="hl"><pre><span></span><code> ┌──────────── Browser (chat.html, done for you) ───────────┐
+ │  You: order 2 coffees                                    │
+ │  ⏸ Claude wants to order 2 x coffee. Approve?            │
+ │     [Approve] [Decline]                                  │
+ └──────────────────────────┬───────────────────────────────┘
+                            │  POST /chat  {"message": "order 2 coffees", "thread": "abc"}
+                            ▼
+ ┌──────────── Your Python server (Flask) ──────────────────┐
+ │  @app.route("/chat")  →  GRAPH.invoke(...)  →  JSON back │
+ └──────────────────────────────────────────────────────────┘
+</code></pre></div>
+
+<p>The page is <strong>done for you</strong> (<a href="vscode-rel:module2_web_ui/chat.html">chat.html</a>). Your job is the <strong>server</strong>: the Python
+side that receives messages from the page, runs the graph, and sends answers back.</p>
+<h2>Flask in 3 ideas</h2>
+<p><a href="https://flask.palletsprojects.com">Flask</a> is a small, popular Python library for web servers.</p>
+<h3>1. An app, and routes</h3>
+<div class="hl"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flask</span><span class="w"> </span><span class="kn">import</span> <span class="n">Flask</span>
+<span class="n">app</span> <span class="o">=</span> <span class="n">Flask</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">home</span><span class="p">():</span>
+    <span class="k">return</span> <span class="s2">"Hello from Python!"</span>
+</code></pre></div>
+
+<p><code>@app.route("/")</code> is a <strong>decorator</strong>: the line right above a function that says <em>"when the browser
+asks for this address, run this function and send back what it returns."</em> Run the server, open
+<code>http://127.0.0.1:5000/</code> in Chrome, and you'll see <em>Hello from Python!</em>.</p>
+<h3>2. Receiving and sending JSON</h3>
+<p>The page and the server talk in <strong>JSON</strong>, which looks just like Python dicts:</p>
+<div class="hl"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flask</span><span class="w"> </span><span class="kn">import</span> <span class="n">jsonify</span><span class="p">,</span> <span class="n">request</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/echo"</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s2">"POST"</span><span class="p">])</span>          <span class="c1"># POST = the page is SENDING data</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">echo</span><span class="p">():</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">get_json</span><span class="p">()</span>                  <span class="c1"># what the page sent, as a dict</span>
+    <span class="k">return</span> <span class="n">jsonify</span><span class="p">({</span><span class="s2">"you_said"</span><span class="p">:</span> <span class="n">data</span><span class="p">[</span><span class="s2">"message"</span><span class="p">]})</span>   <span class="c1"># a dict, sent back as JSON</span>
+</code></pre></div>
+
+<h3>3. The server keeps running</h3>
+<p><code>app.run()</code> starts a server that <strong>waits for requests forever</strong>, until you press <strong>Ctrl+C</strong> in
+the terminal. Each message from the page is one call to one of your route functions.</p>
+<h2>The two routes your page needs</h2>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>The page sends</th>
+<th>Your function does</th>
+<th>It sends back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /chat</code></td>
+<td><code>{"message": "...", "thread": "..."}</code></td>
+<td><code>GRAPH.invoke(user message, config)</code></td>
+<td><code>{"reply": "..."}</code> or <code>{"question": "..."}</code></td>
+</tr>
+<tr>
+<td><code>POST /approve</code></td>
+<td><code>{"answer": "yes" or "no", "thread": "..."}</code></td>
+<td><code>GRAPH.invoke(Command(resume=answer), config)</code></td>
+<td>same as above</td>
+</tr>
+</tbody>
+</table>
+<p>Both routes end the same way, so put that in one helper, <code>to_json(result)</code>:</p>
+<ul>
+<li>if the graph <strong>paused</strong> (<code>"__interrupt__" in result</code>) → <code>{"question": &lt;the question&gt;}</code>; the page
+  shows <strong>Approve / Decline</strong> buttons,</li>
+<li>otherwise → <code>{"reply": &lt;Claude's final text&gt;}</code>; the page shows a chat bubble.</li>
+</ul>
+<p>That's the <code>while "__interrupt__"</code> loop from Course 2, split across two web requests: the
+<strong>person's click</strong> is what triggers the next <code>/approve</code>.</p>
+<h2><code>thread</code>: one conversation per browser tab</h2>
+<p>The page makes up a random <code>thread</code> id when it loads and sends it with every request. Your server
+uses it as the <code>thread_id</code>, exactly like before. Open two tabs and you have two separate
+conversations. Reload the page and you start fresh.</p>
+<hr />
+<h2>✏️ Your task</h2>
+<p>Write the server in <a href="vscode-rel:module2_web_ui/exercise.py">exercise.py</a>: the <code>to_json</code> helper and the <code>/chat</code> and
+<code>/approve</code> routes. The <code>/</code> route (serving the page) is done for you as an example.</p>
+<div class="hl"><pre><span></span><code><span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span> <span class="n">module2_web_ui</span><span class="p">\</span><span class="n">exercise</span><span class="p">.</span><span class="n">py</span>          <span class="c"># self-check (free, no server needed)</span>
+<span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span> <span class="n">module2_web_ui</span><span class="p">\</span><span class="n">exercise</span><span class="p">.</span><span class="n">py</span> <span class="n">fake</span>     <span class="c"># start the server with a free pretend Claude</span>
+<span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span> <span class="n">module2_web_ui</span><span class="p">\</span><span class="n">exercise</span><span class="p">.</span><span class="n">py</span> <span class="n">live</span>     <span class="c"># start it with the real Claude (needs a key)</span>
+</code></pre></div>
+
+<p>With <code>fake</code> or <code>live</code>, open <strong>http://127.0.0.1:5000</strong> in Chrome and chat. Try
+<em>"How much do 3 coffees cost?"</em>, then <em>"order 2 coffees"</em> and click <strong>Approve</strong>. Stop the server
+with <strong>Ctrl+C</strong> in the terminal.</p>
+<p><strong>Bonus 2a:</strong> add a <code>GET /orders</code> route that returns <code>{"orders": ORDERS}</code>, and open
+<code>http://127.0.0.1:5000/orders</code> in Chrome after placing an order.</p>
+<p><strong>Bonus 2b (bigger):</strong> put your <strong>Module 1 agent team</strong> behind the web page instead of the shop
+agent. Change the page's title and description in <code>chat.html</code> to match.</p></article>
+
+  <div class="task">
+    <h2>Do the exercise</h2>
+    <ol class="task-steps">
+      <li>
+        <p class="step-label">Open the exercise in VS Code and fill in every <code>TODO</code>:</p>
+        <a class="btn primary" href="vscode-rel:module2_web_ui/exercise.py">Open module2_web_ui/exercise.py in VS Code</a>
+      </li>
+      <li>
+        <p class="step-label">Run it in the VS Code terminal (from the course folder). First the free self-check:</p>
+        <div class="cmd"><code>.\.venv\Scripts\python module2_web_ui\exercise.py</code><button class="copy" data-copy=".\.venv\Scripts\python module2_web_ui\exercise.py">Copy</button></div>
+        <p class="step-label">All <code>[PASS]</code>? Try it for free with the pretend Claude:</p>
+        <div class="cmd"><code>.\.venv\Scripts\python module2_web_ui\exercise.py fake</code><button class="copy" data-copy=".\.venv\Scripts\python module2_web_ui\exercise.py fake">Copy</button></div>
+        <p class="step-label">Or with the real Claude (needs an API key, costs a few cents):</p>
+        <div class="cmd"><code>.\.venv\Scripts\python module2_web_ui\exercise.py live</code><button class="copy" data-copy=".\.venv\Scripts\python module2_web_ui\exercise.py live">Copy</button></div>
+      </li>
+      <li>
+        <p class="step-label">All <code>[PASS]</code>? Mark it done:</p>
+        <label class="done"><input type="checkbox" data-done="module2_web_ui"> I passed module 2</label>
+      </li>
+    </ol>
+
+    <details class="peek">
+      <summary>Show the exercise file here (read-only)</summary>
+      <div class="hl"><pre><span></span><span class="sd">"""</span>
+<span class="sd">Module 2: A web UI for your agent</span>
+<span class="sd">The browser page (chat.html) is done for you. You write the Python SERVER that connects it to the graph.</span>
+
+<span class="sd">Self-check (free, no server):        .venv/Scripts/python module2_web_ui/exercise.py</span>
+<span class="sd">Server with a free pretend Claude:   .venv/Scripts/python module2_web_ui/exercise.py fake</span>
+<span class="sd">Server with the real Claude:         .venv/Scripts/python module2_web_ui/exercise.py live</span>
+<span class="sd">Then open http://127.0.0.1:5000 in Chrome. Stop the server with Ctrl+C.</span>
+<span class="sd">"""</span>
+<span class="c1"># --- setup (done for you) ---------------------------------------------------</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pathlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>  <span class="c1"># lets us import course_helpers.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flask</span><span class="w"> </span><span class="kn">import</span> <span class="n">Flask</span><span class="p">,</span> <span class="n">jsonify</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">send_file</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_shop_agent</span><span class="p">,</span> <span class="n">last_text</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># filled in at the bottom: a fake, pretend or real Claude</span>
+
+<span class="c1"># The shop agent WITH order approval (your Course 2 Module 4), with memory for every thread</span>
+<span class="n">GRAPH</span> <span class="o">=</span> <span class="n">build_shop_agent</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">client</span><span class="p">,</span> <span class="n">with_orders</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">())</span>
+<span class="n">PAGE</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="s2">"chat.html"</span><span class="p">)</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">Flask</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+<span class="c1"># -----------------------------------------------------------------------------</span>
+
+
+<span class="c1"># Done for you, as an example: when the browser opens "/", send it the chat page.</span>
+<span class="nd">@app</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">home</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">send_file</span><span class="p">(</span><span class="n">PAGE</span><span class="p">)</span>
+
+
+<span class="c1"># TODO 1: to_json(result) -&gt; dict</span>
+<span class="c1">#   Turn a graph result into the answer for the page:</span>
+<span class="c1">#   - if the graph paused:  "__interrupt__" in result  -&gt;  {"question": result["__interrupt__"][0].value}</span>
+<span class="c1">#   - otherwise                                        -&gt;  {"reply": last_text(result)}</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">to_json</span><span class="p">(</span><span class="n">result</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">pass</span>
+
+
+<span class="c1"># TODO 2: the /chat route</span>
+<span class="c1">#   1. put the decorator above the function:   @app.route("/chat", methods=["POST"])</span>
+<span class="c1">#   2. data = request.get_json()      -&gt;  {"message": "...", "thread": "..."}</span>
+<span class="c1">#   3. config = {"configurable": {"thread_id": data["thread"]}}</span>
+<span class="c1">#   4. result = GRAPH.invoke({"messages": [ &lt;one user message with data["message"]&gt; ]}, config)</span>
+<span class="c1">#   5. return jsonify(to_json(result))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">chat</span><span class="p">():</span>
+    <span class="k">pass</span>
+
+
+<span class="c1"># TODO 3: the /approve route (the person clicked Approve or Decline)</span>
+<span class="c1">#   1. decorator:  @app.route("/approve", methods=["POST"])</span>
+<span class="c1">#   2. data = request.get_json()      -&gt;  {"answer": "yes" or "no", "thread": "..."}</span>
+<span class="c1">#   3. resume the paused graph:  GRAPH.invoke(Command(resume=data["answer"]), config)</span>
+<span class="c1">#   4. return jsonify(to_json(result))</span>
+<span class="c1">#   HINT: same config as /chat (same thread), so LangGraph finds the paused conversation</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">approve</span><span class="p">():</span>
+    <span class="k">pass</span>
+
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># Running this file: don't edit below this line.</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">():</span>
+    <span class="k">global</span> <span class="n">client</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">ORDERS</span><span class="p">,</span> <span class="n">FakeClaude</span><span class="p">,</span> <span class="n">fake_text</span><span class="p">,</span> <span class="n">fake_tool_calls</span>
+
+    <span class="n">web</span> <span class="o">=</span> <span class="n">app</span><span class="o">.</span><span class="n">test_client</span><span class="p">()</span>   <span class="c1"># a pretend browser: sends requests to your routes without a real server</span>
+    <span class="n">routes</span> <span class="o">=</span> <span class="p">{</span><span class="n">rule</span><span class="o">.</span><span class="n">rule</span> <span class="k">for</span> <span class="n">rule</span> <span class="ow">in</span> <span class="n">app</span><span class="o">.</span><span class="n">url_map</span><span class="o">.</span><span class="n">iter_rules</span><span class="p">()}</span>
+
+    <span class="n">page</span> <span class="o">=</span> <span class="n">web</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">page</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">200</span> <span class="ow">and</span> <span class="sa">b</span><span class="s2">"&lt;title&gt;"</span> <span class="ow">in</span> <span class="n">page</span><span class="o">.</span><span class="n">data</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] GET / serves the chat page"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] GET / should return the page, got status </span><span class="si">{</span><span class="n">page</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">for</span> <span class="n">route</span><span class="p">,</span> <span class="n">todo</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"/chat"</span><span class="p">,</span> <span class="s2">"TODO 2"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"/approve"</span><span class="p">,</span> <span class="s2">"TODO 3"</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="n">route</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">routes</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] </span><span class="si">{</span><span class="n">todo</span><span class="si">}</span><span class="s2">: there is no </span><span class="si">{</span><span class="n">route</span><span class="si">}</span><span class="s2"> route yet. Add  @app.route(</span><span class="se">\"</span><span class="si">{</span><span class="n">route</span><span class="si">}</span><span class="se">\"</span><span class="s2">, methods=[</span><span class="se">\"</span><span class="s2">POST</span><span class="se">\"</span><span class="s2">])"</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"       on the line right above the function."</span><span class="p">)</span>
+            <span class="k">return</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">post</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">script</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="k">global</span> <span class="n">client</span>
+        <span class="k">if</span> <span class="n">script</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">client</span> <span class="o">=</span> <span class="n">FakeClaude</span><span class="p">(</span><span class="n">script</span><span class="p">)</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="n">web</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">body</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">!=</span> <span class="mi">200</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">url</span><span class="si">}</span><span class="s2"> answered with status </span><span class="si">{</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2"> (a Python error in your route)"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">get_json</span><span class="p">()</span>
+
+    <span class="n">ok</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">ORDERS</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+    <span class="c1"># Test 1: a normal question gets a reply</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">answer</span> <span class="o">=</span> <span class="n">post</span><span class="p">(</span><span class="s2">"/chat"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"message"</span><span class="p">:</span> <span class="s2">"Price of tea?"</span><span class="p">,</span> <span class="s2">"thread"</span><span class="p">:</span> <span class="s2">"w1"</span><span class="p">},</span> <span class="p">[</span>
+            <span class="n">fake_tool_calls</span><span class="p">((</span><span class="s2">"toolu_1"</span><span class="p">,</span> <span class="s2">"get_price"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"product"</span><span class="p">:</span> <span class="s2">"tea"</span><span class="p">})),</span> <span class="n">fake_text</span><span class="p">(</span><span class="s2">"Tea is $3.00."</span><span class="p">),</span>
+        <span class="p">])</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] POST /chat crashed: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Run the self-check again and read the Python error printed above it."</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">answer</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"reply"</span><span class="p">:</span> <span class="s2">"Tea is $3.00."</span><span class="p">}:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] POST /chat -&gt; {'reply': 'Tea is $3.00.'}"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] POST /chat should answer </span><span class="se">{{</span><span class="s2">'reply': 'Tea is $3.00.'</span><span class="se">}}</span><span class="s2">, got </span><span class="si">{</span><span class="n">answer</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: TODO 1 (to_json) and step 5 of TODO 2 (return jsonify(...))"</span><span class="p">)</span>
+        <span class="k">return</span>
+
+    <span class="c1"># Test 2: an order pauses for approval, then Approve places it</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">answer</span> <span class="o">=</span> <span class="n">post</span><span class="p">(</span><span class="s2">"/chat"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"message"</span><span class="p">:</span> <span class="s2">"order 2 coffees"</span><span class="p">,</span> <span class="s2">"thread"</span><span class="p">:</span> <span class="s2">"w2"</span><span class="p">},</span> <span class="p">[</span>
+            <span class="n">fake_tool_calls</span><span class="p">((</span><span class="s2">"toolu_2"</span><span class="p">,</span> <span class="s2">"place_order"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"product"</span><span class="p">:</span> <span class="s2">"coffee"</span><span class="p">,</span> <span class="s2">"quantity"</span><span class="p">:</span> <span class="mi">2</span><span class="p">})),</span>
+            <span class="n">fake_text</span><span class="p">(</span><span class="s2">"Done! 2 coffees ordered."</span><span class="p">),</span>
+        <span class="p">])</span>
+        <span class="k">if</span> <span class="s2">"2 x coffee"</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">answer</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"question"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)):</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[PASS] An order pauses and asks: </span><span class="si">{</span><span class="n">answer</span><span class="p">[</span><span class="s1">'question'</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] 'order 2 coffees' should answer with a question, got </span><span class="si">{</span><span class="n">answer</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: TODO 1: check  </span><span class="se">\"</span><span class="s2">__interrupt__</span><span class="se">\"</span><span class="s2"> in result  first"</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">answer</span> <span class="o">=</span> <span class="n">post</span><span class="p">(</span><span class="s2">"/approve"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"answer"</span><span class="p">:</span> <span class="s2">"yes"</span><span class="p">,</span> <span class="s2">"thread"</span><span class="p">:</span> <span class="s2">"w2"</span><span class="p">})</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] The order/approve flow crashed: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">answer</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"reply"</span><span class="p">:</span> <span class="s2">"Done! 2 coffees ordered."</span><span class="p">}</span> <span class="ow">and</span> <span class="n">ORDERS</span> <span class="o">==</span> <span class="p">[(</span><span class="s2">"coffee"</span><span class="p">,</span> <span class="mi">2</span><span class="p">)]:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] POST /approve 'yes' -&gt; the order was placed and Claude replied"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] after approving, expected reply 'Done! 2 coffees ordered.' and ORDERS [('coffee', 2)]"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"       got </span><span class="si">{</span><span class="n">answer</span><span class="si">}</span><span class="s2"> and ORDERS </span><span class="si">{</span><span class="n">ORDERS</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: TODO 3 must resume with Command(resume=data['answer']) on the SAME thread"</span><span class="p">)</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="c1"># Test 3: Decline places nothing</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">post</span><span class="p">(</span><span class="s2">"/chat"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"message"</span><span class="p">:</span> <span class="s2">"order a cake"</span><span class="p">,</span> <span class="s2">"thread"</span><span class="p">:</span> <span class="s2">"w3"</span><span class="p">},</span> <span class="p">[</span>
+            <span class="n">fake_tool_calls</span><span class="p">((</span><span class="s2">"toolu_3"</span><span class="p">,</span> <span class="s2">"place_order"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"product"</span><span class="p">:</span> <span class="s2">"cake"</span><span class="p">,</span> <span class="s2">"quantity"</span><span class="p">:</span> <span class="mi">1</span><span class="p">})),</span>
+            <span class="n">fake_text</span><span class="p">(</span><span class="s2">"OK, no cake then."</span><span class="p">),</span>
+        <span class="p">])</span>
+        <span class="n">answer</span> <span class="o">=</span> <span class="n">post</span><span class="p">(</span><span class="s2">"/approve"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"answer"</span><span class="p">:</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"thread"</span><span class="p">:</span> <span class="s2">"w3"</span><span class="p">})</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] Declining crashed: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">answer</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"reply"</span><span class="p">:</span> <span class="s2">"OK, no cake then."</span><span class="p">}</span> <span class="ow">and</span> <span class="n">ORDERS</span> <span class="o">==</span> <span class="p">[(</span><span class="s2">"coffee"</span><span class="p">,</span> <span class="mi">2</span><span class="p">)]:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] POST /approve 'no' -&gt; nothing was ordered"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] after declining: reply </span><span class="si">{</span><span class="n">answer</span><span class="si">}</span><span class="s2">, ORDERS </span><span class="si">{</span><span class="n">ORDERS</span><span class="si">}</span><span class="s2"> (should still be [('coffee', 2)])"</span><span class="p">)</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="k">if</span> <span class="n">ok</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Module 2 self-check complete! Start your server with the free pretend Claude:"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"  .</span><span class="se">\\</span><span class="s2">.venv</span><span class="se">\\</span><span class="s2">Scripts</span><span class="se">\\</span><span class="s2">python module2_web_ui</span><span class="se">\\</span><span class="s2">exercise.py fake"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"then open http://127.0.0.1:5000 in Chrome."</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">serve</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="k">global</span> <span class="n">client</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">PRICES</span><span class="p">,</span> <span class="n">PretendShopClaude</span><span class="p">,</span> <span class="n">real_client</span>
+    <span class="k">if</span> <span class="n">pretend</span><span class="p">:</span>
+        <span class="n">client</span> <span class="o">=</span> <span class="n">PretendShopClaude</span><span class="p">(</span><span class="n">PRICES</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Using the PRETEND Claude: free and rule-based. It only understands simple shop questions."</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">client</span> <span class="o">=</span> <span class="n">real_client</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">  Open  http://127.0.0.1:5000  in Chrome.   Stop the server with Ctrl+C.</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">5000</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="k">if</span> <span class="s2">"live"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+        <span class="n">serve</span><span class="p">()</span>
+    <span class="k">elif</span> <span class="s2">"fake"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+        <span class="n">serve</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">check</span><span class="p">()</span>
+</pre></div>
+
+    </details>
+    <details class="peek solution">
+      <summary>Show the solution (try for at least 5 minutes first!)</summary>
+      <div class="hl"><pre><span></span><span class="sd">"""</span>
+<span class="sd">SOLUTION: Module 2, a web UI for your agent</span>
+<span class="sd">"""</span>
+<span class="c1"># --- setup (done for you) ---------------------------------------------------</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pathlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>  <span class="c1"># lets us import course_helpers.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flask</span><span class="w"> </span><span class="kn">import</span> <span class="n">Flask</span><span class="p">,</span> <span class="n">jsonify</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">send_file</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.memory</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemorySaver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">Command</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_shop_agent</span><span class="p">,</span> <span class="n">last_text</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># filled in at the bottom: a fake, pretend or real Claude</span>
+
+<span class="n">GRAPH</span> <span class="o">=</span> <span class="n">build_shop_agent</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">client</span><span class="p">,</span> <span class="n">with_orders</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">())</span>
+<span class="n">PAGE</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="s2">"module2_web_ui"</span> <span class="o">/</span> <span class="s2">"chat.html"</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">Flask</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+<span class="c1"># -----------------------------------------------------------------------------</span>
+
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">home</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">send_file</span><span class="p">(</span><span class="n">PAGE</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">to_json</span><span class="p">(</span><span class="n">result</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">if</span> <span class="s2">"__interrupt__"</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"question"</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="s2">"__interrupt__"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">}</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"reply"</span><span class="p">:</span> <span class="n">last_text</span><span class="p">(</span><span class="n">result</span><span class="p">)}</span>
+
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/chat"</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s2">"POST"</span><span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">chat</span><span class="p">():</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">get_json</span><span class="p">()</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">data</span><span class="p">[</span><span class="s2">"thread"</span><span class="p">]}}</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">GRAPH</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">data</span><span class="p">[</span><span class="s2">"message"</span><span class="p">]}]},</span> <span class="n">config</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">jsonify</span><span class="p">(</span><span class="n">to_json</span><span class="p">(</span><span class="n">result</span><span class="p">))</span>
+
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/approve"</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s2">"POST"</span><span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">approve</span><span class="p">():</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">get_json</span><span class="p">()</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">data</span><span class="p">[</span><span class="s2">"thread"</span><span class="p">]}}</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">GRAPH</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="n">data</span><span class="p">[</span><span class="s2">"answer"</span><span class="p">]),</span> <span class="n">config</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">jsonify</span><span class="p">(</span><span class="n">to_json</span><span class="p">(</span><span class="n">result</span><span class="p">))</span>
+
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">"/orders"</span><span class="p">)</span>          <span class="c1"># Bonus 2a</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">orders</span><span class="p">():</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">ORDERS</span>
+    <span class="k">return</span> <span class="n">jsonify</span><span class="p">({</span><span class="s2">"orders"</span><span class="p">:</span> <span class="n">ORDERS</span><span class="p">})</span>
+
+
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="c1"># Running this file: don't edit below this line.</span>
+<span class="c1"># ---------------------------------------------------------------------------</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">():</span>
+    <span class="k">global</span> <span class="n">client</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">ORDERS</span><span class="p">,</span> <span class="n">FakeClaude</span><span class="p">,</span> <span class="n">fake_text</span><span class="p">,</span> <span class="n">fake_tool_calls</span>
+
+    <span class="n">web</span> <span class="o">=</span> <span class="n">app</span><span class="o">.</span><span class="n">test_client</span><span class="p">()</span>   <span class="c1"># a pretend browser: sends requests to your routes without a real server</span>
+    <span class="n">routes</span> <span class="o">=</span> <span class="p">{</span><span class="n">rule</span><span class="o">.</span><span class="n">rule</span> <span class="k">for</span> <span class="n">rule</span> <span class="ow">in</span> <span class="n">app</span><span class="o">.</span><span class="n">url_map</span><span class="o">.</span><span class="n">iter_rules</span><span class="p">()}</span>
+
+    <span class="n">page</span> <span class="o">=</span> <span class="n">web</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">page</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">200</span> <span class="ow">and</span> <span class="sa">b</span><span class="s2">"&lt;title&gt;"</span> <span class="ow">in</span> <span class="n">page</span><span class="o">.</span><span class="n">data</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] GET / serves the chat page"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] GET / should return the page, got status </span><span class="si">{</span><span class="n">page</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">for</span> <span class="n">route</span><span class="p">,</span> <span class="n">todo</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"/chat"</span><span class="p">,</span> <span class="s2">"TODO 2"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"/approve"</span><span class="p">,</span> <span class="s2">"TODO 3"</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="n">route</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">routes</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] </span><span class="si">{</span><span class="n">todo</span><span class="si">}</span><span class="s2">: there is no </span><span class="si">{</span><span class="n">route</span><span class="si">}</span><span class="s2"> route yet. Add  @app.route(</span><span class="se">\"</span><span class="si">{</span><span class="n">route</span><span class="si">}</span><span class="se">\"</span><span class="s2">, methods=[</span><span class="se">\"</span><span class="s2">POST</span><span class="se">\"</span><span class="s2">])"</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"       on the line right above the function."</span><span class="p">)</span>
+            <span class="k">return</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">post</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">script</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="k">global</span> <span class="n">client</span>
+        <span class="k">if</span> <span class="n">script</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">client</span> <span class="o">=</span> <span class="n">FakeClaude</span><span class="p">(</span><span class="n">script</span><span class="p">)</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="n">web</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">body</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">!=</span> <span class="mi">200</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">url</span><span class="si">}</span><span class="s2"> answered with status </span><span class="si">{</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2"> (a Python error in your route)"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">get_json</span><span class="p">()</span>
+
+    <span class="n">ok</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">ORDERS</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+    <span class="c1"># Test 1: a normal question gets a reply</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">answer</span> <span class="o">=</span> <span class="n">post</span><span class="p">(</span><span class="s2">"/chat"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"message"</span><span class="p">:</span> <span class="s2">"Price of tea?"</span><span class="p">,</span> <span class="s2">"thread"</span><span class="p">:</span> <span class="s2">"w1"</span><span class="p">},</span> <span class="p">[</span>
+            <span class="n">fake_tool_calls</span><span class="p">((</span><span class="s2">"toolu_1"</span><span class="p">,</span> <span class="s2">"get_price"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"product"</span><span class="p">:</span> <span class="s2">"tea"</span><span class="p">})),</span> <span class="n">fake_text</span><span class="p">(</span><span class="s2">"Tea is $3.00."</span><span class="p">),</span>
+        <span class="p">])</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] POST /chat crashed: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Run the self-check again and read the Python error printed above it."</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">answer</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"reply"</span><span class="p">:</span> <span class="s2">"Tea is $3.00."</span><span class="p">}:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] POST /chat -&gt; {'reply': 'Tea is $3.00.'}"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] POST /chat should answer </span><span class="se">{{</span><span class="s2">'reply': 'Tea is $3.00.'</span><span class="se">}}</span><span class="s2">, got </span><span class="si">{</span><span class="n">answer</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: TODO 1 (to_json) and step 5 of TODO 2 (return jsonify(...))"</span><span class="p">)</span>
+        <span class="k">return</span>
+
+    <span class="c1"># Test 2: an order pauses for approval, then Approve places it</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">answer</span> <span class="o">=</span> <span class="n">post</span><span class="p">(</span><span class="s2">"/chat"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"message"</span><span class="p">:</span> <span class="s2">"order 2 coffees"</span><span class="p">,</span> <span class="s2">"thread"</span><span class="p">:</span> <span class="s2">"w2"</span><span class="p">},</span> <span class="p">[</span>
+            <span class="n">fake_tool_calls</span><span class="p">((</span><span class="s2">"toolu_2"</span><span class="p">,</span> <span class="s2">"place_order"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"product"</span><span class="p">:</span> <span class="s2">"coffee"</span><span class="p">,</span> <span class="s2">"quantity"</span><span class="p">:</span> <span class="mi">2</span><span class="p">})),</span>
+            <span class="n">fake_text</span><span class="p">(</span><span class="s2">"Done! 2 coffees ordered."</span><span class="p">),</span>
+        <span class="p">])</span>
+        <span class="k">if</span> <span class="s2">"2 x coffee"</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">answer</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"question"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)):</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[PASS] An order pauses and asks: </span><span class="si">{</span><span class="n">answer</span><span class="p">[</span><span class="s1">'question'</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] 'order 2 coffees' should answer with a question, got </span><span class="si">{</span><span class="n">answer</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: TODO 1: check  </span><span class="se">\"</span><span class="s2">__interrupt__</span><span class="se">\"</span><span class="s2"> in result  first"</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">answer</span> <span class="o">=</span> <span class="n">post</span><span class="p">(</span><span class="s2">"/approve"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"answer"</span><span class="p">:</span> <span class="s2">"yes"</span><span class="p">,</span> <span class="s2">"thread"</span><span class="p">:</span> <span class="s2">"w2"</span><span class="p">})</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] The order/approve flow crashed: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">answer</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"reply"</span><span class="p">:</span> <span class="s2">"Done! 2 coffees ordered."</span><span class="p">}</span> <span class="ow">and</span> <span class="n">ORDERS</span> <span class="o">==</span> <span class="p">[(</span><span class="s2">"coffee"</span><span class="p">,</span> <span class="mi">2</span><span class="p">)]:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] POST /approve 'yes' -&gt; the order was placed and Claude replied"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] after approving, expected reply 'Done! 2 coffees ordered.' and ORDERS [('coffee', 2)]"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"       got </span><span class="si">{</span><span class="n">answer</span><span class="si">}</span><span class="s2"> and ORDERS </span><span class="si">{</span><span class="n">ORDERS</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: TODO 3 must resume with Command(resume=data['answer']) on the SAME thread"</span><span class="p">)</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="c1"># Test 3: Decline places nothing</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">post</span><span class="p">(</span><span class="s2">"/chat"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"message"</span><span class="p">:</span> <span class="s2">"order a cake"</span><span class="p">,</span> <span class="s2">"thread"</span><span class="p">:</span> <span class="s2">"w3"</span><span class="p">},</span> <span class="p">[</span>
+            <span class="n">fake_tool_calls</span><span class="p">((</span><span class="s2">"toolu_3"</span><span class="p">,</span> <span class="s2">"place_order"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"product"</span><span class="p">:</span> <span class="s2">"cake"</span><span class="p">,</span> <span class="s2">"quantity"</span><span class="p">:</span> <span class="mi">1</span><span class="p">})),</span>
+            <span class="n">fake_text</span><span class="p">(</span><span class="s2">"OK, no cake then."</span><span class="p">),</span>
+        <span class="p">])</span>
+        <span class="n">answer</span> <span class="o">=</span> <span class="n">post</span><span class="p">(</span><span class="s2">"/approve"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"answer"</span><span class="p">:</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"thread"</span><span class="p">:</span> <span class="s2">"w3"</span><span class="p">})</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] Declining crashed: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">answer</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"reply"</span><span class="p">:</span> <span class="s2">"OK, no cake then."</span><span class="p">}</span> <span class="ow">and</span> <span class="n">ORDERS</span> <span class="o">==</span> <span class="p">[(</span><span class="s2">"coffee"</span><span class="p">,</span> <span class="mi">2</span><span class="p">)]:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] POST /approve 'no' -&gt; nothing was ordered"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] after declining: reply </span><span class="si">{</span><span class="n">answer</span><span class="si">}</span><span class="s2">, ORDERS </span><span class="si">{</span><span class="n">ORDERS</span><span class="si">}</span><span class="s2"> (should still be [('coffee', 2)])"</span><span class="p">)</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="k">if</span> <span class="n">ok</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Module 2 self-check complete! Start your server with the free pretend Claude:"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"  .</span><span class="se">\\</span><span class="s2">.venv</span><span class="se">\\</span><span class="s2">Scripts</span><span class="se">\\</span><span class="s2">python module2_web_ui</span><span class="se">\\</span><span class="s2">exercise.py fake"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"then open http://127.0.0.1:5000 in Chrome."</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">serve</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="k">global</span> <span class="n">client</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">PRICES</span><span class="p">,</span> <span class="n">PretendShopClaude</span><span class="p">,</span> <span class="n">real_client</span>
+    <span class="k">if</span> <span class="n">pretend</span><span class="p">:</span>
+        <span class="n">client</span> <span class="o">=</span> <span class="n">PretendShopClaude</span><span class="p">(</span><span class="n">PRICES</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Using the PRETEND Claude: free and rule-based. It only understands simple shop questions."</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">client</span> <span class="o">=</span> <span class="n">real_client</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">  Open  http://127.0.0.1:5000  in Chrome.   Stop the server with Ctrl+C.</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">5000</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="k">if</span> <span class="s2">"live"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+        <span class="n">serve</span><span class="p">()</span>
+    <span class="k">elif</span> <span class="s2">"fake"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+        <span class="n">serve</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">check</span><span class="p">()</span>
+</pre></div>
+
+    </details>
+  </div>
+
+  <nav class="pager"></nav>
+</section>
+  </main>
+</div>
+<div class="toast"></div>
+
+<script>
+const MODULES = ["module1_multi_agent", "module2_web_ui"];
+const TITLES = {};
+document.querySelectorAll(".sidebar a[data-nav]").forEach(a => {
+  const t = a.querySelector(".nav-title"); if (t) TITLES[a.dataset.nav] = t.textContent;
+});
+
+// storage (never required, page works without it)
+function load(key, fallback) { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch (e) { return fallback; } }
+function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+
+// "Open in VS Code" links, relative to wherever this page lives
+const pageDir = decodeURIComponent(location.pathname).replace(/\/[^\/]*$/, "");
+document.querySelectorAll('a[href^="vscode-rel:"]').forEach(a => {
+  a.href = "vscode://file" + pageDir + "/" + a.getAttribute("href").slice("vscode-rel:".length);
+});
+
+// routing: one module visible at a time
+function show() {
+  const id = (location.hash || "#home").slice(1);
+  const target = document.getElementById(id) && (id === "home" || MODULES.includes(id)) ? id : "home";
+  document.querySelectorAll("main > section").forEach(s => s.hidden = s.id !== target);
+  document.querySelectorAll(".sidebar a").forEach(a => a.classList.toggle("active", a.dataset.nav === target));
+  window.scrollTo(0, 0);
+  save("lg3-last", target);
+}
+window.addEventListener("hashchange", show);
+if (!location.hash) { const last = load("lg3-last", "home"); if (last !== "home") history.replaceState(null, "", "#" + last); }
+
+// prev / next buttons
+MODULES.forEach((id, i) => {
+  const pager = document.querySelector(`#${id} .pager`);
+  const prev = i === 0 ? ["home", "Start here"] : [MODULES[i - 1], TITLES[MODULES[i - 1]]];
+  pager.innerHTML = `<a class="btn" href="#${prev[0]}">← ${prev[1]}</a>` +
+    (i < MODULES.length - 1 ? `<a class="btn primary" href="#${MODULES[i + 1]}">${TITLES[MODULES[i + 1]]} →</a>` : `<span></span>`);
+});
+
+// progress checkboxes
+const done = load("lg3-done", {});
+function renderProgress() {
+  const n = MODULES.filter(m => done[m]).length;
+  document.querySelector(".progress-fill").style.width = (n / MODULES.length * 100) + "%";
+  document.querySelector(".progress-label").textContent = `${n} / ${MODULES.length} done`;
+  document.querySelectorAll("[data-check]").forEach(el => el.classList.toggle("on", !!done[el.dataset.check]));
+}
+document.querySelectorAll("[data-done]").forEach(box => {
+  box.checked = !!done[box.dataset.done];
+  box.addEventListener("change", () => {
+    done[box.dataset.done] = box.checked; save("lg3-done", done); renderProgress();
+    if (box.checked) toast("Nice work! On to the next one.");
+  });
+});
+renderProgress();
+
+// copy buttons (command boxes + every code block)
+document.querySelectorAll(".lesson .hl, .peek .hl").forEach(block => {
+  const b = document.createElement("button"); b.className = "copy"; b.textContent = "Copy";
+  b.dataset.copy = block.innerText; block.appendChild(b);
+});
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {}
+    ta.remove(); return ok;
+  }
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest(".copy"); if (!b) return;
+  const text = b.dataset.copy.replace(/\nCopy$/, "");
+  toast(await copyText(text) ? "Copied!" : "Couldn't copy, select the text manually");
+});
+
+// timers
+document.querySelectorAll(".timer").forEach(t => {
+  const display = t.querySelector(".timer-display"), btn = t.querySelector(".timer-btn");
+  const total = +t.dataset.seconds; let left = total, handle = null;
+  const fmt = s => { const a = Math.abs(s); return (s < 0 ? "+" : "") + String(Math.floor(a / 60)).padStart(2, "0") + ":" + String(a % 60).padStart(2, "0"); };
+  btn.addEventListener("click", () => {
+    if (handle) { clearInterval(handle); handle = null; btn.textContent = "Resume"; return; }
+    btn.textContent = "Pause";
+    handle = setInterval(() => {
+      left--; display.textContent = fmt(left);
+      if (left === 0) { t.classList.add("over"); toast("Time's up! Finish your thought, or peek at the solution."); }
+    }, 1000);
+  });
+  display.addEventListener("dblclick", () => { clearInterval(handle); handle = null; left = total; display.textContent = fmt(left); t.classList.remove("over"); btn.textContent = "Start timer"; });
+  display.title = "Double-click to reset";
+});
+
+// theme toggle
+const root = document.documentElement;
+const savedTheme = load("lg3-theme", null); if (savedTheme) root.dataset.theme = savedTheme;
+document.querySelector(".theme-btn").addEventListener("click", () => {
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark"; save("lg3-theme", root.dataset.theme);
+});
+
+// toast
+let toastTimer;
+function toast(msg) {
+  const el = document.querySelector(".toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+show();
+</script>
+</body>
+</html>

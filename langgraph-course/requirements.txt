@@ -1,0 +1,4 @@
+langgraph==1.2.22
+# only needed to rebuild course.html with build_site.py:
+markdown==3.11.3
+pygments==2.21.0

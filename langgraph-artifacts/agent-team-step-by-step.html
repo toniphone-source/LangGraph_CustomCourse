@@ -1,0 +1,507 @@
+<title>Agent Team, Step by Step</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: same lab-notebook system as the other LangGraph pages. One big interactive "control room":
+   graph on top, then the Claude call and node I/O on the left, the two states (team and subgraph) on the right. */
+:root {
+  --bg: #f3f6f8; --surface: #ffffff; --fg: #16202a; --muted: #5b6875; --line: #c6d0d9; --grid: #e3e9ee;
+  --node: #2a5bd0; --node-bg: #e7eefc;      /* assistant / tool_use / the main graph */
+  --sub: #7a4fc2; --sub-bg: #f1ebfb;        /* the shop subgraph */
+  --state: #b86a00; --state-bg: #fff2da;    /* running now, state */
+  --add: #1c8549; --add-bg: #e1f3e8;        /* new, tool_result */
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1418; --surface: #151d23; --fg: #e5ecf1; --muted: #93a2ae; --line: #2d3a45; --grid: #1a242c;
+    --node: #7ea4ff; --node-bg: #17233d; --sub: #b795f0; --sub-bg: #251a38;
+    --state: #f0a93c; --state-bg: #3a2a0e; --add: #4fc48b; --add-bg: #11301f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1418; --surface: #151d23; --fg: #e5ecf1; --muted: #93a2ae; --line: #2d3a45; --grid: #1a242c;
+  --node: #7ea4ff; --node-bg: #17233d; --sub: #b795f0; --sub-bg: #251a38;
+  --state: #f0a93c; --state-bg: #3a2a0e; --add: #4fc48b; --add-bg: #11301f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+  color: var(--fg); font: 16px/1.6 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+.page { max-width: 1120px; margin: 0 auto; display: grid; gap: 56px; }
+.prose { max-width: 700px; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -0.01em; }
+p { margin: 0; }
+.stack { display: grid; gap: 16px; }
+.eyebrow { font: 600 12px/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--state); }
+.lede { font-size: 1.15rem; color: var(--muted); max-width: 680px; }
+code { font-family: var(--font-mono); font-size: 0.86em; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 0.05em 0.35em; }
+
+/* control room */
+.room { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.tab { font: 600 14px var(--font-body); color: var(--muted); background: none; border: 1px solid transparent; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+.tab[aria-selected="true"] { color: var(--fg); background: var(--surface); border-color: var(--line); }
+.tab small { display: block; font: 500 11px var(--font-mono); color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.btn { font: 600 14px var(--font-body); border-radius: 8px; padding: 8px 14px; cursor: pointer; background: var(--surface); color: var(--fg); border: 1px solid var(--line); }
+.btn.primary { background: var(--node); border-color: var(--node); color: var(--surface); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:focus-visible, .tab:focus-visible { outline: 2px solid var(--node); outline-offset: 2px; }
+.where { font: 600 13px var(--font-mono); padding: 3px 10px; border-radius: 999px; background: var(--state-bg); color: var(--state); }
+.where.sub { background: var(--sub-bg); color: var(--sub); }
+.step-count { margin-left: auto; font: 600 13px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.note { padding: 14px 16px; border-bottom: 1px solid var(--line); font-size: 15.5px; min-height: 4.4em; }
+.note b { color: var(--state); }
+.note i { color: var(--sub); font-style: normal; font-weight: 600; }
+
+.map { padding: 12px 16px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.map svg { display: block; width: 100%; max-width: 940px; margin: 0 auto; height: auto; min-width: 640px; color: var(--fg); }
+svg text { font-family: var(--font-body); font-size: 13px; fill: currentColor; }
+svg .mono { font-family: var(--font-mono); font-size: 11px; }
+svg .small { font-size: 11px; fill: var(--muted); }
+svg .sub-label { font-family: var(--font-mono); font-size: 11px; fill: var(--sub); font-weight: 600; }
+svg .box { fill: var(--surface); stroke: var(--node); stroke-width: 1.6; transition: fill .2s, stroke-width .2s; }
+svg .sbox { fill: var(--surface); stroke: var(--sub); stroke-width: 1.6; transition: fill .2s, stroke-width .2s; }
+svg .container { fill: var(--sub-bg); stroke: var(--sub); stroke-width: 1.4; stroke-dasharray: 6 4; transition: stroke-width .2s; }
+svg .term { fill: var(--fg); }
+svg .term-t { fill: var(--bg); font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; }
+svg .title { font-weight: 600; }
+svg .edge { fill: none; stroke: var(--muted); stroke-width: 1.6; transition: stroke .2s; }
+svg .edge.dashed { stroke-dasharray: 6 5; }
+svg .edge.on { stroke: var(--state); stroke-width: 2.6; }
+svg .ah { fill: var(--muted); }
+svg .ah.on { fill: var(--state); }
+svg g.on .box, svg g.on .sbox { fill: var(--state-bg); stroke: var(--state); stroke-width: 2.6; }
+svg g.on .term { fill: var(--state); }
+svg g.on .container { stroke: var(--state); stroke-width: 2.4; }
+svg g.done .box, svg g.done .sbox { fill: var(--bg); }
+
+.panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 860px) { .panels { grid-template-columns: minmax(0, 1fr); } }
+.col { padding: 16px; display: grid; gap: 18px; align-content: start; min-width: 0; }
+.col + .col { border-left: 1px solid var(--line); }
+@media (max-width: 860px) { .col + .col { border-left: 0; border-top: 1px solid var(--line); } }
+.label { font: 600 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; display: flex; gap: 8px; justify-content: space-between; align-items: baseline; }
+.label .count { letter-spacing: 0; text-transform: none; }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; background: var(--surface); }
+.card.claude { border-color: var(--node); }
+.card.claude.sub { border-color: var(--sub); }
+.empty { color: var(--muted); font-size: 14px; font-style: italic; }
+.kv { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 6px 10px; font-size: 13.5px; align-items: start; }
+.kv > span:nth-child(odd) { font: 600 11px/1.9 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 12px/1.4 var(--font-mono); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); }
+.chip.none { color: var(--muted); border-style: dashed; background: none; }
+.sys { font: 12.5px/1.5 var(--font-mono); color: var(--muted); }
+.io { font: 12.5px/1.6 var(--font-mono); background: var(--bg); border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: pre; }
+.io b { color: var(--state); font-weight: 600; }
+
+.msgs { display: grid; gap: 6px; }
+.msg { display: grid; grid-template-columns: 2.2em auto minmax(0, 1fr); gap: 8px; align-items: start; font: 12.5px/1.45 var(--font-mono); padding: 6px 8px; border-radius: 8px; border: 1px solid transparent; }
+.msg .ix { color: var(--muted); }
+.msg .role { font-weight: 600; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--fg); }
+.msg.assistant .role { background: var(--node); border-color: var(--node); color: var(--surface); }
+.msg .txt { overflow-wrap: anywhere; }
+.msg .txt .k-use { color: var(--node); font-weight: 600; }
+.msg .txt .k-res { color: var(--add); font-weight: 600; }
+.msg.new { background: var(--add-bg); border-color: var(--add); }
+.msg.copied { opacity: .55; }
+.state-box { border: 2px solid var(--state); background: var(--state-bg); border-radius: 12px; padding: 8px; display: grid; gap: 8px; }
+.state-box.sub { border-color: var(--sub); background: var(--sub-bg); }
+.state-box .field { font: 12.5px var(--font-mono); padding: 4px 6px; }
+.state-box .field b { color: var(--muted); font-weight: 600; }
+.state-box .field.changed { background: var(--surface); border-radius: 6px; }
+.state-box .field.changed::after { content: "  changed"; color: var(--state); font-weight: 600; }
+.iter { font: 600 12px var(--font-mono); color: var(--sub); }
+
+.figure-frame { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; overflow-x: auto; }
+.figure-frame svg { display: block; width: 100%; height: auto; min-width: 620px; color: var(--fg); }
+figure { margin: 0; display: grid; gap: 10px; }
+figcaption { color: var(--muted); font-size: 0.92rem; max-width: 720px; }
+svg .m-u { fill: var(--surface); stroke: var(--fg); }
+svg .m-a { fill: var(--node-bg); stroke: var(--node); }
+svg .m-new { fill: var(--add-bg); stroke: var(--add); }
+svg .m-dup { fill: var(--state-bg); stroke: var(--state); stroke-dasharray: 4 3; }
+svg .bad { fill: var(--state); font-weight: 600; }
+svg .good { fill: var(--add); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main class="page">
+  <header class="stack">
+    <p class="eyebrow">Course 3 · Module 1, visually</p>
+    <h1>Agent team, step by step</h1>
+    <p class="lede">What happens inside the router team when someone asks a question: who calls Claude and with what, how the team's state and the shop subgraph's state change, and how the shop agent loops through its tools before handing its answer back.</p>
+  </header>
+
+  <section class="stack">
+    <div class="room" id="room">
+      <div class="tabs" role="tablist" aria-label="Examples">
+        <button class="tab" role="tab" data-scn="shop" aria-selected="true">Shop question<small>"How much do 3 coffees cost?"</small></button>
+        <button class="tab" role="tab" data-scn="translate" aria-selected="false">Translation<small>"Translate good morning…"</small></button>
+        <button class="tab" role="tab" data-scn="safety" aria-selected="false">Safety net<small>router answers oddly</small></button>
+        <button class="tab" role="tab" data-scn="memory" aria-selected="false">Follow-up<small>"And how much is a tea?"</small></button>
+      </div>
+      <div class="controls">
+        <button class="btn" id="prev">Back</button>
+        <button class="btn primary" id="next">Next</button>
+        <button class="btn" id="play">Play</button>
+        <button class="btn" id="reset">Reset</button>
+        <span class="where" id="where"></span>
+        <span class="step-count" id="count"></span>
+      </div>
+      <p class="note" id="note" aria-live="polite"></p>
+
+      <div class="map">
+        <svg viewBox="0 0 780 330" role="img" aria-label="The team graph: START to router, router to shop, translator or general, each to END. The shop node contains the shop subgraph: START, agent, tools looping back to agent, and END.">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+            <marker id="ah-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah on" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <!-- main graph edges -->
+          <path class="edge" data-e="START>router" d="M72,165 L100,165" marker-end="url(#ah)"/>
+          <path class="edge dashed" data-e="router>shop" d="M215,165 L296,165" marker-end="url(#ah)"/>
+          <path class="edge dashed" data-e="router>translator" d="M215,155 C262,62 330,40 406,40" marker-end="url(#ah)"/>
+          <path class="edge dashed" data-e="router>general" d="M215,175 C262,268 330,290 406,290" marker-end="url(#ah)"/>
+          <path class="edge" data-e="shop>END" d="M640,165 L692,165" marker-end="url(#ah)"/>
+          <path class="edge" data-e="translator>END" d="M530,40 C640,40 690,118 716,149" marker-end="url(#ah)"/>
+          <path class="edge" data-e="general>END" d="M530,290 C640,290 690,212 716,181" marker-end="url(#ah)"/>
+          <text class="mono small" x="256" y="158" text-anchor="middle">"shop"</text>
+          <text class="mono small" x="345" y="28" text-anchor="middle">"translator"</text>
+          <text class="mono small" x="345" y="310" text-anchor="middle">"general"</text>
+
+          <!-- main graph nodes -->
+          <g data-n="START"><rect class="term" x="8" y="149" width="64" height="32" rx="16"/><text class="term-t" x="40" y="169" text-anchor="middle">START</text></g>
+          <g data-n="router"><rect class="box" x="104" y="141" width="110" height="48" rx="10"/><text class="title" x="159" y="162" text-anchor="middle">router</text><text class="mono small" x="159" y="178" text-anchor="middle">asks Claude</text></g>
+          <g data-n="translator"><rect class="box" x="410" y="18" width="120" height="44" rx="10"/><text class="title" x="470" y="38" text-anchor="middle">translator</text><text class="mono small" x="470" y="53" text-anchor="middle">1 Claude call</text></g>
+          <g data-n="general"><rect class="box" x="410" y="268" width="120" height="44" rx="10"/><text class="title" x="470" y="288" text-anchor="middle">general</text><text class="mono small" x="470" y="303" text-anchor="middle">1 Claude call</text></g>
+          <g data-n="END"><rect class="term" x="696" y="149" width="64" height="32" rx="16"/><text class="term-t" x="728" y="169" text-anchor="middle">END</text></g>
+
+          <!-- shop node = subgraph container -->
+          <g data-n="shop">
+            <rect class="container" x="300" y="88" width="340" height="156" rx="14"/>
+            <text class="sub-label" x="314" y="106">shop node · runs SHOP_AGENT (a subgraph)</text>
+          </g>
+          <path class="edge" data-e="sSTART>agent" d="M372,165 L398,165" marker-end="url(#ah)"/>
+          <path class="edge dashed" data-e="agent>tools" d="M498,154 C512,136 522,136 536,150" marker-end="url(#ah)"/>
+          <path class="edge" data-e="tools>agent" d="M536,180 C522,194 512,194 500,177" marker-end="url(#ah)"/>
+          <path class="edge dashed" data-e="agent>sEND" d="M450,186 L450,208" marker-end="url(#ah)"/>
+          <g data-n="sSTART"><rect class="term" x="318" y="153" width="54" height="24" rx="12"/><text class="term-t" x="345" y="169" text-anchor="middle">START</text></g>
+          <g data-n="agent"><rect class="sbox" x="402" y="144" width="96" height="42" rx="9"/><text class="title" x="450" y="170" text-anchor="middle">agent</text></g>
+          <g data-n="tools"><rect class="sbox" x="540" y="144" width="88" height="42" rx="9"/><text class="title" x="584" y="170" text-anchor="middle">tools</text></g>
+          <g data-n="sEND"><rect class="term" x="423" y="212" width="54" height="24" rx="12"/><text class="term-t" x="450" y="228" text-anchor="middle">END</text></g>
+        </svg>
+      </div>
+
+      <div class="panels">
+        <div class="col">
+          <div>
+            <p class="label"><span>Claude call</span><span class="count" id="call-n"></span></p>
+            <div id="claude"></div>
+          </div>
+          <div>
+            <p class="label"><span>This step: input → output</span></p>
+            <div class="io" id="io"></div>
+          </div>
+        </div>
+        <div class="col">
+          <div>
+            <p class="label"><span>Team state (main graph)</span><span class="count" id="team-n"></span></p>
+            <div class="state-box" id="team"></div>
+          </div>
+          <div>
+            <p class="label"><span>Shop subgraph state</span><span class="count" id="sub-n"></span></p>
+            <div id="sub"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stack">
+    <div class="stack prose">
+      <p class="eyebrow">Why the slice</p>
+      <h2>The subgraph hands back the whole conversation; the team keeps only what's new</h2>
+      <p><code>SHOP_AGENT.invoke()</code> returns every message it saw, including the ones it was given. The team's <code>messages</code> uses the <code>operator.add</code> reducer, which appends whatever a node returns. Returning all of it would put the question in twice.</p>
+    </div>
+    <figure>
+      <div class="figure-frame">
+        <svg viewBox="0 0 780 214" role="img" aria-label="Returning all six subgraph messages makes the team conversation U, U, A, R, A, R, A with the question duplicated. Returning the slice from index 1 makes U, A, R, A, R, A with no duplicate.">
+          <text class="mono small" x="10" y="20">SHOP_AGENT returned 6 messages; the team already had 1</text>
+          <g>
+            <rect class="m-u" x="10" y="30" width="44" height="28" rx="6"/><text class="mono" x="32" y="49" text-anchor="middle">U</text>
+            <rect class="m-new" x="60" y="30" width="44" height="28" rx="6"/><text class="mono" x="82" y="49" text-anchor="middle">A</text>
+            <rect class="m-new" x="110" y="30" width="44" height="28" rx="6"/><text class="mono" x="132" y="49" text-anchor="middle">R</text>
+            <rect class="m-new" x="160" y="30" width="44" height="28" rx="6"/><text class="mono" x="182" y="49" text-anchor="middle">A</text>
+            <rect class="m-new" x="210" y="30" width="44" height="28" rx="6"/><text class="mono" x="232" y="49" text-anchor="middle">R</text>
+            <rect class="m-new" x="260" y="30" width="44" height="28" rx="6"/><text class="mono" x="282" y="49" text-anchor="middle">A</text>
+            <text class="mono small" x="320" y="49">result["messages"]</text>
+            <line x1="56" y1="64" x2="304" y2="64" stroke="var(--add)" stroke-width="2"/>
+            <text class="mono small" x="180" y="80" text-anchor="middle">[len(state["messages"]):]  =  [1:]</text>
+          </g>
+          <text class="bad" x="10" y="122">return everything</text>
+          <rect class="m-u" x="180" y="104" width="44" height="28" rx="6"/><text class="mono" x="202" y="123" text-anchor="middle">U</text>
+          <rect class="m-dup" x="230" y="104" width="44" height="28" rx="6"/><text class="mono" x="252" y="123" text-anchor="middle">U</text>
+          <rect class="m-a" x="280" y="104" width="44" height="28" rx="6"/><text class="mono" x="302" y="123" text-anchor="middle">A</text>
+          <rect class="m-u" x="330" y="104" width="44" height="28" rx="6"/><text class="mono" x="352" y="123" text-anchor="middle">R</text>
+          <rect class="m-a" x="380" y="104" width="44" height="28" rx="6"/><text class="mono" x="402" y="123" text-anchor="middle">A</text>
+          <rect class="m-u" x="430" y="104" width="44" height="28" rx="6"/><text class="mono" x="452" y="123" text-anchor="middle">R</text>
+          <rect class="m-a" x="480" y="104" width="44" height="28" rx="6"/><text class="mono" x="502" y="123" text-anchor="middle">A</text>
+          <text class="mono small" x="540" y="123">7 messages, question twice</text>
+
+          <text class="good" x="10" y="176">return the slice</text>
+          <rect class="m-u" x="180" y="158" width="44" height="28" rx="6"/><text class="mono" x="202" y="177" text-anchor="middle">U</text>
+          <rect class="m-a" x="230" y="158" width="44" height="28" rx="6"/><text class="mono" x="252" y="177" text-anchor="middle">A</text>
+          <rect class="m-u" x="280" y="158" width="44" height="28" rx="6"/><text class="mono" x="302" y="177" text-anchor="middle">R</text>
+          <rect class="m-a" x="330" y="158" width="44" height="28" rx="6"/><text class="mono" x="352" y="177" text-anchor="middle">A</text>
+          <rect class="m-u" x="380" y="158" width="44" height="28" rx="6"/><text class="mono" x="402" y="177" text-anchor="middle">R</text>
+          <rect class="m-a" x="430" y="158" width="44" height="28" rx="6"/><text class="mono" x="452" y="177" text-anchor="middle">A</text>
+          <text class="mono small" x="490" y="177">6 messages, each once</text>
+        </svg>
+      </div>
+      <figcaption>U = user question, A = assistant reply, R = tool results. Green marks what the shop subgraph added. The slice starts right after the messages the team already had.</figcaption>
+    </figure>
+  </section>
+</main>
+
+<script>
+(() => {
+  const SYS = {
+    router: "You are a router. Decide which specialist… Answer with exactly one word: shop, translator or general.",
+    shop: "You are a shop assistant. Use the tools for prices and math; never guess them. …",
+    translator: "You are a translator. Translate the user's text to Spanish. Reply with the translation only.",
+    general: "You are a friendly general assistant. Keep answers short.",
+  };
+  const SHOP_TOOLS = ["get_price", "multiply"];   // build_shop_agent(lambda: client): no ordering in this module
+
+  // message helpers: role, kind, text
+  const U = (t) => ({ r: "user", k: "text", t });
+  const A = (t) => ({ r: "assistant", k: "text", t });
+  const UseB = (t) => ({ r: "assistant", k: "use", t });
+  const Res = (t) => ({ r: "user", k: "res", t });
+
+  // ---------- scenario: shop ----------
+  const q1 = U('"How much do 3 coffees cost?"');
+  const a1 = UseB('tool_use get_price(product="coffee")');
+  const r1 = Res('tool_result "4.5"');
+  const a2 = UseB("tool_use multiply(a=4.5, b=3)");
+  const r2 = Res('tool_result "13.5"');
+  const a3 = A('"3 coffees cost $13.50."');
+
+  const shop = [
+    { at: ["START"], where: "team", note: "<b>ask()</b> invokes the team with one user message. The checkpointer finds no earlier conversation for this thread, so the team state starts with just the question.",
+      io: 'in : graph.invoke({"messages": [user question]}, config)\nout: team state = {"messages": [1 message]}',
+      team: { msgs: [q1], spec: "—" }, newTeam: [0] },
+    { at: ["router"], edge: "START>router", where: "team · router", note: "<b>router</b> asks Claude to classify. It sends <b>only the latest message</b> as a one-message list, with the router system prompt. Claude answers one word.",
+      call: { n: 1, from: "router", system: SYS.router, tools: [], sent: [q1], reply: [A('"shop"')] },
+      io: 'in : state["messages"][-1]["content"]  →  "How much do 3 coffees cost?"\nout: {"specialist": "shop"}',
+      team: { msgs: [q1], spec: "shop", specChanged: true } },
+    { at: ["shop"], edge: "router>shop", where: "team · route_to_specialist", note: "<b>route_to_specialist</b> reads <code>state[\"specialist\"]</code> and returns <code>\"shop\"</code>. It only reads, so the state doesn't change. The dashed edge to the shop node lights up.",
+      io: 'in : state["specialist"] = "shop"\nout: "shop"   (the name of the next node)',
+      team: { msgs: [q1], spec: "shop" } },
+    { at: ["shop", "sSTART"], edge: "sSTART>agent", where: "shop · enters subgraph", sub: true, note: "The <b>shop</b> node calls <code>SHOP_AGENT.invoke({\"messages\": state[\"messages\"]})</code>. The subgraph gets <i>its own state</i>, starting with a copy of the team's messages (1 so far).",
+      io: 'in : SHOP_AGENT.invoke({"messages": [1 message]})\n     → subgraph state = {"messages": [1 message]}',
+      team: { msgs: [q1], spec: "shop" }, subState: { msgs: [q1], copied: 1 } },
+    { at: ["shop", "agent"], where: "shop · agent · iteration 1", sub: true, iter: 1, note: "Inside the subgraph, <i>agent</i> sends <b>all</b> subgraph messages and the shop tools. Claude asks for a tool. The subgraph's reducer appends the reply.",
+      call: { n: 2, from: "shop agent (inside the subgraph)", sub: true, system: SYS.shop, tools: SHOP_TOOLS, sent: [q1], reply: [a1] },
+      io: 'in : subgraph messages (1)\nout: {"messages": [assistant: tool_use get_price]}',
+      team: { msgs: [q1], spec: "shop" }, subState: { msgs: [q1, a1], copied: 1 }, newSub: [1] },
+    { at: ["shop", "tools"], edge: "agent>tools", where: "shop · tools · iteration 1", sub: true, iter: 1, note: "The subgraph's router sees a tool_use block, so <i>tools</i> runs <code>get_price(\"coffee\")</code> and appends the result. The team state hasn't changed at all: everything so far lives in the subgraph.",
+      io: 'in : tool_use get_price(product="coffee")\nout: {"messages": [user: tool_result "4.5"]}',
+      team: { msgs: [q1], spec: "shop" }, subState: { msgs: [q1, a1, r1], copied: 1 }, newSub: [2] },
+    { at: ["shop", "agent"], edge: "tools>agent", where: "shop · agent · iteration 2", sub: true, iter: 2, note: "Back to <i>agent</i>, now with 3 messages. Claude knows the price and asks for one more tool to do the math.",
+      call: { n: 3, from: "shop agent (inside the subgraph)", sub: true, system: SYS.shop, tools: SHOP_TOOLS, sent: [q1, a1, r1], reply: [a2] },
+      io: 'in : subgraph messages (3)\nout: {"messages": [assistant: tool_use multiply]}',
+      team: { msgs: [q1], spec: "shop" }, subState: { msgs: [q1, a1, r1, a2], copied: 1 }, newSub: [3] },
+    { at: ["shop", "tools"], edge: "agent>tools", where: "shop · tools · iteration 2", sub: true, iter: 2, note: "<i>tools</i> runs <code>multiply(4.5, 3)</code> and appends the result.",
+      io: 'in : tool_use multiply(a=4.5, b=3)\nout: {"messages": [user: tool_result "13.5"]}',
+      team: { msgs: [q1], spec: "shop" }, subState: { msgs: [q1, a1, r1, a2, r2], copied: 1 }, newSub: [4] },
+    { at: ["shop", "agent"], edge: "tools>agent", where: "shop · agent · iteration 3", sub: true, iter: 3, note: "<i>agent</i> sends all 5 messages. Claude has everything and answers with text, no tool_use.",
+      call: { n: 4, from: "shop agent (inside the subgraph)", sub: true, system: SYS.shop, tools: SHOP_TOOLS, sent: [q1, a1, r1, a2, r2], reply: [a3] },
+      io: 'in : subgraph messages (5)\nout: {"messages": [assistant: "3 coffees cost $13.50."]}',
+      team: { msgs: [q1], spec: "shop" }, subState: { msgs: [q1, a1, r1, a2, r2, a3], copied: 1 }, newSub: [5] },
+    { at: ["shop", "sEND"], edge: "agent>sEND", where: "shop · subgraph ends", sub: true, note: "No tool_use in the last message, so the subgraph's router returns END. <code>SHOP_AGENT.invoke()</code> returns the subgraph's final state: <b>6 messages</b>.",
+      io: 'out: result = {"messages": [6 messages]}',
+      team: { msgs: [q1], spec: "shop" }, subState: { msgs: [q1, a1, r1, a2, r2, a3], copied: 1 } },
+    { at: ["shop"], where: "shop · back in the team node", note: "The <b>shop</b> node keeps only what the subgraph added: <code>result[\"messages\"][len(state[\"messages\"]):]</code> = <code>[1:]</code>, 5 messages. The team reducer appends them: the team now has 6 messages, none twice.",
+      io: 'in : result["messages"] (6),  len(state["messages"]) = 1\nout: {"messages": result["messages"][1:]}   → 5 new messages',
+      team: { msgs: [q1, a1, r1, a2, r2, a3], spec: "shop" }, newTeam: [1, 2, 3, 4, 5], subState: { msgs: [q1, a1, r1, a2, r2, a3], copied: 1, gone: true } },
+    { at: ["END"], edge: "shop>END", where: "team · END", note: "<b>END</b>. <code>ask()</code> returns <code>(\"shop\", \"3 coffees cost $13.50.\")</code>: the specialist from the state, and the text of the last message. Claude was called 4 times: once by the router, 3 times inside the shop loop.",
+      io: 'out: ask() → ("shop", "3 coffees cost $13.50.")',
+      team: { msgs: [q1, a1, r1, a2, r2, a3], spec: "shop" } },
+  ];
+
+  // ---------- scenario: translator ----------
+  const tq = U('"Translate good morning to Spanish"');
+  const ta = A('"Buenos días"');
+  const translate = [
+    { at: ["START"], where: "team", note: "A new thread: the team state starts with the question only.",
+      io: 'in : graph.invoke({"messages": [user question]}, config)', team: { msgs: [tq], spec: "—" }, newTeam: [0] },
+    { at: ["router"], edge: "START>router", where: "team · router", note: "<b>router</b> sends only the latest message with the router prompt. Claude sees the word <i>translate</i> and answers <code>translator</code>.",
+      call: { n: 1, from: "router", system: SYS.router, tools: [], sent: [tq], reply: [A('"translator"')] },
+      io: 'out: {"specialist": "translator"}', team: { msgs: [tq], spec: "translator", specChanged: true } },
+    { at: ["translator"], edge: "router>translator", where: "team · translator", note: "<b>translator</b> is a single Claude call, with no tools and no loop. It sends only the latest message, with its own system prompt, and returns one assistant message.",
+      call: { n: 2, from: "translator", system: SYS.translator, tools: [], sent: [tq], reply: [ta] },
+      io: 'in : state["messages"][-1]["content"]\nout: {"messages": [assistant: "Buenos días"]}', team: { msgs: [tq, ta], spec: "translator" }, newTeam: [1] },
+    { at: ["END"], edge: "translator>END", where: "team · END", note: "<b>END</b> after 2 Claude calls. The shop subgraph never ran, so it has no state at all.",
+      io: 'out: ask() → ("translator", "Buenos días")', team: { msgs: [tq, ta], spec: "translator" } },
+  ];
+
+  // ---------- scenario: safety net ----------
+  const sq = U(`"What's a good name for a cat?"`);
+  const sa = A('"How about Whiskers?"');
+  const safety = [
+    { at: ["START"], where: "team", note: "A new thread with a question that isn't about the shop or translation.",
+      io: 'in : graph.invoke({"messages": [user question]}, config)', team: { msgs: [sq], spec: "—" }, newTeam: [0] },
+    { at: ["router"], edge: "START>router", where: "team · router", note: "Claude doesn't follow the \"one word\" instruction perfectly: it answers a whole sentence. <code>choice</code> becomes <code>\"hmm, i'd say this is a general question!\"</code>, which is not in <code>SPECIALISTS</code>, so the <b>safety net</b> replaces it with <code>\"general\"</code>.",
+      call: { n: 1, from: "router", system: SYS.router, tools: [], sent: [sq], reply: [A(`"Hmm, I'd say this is a GENERAL question!"`)] },
+      io: `in : choice = "hmm, i'd say this is a general question!"\n     choice not in SPECIALISTS  →  choice = "general"\nout: {"specialist": "general"}`, team: { msgs: [sq], spec: "general", specChanged: true } },
+    { at: ["general"], edge: "router>general", where: "team · general", note: "<b>general</b> makes one Claude call with its own prompt. Without the safety net, <code>route_to_specialist</code> would return a node name that doesn't exist, and the graph would crash.",
+      call: { n: 2, from: "general", system: SYS.general, tools: [], sent: [sq], reply: [sa] },
+      io: 'out: {"messages": [assistant: "How about Whiskers?"]}', team: { msgs: [sq, sa], spec: "general" }, newTeam: [1] },
+    { at: ["END"], edge: "general>END", where: "team · END", note: "<b>END</b>. Never trust an AI's answer blindly when your code depends on its exact shape.",
+      io: `out: ask() → ("general", "How about Whiskers?")`, team: { msgs: [sq, sa], spec: "general" } },
+  ];
+
+  // ---------- scenario: follow-up with memory ----------
+  const prev = [q1, a1, r1, a2, r2, a3];
+  const fq = U('"And how much is a tea?"');
+  const fa1 = UseB('tool_use get_price(product="tea")');
+  const fr1 = Res('tool_result "3.0"');
+  const fa2 = A('"A tea is $3.00."');
+  const memory = [
+    { at: ["START"], where: "team", note: "Same thread as the shop question. The checkpointer loads the 6 saved messages, and the reducer appends the new question: <b>7 messages</b>. <code>specialist</code> still holds the old value until the router runs.",
+      io: 'in : graph.invoke({"messages": [new question]}, same config)\n     → team state = 6 saved + 1 new',
+      team: { msgs: [...prev, fq], spec: "shop" }, newTeam: [6] },
+    { at: ["router"], edge: "START>router", where: "team · router", note: "The <b>router</b> still sends only the latest message. Alone, <i>\"And how much is a tea?\"</i> is clearly a shop question.",
+      call: { n: 1, from: "router", system: SYS.router, tools: [], sent: [fq], reply: [A('"shop"')] },
+      io: 'out: {"specialist": "shop"}', team: { msgs: [...prev, fq], spec: "shop", specChanged: true } },
+    { at: ["shop", "sSTART"], edge: "router>shop", where: "shop · enters subgraph", sub: true, note: "The shop subgraph receives <b>all 7 messages</b>. That's how it understands the follow-up: it can see the earlier coffee question and answer.",
+      io: 'in : SHOP_AGENT.invoke({"messages": [7 messages]})',
+      team: { msgs: [...prev, fq], spec: "shop" }, subState: { msgs: [...prev, fq], copied: 7 } },
+    { at: ["shop", "agent"], edge: "sSTART>agent", where: "shop · agent · iteration 1", sub: true, iter: 1, note: "<i>agent</i> sends all 7 messages. Claude asks for the tea price.",
+      call: { n: 2, from: "shop agent (inside the subgraph)", sub: true, system: SYS.shop, tools: SHOP_TOOLS, sent: [...prev, fq], reply: [fa1] },
+      io: 'in : subgraph messages (7)\nout: {"messages": [assistant: tool_use get_price]}',
+      team: { msgs: [...prev, fq], spec: "shop" }, subState: { msgs: [...prev, fq, fa1], copied: 7 }, newSub: [7] },
+    { at: ["shop", "tools"], edge: "agent>tools", where: "shop · tools · iteration 1", sub: true, iter: 1, note: "<i>tools</i> runs <code>get_price(\"tea\")</code>.",
+      io: 'out: {"messages": [user: tool_result "3.0"]}',
+      team: { msgs: [...prev, fq], spec: "shop" }, subState: { msgs: [...prev, fq, fa1, fr1], copied: 7 }, newSub: [8] },
+    { at: ["shop", "agent"], edge: "tools>agent", where: "shop · agent · iteration 2", sub: true, iter: 2, note: "<i>agent</i> sends 9 messages and Claude answers. Then the subgraph ends with 10 messages.",
+      call: { n: 3, from: "shop agent (inside the subgraph)", sub: true, system: SYS.shop, tools: SHOP_TOOLS, sent: [...prev, fq, fa1, fr1], reply: [fa2] },
+      io: 'in : subgraph messages (9)\nout: {"messages": [assistant: "A tea is $3.00."]}',
+      team: { msgs: [...prev, fq], spec: "shop" }, subState: { msgs: [...prev, fq, fa1, fr1, fa2], copied: 7 }, newSub: [9] },
+    { at: ["shop"], edge: "agent>sEND", where: "shop · back in the team node", note: "The slice is now <code>[7:]</code>: the 3 messages the subgraph added. The team grows from 7 to 10.",
+      io: 'in : result["messages"] (10),  len(state["messages"]) = 7\nout: {"messages": result["messages"][7:]}   → 3 new messages',
+      team: { msgs: [...prev, fq, fa1, fr1, fa2], spec: "shop" }, newTeam: [7, 8, 9], subState: { msgs: [...prev, fq, fa1, fr1, fa2], copied: 7, gone: true } },
+    { at: ["END"], edge: "shop>END", where: "team · END", note: "<b>END</b>. The checkpointer saves all 10 messages for the next question in this thread.",
+      io: 'out: ask() → ("shop", "A tea is $3.00.")', team: { msgs: [...prev, fq, fa1, fr1, fa2], spec: "shop" } },
+  ];
+
+  const SCN = { shop, translate, safety, memory };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  let current = "shop", steps = shop, i = 0, timer = null;
+
+  function msgHTML(m, k, cls) {
+    const txt = m.k === "use" ? `<span class="k-use">${esc(m.t)}</span>` : m.k === "res" ? `<span class="k-res">${esc(m.t)}</span>` : esc(m.t);
+    return `<div class="msg ${m.r} ${cls}"><span class="ix">[${k}]</span><span class="role">${m.r}</span><span class="txt">${txt}</span></div>`;
+  }
+
+  function render() {
+    const s = steps[i];
+    // graph highlight
+    const visited = new Set(steps.slice(0, i).flatMap((x) => x.at));
+    document.querySelectorAll(".map g[data-n]").forEach((g) => {
+      g.classList.toggle("on", s.at.includes(g.dataset.n));
+      g.classList.toggle("done", visited.has(g.dataset.n) && !s.at.includes(g.dataset.n));
+    });
+    document.querySelectorAll(".map .edge").forEach((p) => {
+      const on = p.dataset.e === s.edge;
+      p.classList.toggle("on", on);
+      p.setAttribute("marker-end", on ? "url(#ah-on)" : "url(#ah)");
+    });
+    $("where").textContent = s.where;
+    $("where").classList.toggle("sub", !!s.sub);
+    $("note").innerHTML = s.note;
+    $("io").innerHTML = esc(s.io);
+
+    // Claude call
+    if (s.call) {
+      const c = s.call;
+      $("call-n").textContent = `call #${c.n} in this turn`;
+      $("claude").innerHTML = `<div class="card claude${c.sub ? " sub" : ""}">
+        <div class="kv">
+          <span>from</span><span><b>${esc(c.from)}</b>${s.iter ? ` <span class="iter">· loop iteration ${s.iter}</span>` : ""}</span>
+          <span>system</span><span class="sys">${esc(c.system)}</span>
+          <span>tools</span><span class="chips">${c.tools.length ? c.tools.map((t) => `<span class="chip">${t}</span>`).join("") : '<span class="chip none">none</span>'}</span>
+          <span>sent (${c.sent.length})</span><div class="msgs">${c.sent.map((m, k) => msgHTML(m, k, "")).join("")}</div>
+          <span>reply</span><div class="msgs">${c.reply.map((m) => msgHTML(m, "↩", "new")).join("")}</div>
+        </div></div>`;
+    } else {
+      $("call-n").textContent = "";
+      $("claude").innerHTML = '<p class="empty">No Claude call in this step: plain Python only.</p>';
+    }
+
+    // team state
+    const t = s.team;
+    $("team-n").textContent = `${t.msgs.length} message${t.msgs.length > 1 ? "s" : ""}`;
+    $("team").innerHTML = `<div class="field"><b>messages:</b></div><div class="msgs">${t.msgs.map((m, k) => msgHTML(m, k, (s.newTeam || []).includes(k) ? "new" : "")).join("")}</div>
+      <div class="field${t.specChanged ? " changed" : ""}"><b>specialist:</b> ${t.spec === "—" ? "—" : `"${esc(t.spec)}"`}</div>`;
+
+    // subgraph state
+    const sub = s.subState;
+    if (sub && !sub.gone) {
+      $("sub-n").textContent = `${sub.msgs.length} message${sub.msgs.length > 1 ? "s" : ""}`;
+      $("sub").innerHTML = `<div class="state-box sub"><div class="field"><b>messages:</b> <span style="color:var(--muted)">first ${sub.copied} copied in from the team</span></div>
+        <div class="msgs">${sub.msgs.map((m, k) => msgHTML(m, k, (s.newSub || []).includes(k) ? "new" : (k < sub.copied ? "copied" : ""))).join("")}</div></div>`;
+    } else if (sub && sub.gone) {
+      $("sub-n").textContent = "finished";
+      $("sub").innerHTML = '<p class="empty">The subgraph has finished. Its final state was returned to the shop node as <code>result</code>, which keeps only the new messages.</p>';
+    } else {
+      $("sub-n").textContent = "";
+      $("sub").innerHTML = '<p class="empty">Not running. The shop subgraph only exists while the shop node is running it.</p>';
+    }
+
+    $("count").textContent = `step ${i + 1} / ${steps.length}`;
+    $("prev").disabled = i === 0;
+    $("next").disabled = i === steps.length - 1;
+  }
+
+  function stop() { clearInterval(timer); timer = null; $("play").textContent = "Play"; }
+  function load(name) {
+    stop(); current = name; steps = SCN[name]; i = 0;
+    document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.scn === name)));
+    render();
+  }
+  document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => load(t.dataset.scn)));
+  $("next").addEventListener("click", () => { stop(); if (i < steps.length - 1) { i++; render(); } });
+  $("prev").addEventListener("click", () => { stop(); if (i > 0) { i--; render(); } });
+  $("reset").addEventListener("click", () => { stop(); i = 0; render(); });
+  $("play").addEventListener("click", () => {
+    if (timer) return stop();
+    if (i === steps.length - 1) i = 0;
+    render(); $("play").textContent = "Pause";
+    timer = setInterval(() => { if (i < steps.length - 1) { i++; render(); } else stop(); }, 2600);
+  });
+  $("room").addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") $("next").click();
+    if (e.key === "ArrowLeft") $("prev").click();
+  });
+  load("shop");
+})();
+</script>
