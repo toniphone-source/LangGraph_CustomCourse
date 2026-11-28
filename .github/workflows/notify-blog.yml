@@ -1,0 +1,29 @@
+name: Notify learning-path page
+
+# After every push to main or my-progress, ask the blog repo to refresh its page.
+# Needs the BLOG_DISPATCH_TOKEN secret; without it (for example in a fork) this does nothing.
+on:
+  push:
+    branches: [main, my-progress]
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send the signal
+        env:
+          TOKEN: ${{ secrets.BLOG_DISPATCH_TOKEN }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::BLOG_DISPATCH_TOKEN is not set, so the blog was not notified."
+            exit 0
+          fi
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/toniphone-source/toniphone-source.github.io/dispatches \
+            -d "{\"event_type\":\"courses-pushed\",\"client_payload\":{\"branch\":\"$BRANCH\"}}"
+          echo "Blog notified."

@@ -1,0 +1,7 @@
+# Your API key: never commit it
+.env
+
+# Virtual environments and Python caches (setup.cmd recreates them)
+.venv/
+__pycache__/
+*.pyc
