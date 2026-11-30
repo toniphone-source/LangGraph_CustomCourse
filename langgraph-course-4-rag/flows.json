@@ -1,0 +1,186 @@
+{
+  "module1_chunking": {
+    "title": "How documents become chunks",
+    "intro": "No graph yet: a pipeline of plain Python functions. Press <b>Next</b> to watch shipping.md turn into chunks.",
+    "nodes": [
+      {"id": "docs", "label": "docs/ folder", "sub": "5 .md files", "col": 0, "row": 0},
+      {"id": "load", "label": "load_documents", "col": 1, "row": 0},
+      {"id": "split", "label": "split_paragraphs", "col": 2, "row": 0},
+      {"id": "chunk", "label": "chunk_document", "sub": "max 50 words", "col": 3, "row": 0},
+      {"id": "all", "label": "load_chunks", "sub": "19 chunks", "col": 3, "row": 1}
+    ],
+    "edges": [
+      {"from": "docs", "to": "load"},
+      {"from": "load", "to": "split", "label": "each doc"},
+      {"from": "split", "to": "chunk", "label": "paragraphs"},
+      {"from": "chunk", "to": "all", "label": "all docs"}
+    ],
+    "keys": ["document", "paragraphs", "chunks"],
+    "steps": [
+      {"at": "load", "edge": "docs>load", "note": "<b>load_documents</b> reads every .md/.txt file, <b>sorted by name</b>, into <code>{\"source\", \"text\"}</code> dicts.", "ret": "[{\"source\": \"loyalty.md\", ...}, ..., {\"source\": \"shipping.md\", ...}, ...]",
+       "state": {"document": "shipping.md (whole text)", "paragraphs": "—", "chunks": "—"}},
+      {"at": "split", "edge": "load>split", "note": "<b>split_paragraphs</b> splits on blank lines (<code>\"\\n\\n\"</code>), skips the <code># Shipping</code> heading, and tidies spaces.", "ret": "5 paragraphs",
+       "state": {"document": "shipping.md", "paragraphs": ["Orders placed before 2 pm ... (23 words)", "Standard shipping takes 3 to 5 ... (18 words)", "Express shipping takes 1 to 2 ... (63 words!)", "We currently ship to Chile ... (9 words)"], "chunks": "—"}},
+      {"at": "chunk", "edge": "split>chunk", "note": "<b>chunk_document</b>: one chunk per paragraph, but the 63-word paragraph is cut into 50 + 13 words. Ids count 1, 2, 3... per document.", "ret": "5 chunk dicts",
+       "state": {"document": "shipping.md", "paragraphs": "(used)", "chunks": ["shipping-1 (23 words)", "shipping-2 (18 words)", "shipping-3 (50 words)", "shipping-4 (13 words)", "shipping-5 (9 words)"]}},
+      {"at": "all", "edge": "chunk>all", "note": "<b>load_chunks</b> does this for all 5 documents: <b>19 chunks</b>, from <code>loyalty-1</code> to <code>store-3</code>.", "ret": "19 chunks",
+       "state": {"document": "all 5", "paragraphs": "(used)", "chunks": ["loyalty-1 … loyalty-3", "products-1 … products-4", "returns-1 … returns-4", "shipping-1 … shipping-5", "store-1 … store-3"]}}
+    ],
+    "details": [
+      "A chunk is a dict: <code>{\"id\": \"shipping-2\", \"source\": \"shipping.md\", \"text\": \"...\"}</code>. The id is what answers cite.",
+      "<code>range(0, len(words), 50)</code> + <code>words[start:start + 50]</code> cuts long paragraphs safely.",
+      "<code>path.stem</code> = file name without <code>.md</code>.",
+      "Small chunks = only the relevant part of a document goes to Claude later."
+    ]
+  },
+
+  "module2_retrieval": {
+    "title": "How a question finds its chunks",
+    "intro": "Press <b>Next</b> to follow <i>\"How long does standard shipping take?\"</i> through your search engine.",
+    "nodes": [
+      {"id": "q", "label": "question", "col": 0, "row": 0},
+      {"id": "tok", "label": "tokenize", "sub": "lower, stopwords, -s", "col": 1, "row": 0},
+      {"id": "vec", "label": "vectorize", "sub": "Counter", "col": 2, "row": 0},
+      {"id": "cos", "label": "cosine", "sub": "vs each chunk", "col": 3, "row": 0},
+      {"id": "top", "label": "search", "sub": "sort, top k", "col": 3, "row": 1}
+    ],
+    "edges": [
+      {"from": "q", "to": "tok"},
+      {"from": "tok", "to": "vec"},
+      {"from": "vec", "to": "cos"},
+      {"from": "cos", "to": "top", "label": "19 scores"}
+    ],
+    "keys": ["text", "tokens", "vector", "scores", "results"],
+    "steps": [
+      {"at": "q", "note": "The question as typed.", "ret": "—",
+       "state": {"text": "\"How long does standard shipping take?\"", "tokens": "—", "vector": "—", "scores": "—", "results": "—"}},
+      {"at": "tok", "edge": "q>tok", "note": "<b>tokenize</b>: lowercase, keep letters/digits, drop stopwords (how, does), trim a final <i>s</i> on long words.", "ret": "['long', 'standard', 'shipping', 'take']",
+       "state": {"text": "\"How long does standard shipping take?\"", "tokens": "['long', 'standard', 'shipping', 'take']", "vector": "—", "scores": "—", "results": "—"}},
+      {"at": "vec", "edge": "tok>vec", "note": "<b>vectorize</b>: count each word with <code>Counter</code>.", "ret": "Counter({'long': 1, 'standard': 1, 'shipping': 1, 'take': 1})",
+       "state": {"text": "\"How long ...\"", "tokens": "['long', 'standard', 'shipping', 'take']", "vector": "{long: 1, standard: 1, shipping: 1, take: 1}", "scores": "—", "results": "—"}},
+      {"at": "cos", "edge": "vec>cos", "note": "<b>cosine</b> compares the question's vector with every chunk's vector: shared words ÷ (length × length). Most chunks share nothing → 0.", "ret": "19 numbers between 0 and 1",
+       "state": {"text": "\"How long ...\"", "tokens": "(used)", "vector": "{long: 1, standard: 1, shipping: 1, take: 1}", "scores": ["shipping-2: 0.485", "shipping-3: 0.298", "17 others: 0.0"], "results": "—"}},
+      {"at": "top", "edge": "cos>top", "note": "<b>search</b> keeps scores &gt; 0 as <b>copies</b> with a score, sorts biggest first, and returns the first k (3).", "ret": "[{shipping-2, 0.485}, {shipping-3, 0.298}]",
+       "state": {"text": "\"How long ...\"", "tokens": "(used)", "vector": "(used)", "scores": "(used)", "results": ["shipping-2 · 0.485 · Standard shipping takes 3 to 5 ...", "shipping-3 · 0.298 · Express shipping takes 1 to 2 ..."]}}
+    ],
+    "details": [
+      "Cosine = shared words ÷ (length of A × length of B); the lengths keep long chunks from winning by repetition.",
+      "Return 0.0 when a vector is empty, <b>before</b> dividing.",
+      "<code>{**chunk, \"score\": ...}</code> makes a copy, so the original chunks stay clean.",
+      "Word matching misses synonyms (<i>delivery</i> ≠ <i>shipping</i>). Embeddings fix that by swapping only <code>vectorize()</code>."
+    ]
+  },
+
+  "module3_rag_graph": {
+    "title": "How the RAG graph answers (and when it doesn't)",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 1, "term": true},
+      {"id": "retrieve", "label": "retrieve", "sub": "search, k=3", "col": 1, "row": 1},
+      {"id": "generate", "label": "generate", "sub": "Claude + sources", "col": 2, "row": 0},
+      {"id": "no_answer", "label": "no_answer", "sub": "no Claude call", "col": 2, "row": 2},
+      {"id": "END", "label": "END", "col": 3, "row": 1, "term": true}
+    ],
+    "edges": [
+      {"from": "START", "to": "retrieve"},
+      {"from": "retrieve", "to": "generate", "dashed": true, "label": "chunks found"},
+      {"from": "retrieve", "to": "no_answer", "dashed": true, "label": "nothing found"},
+      {"from": "generate", "to": "END"},
+      {"from": "no_answer", "to": "END"}
+    ],
+    "keys": ["question", "chunks", "answer"],
+    "steps": [
+      {"at": "START", "note": "The input is just the question.", "ret": "—",
+       "state": {"question": "\"How long does standard shipping take?\"", "chunks": "—", "answer": "—"}},
+      {"at": "retrieve", "edge": "START>retrieve", "note": "<b>retrieve</b> runs your Module 2 search.", "ret": "{\"chunks\": [shipping-2, shipping-3]}",
+       "state": {"question": "\"How long does standard shipping take?\"", "chunks": ["shipping-2 (0.485)", "shipping-3 (0.298)"], "answer": "—"}},
+      {"at": "generate", "edge": "retrieve>generate", "note": "The router sees chunks, so <b>generate</b> builds ONE user message (sources, then the question) and sends it with RAG_SYSTEM: only the sources, cite <code>[ids]</code>, say \"I don't know\" if missing.",
+       "extra": "user message:\nSources:\n[shipping-2] Standard shipping takes 3 to 5 business days ...\n[shipping-3] Express shipping takes 1 to 2 business days ...\n\nQuestion: How long does standard shipping take?",
+       "ret": "{\"answer\": \"Standard shipping takes 3 to 5 business days [shipping-2].\"}",
+       "state": {"question": "\"How long does standard shipping take?\"", "chunks": ["shipping-2 (0.485)", "shipping-3 (0.298)"], "answer": "\"Standard shipping takes 3 to 5 business days [shipping-2].\""}},
+      {"at": "no_answer", "edge": "retrieve>no_answer", "note": "A different question, <i>\"Do you sell tea?\"</i>: the search finds nothing, so the router skips Claude entirely. That's cheaper, and nothing gets made up.", "ret": "{\"answer\": \"I don't know based on the documents.\"}",
+       "state": {"question": "\"Do you sell tea?\"", "chunks": [], "answer": "\"I don't know based on the documents.\""}},
+      {"at": "END", "edge": "no_answer>END", "note": "<b>END</b>. Every answer is either grounded in a cited chunk or an honest \"I don't know\".", "ret": "final state",
+       "state": {"question": "\"Do you sell tea?\"", "chunks": [], "answer": "\"I don't know based on the documents.\""}}
+    ],
+    "details": [
+      "Prompt shape: <code>\"Sources:\\n[id] text\\n...\\n\\nQuestion: ...\"</code>, exactly.",
+      "The system prompt's 3 rules: only the sources, cite <code>[ids]</code>, say \"I don't know\".",
+      "An empty list is <code>False</code> in an <code>if</code>: <code>\"generate\" if state[\"chunks\"] else \"no_answer\"</code>.",
+      "Bonus: check cited ids against the retrieved ids to catch invented sources."
+    ]
+  },
+
+  "module4_agentic_rag": {
+    "title": "How the agent decides when and what to search",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 0, "term": true},
+      {"id": "agent", "label": "agent", "sub": "Claude + search_docs", "col": 1, "row": 0},
+      {"id": "tools", "label": "tools", "sub": "search_docs(query)", "col": 2, "row": 0},
+      {"id": "END", "label": "END", "col": 1, "row": 1, "term": true}
+    ],
+    "edges": [
+      {"from": "START", "to": "agent"},
+      {"from": "agent", "to": "tools", "label": "tool_use"},
+      {"from": "tools", "to": "agent", "label": "[id] text lines"},
+      {"from": "agent", "to": "END", "dashed": true}
+    ],
+    "keys": ["messages"],
+    "steps": [
+      {"at": "agent", "edge": "START>agent", "note": "\"Hi!\" needs no search: Claude answers directly. The tool was offered but not used.", "ret": "[assistant: \"Hello! Ask me about our coffee.\"]",
+       "state": {"messages": ["user: Hi!", "assistant: Hello! Ask me about our coffee."]}},
+      {"at": "agent", "edge": "START>agent", "note": "\"When will my <b>delivery</b> arrive?\" Claude <b>rewrites the query</b> into words the documents use.", "extra": "reply: tool_use search_docs(query=\"shipping time\")", "ret": "[assistant: tool_use search_docs]",
+       "state": {"messages": ["user: Hi!", "assistant: Hello! …", "user: When will my delivery arrive?", "assistant: tool_use search_docs(\"shipping time\")"]}},
+      {"at": "tools", "edge": "agent>tools", "note": "<b>tools</b> runs your search and returns the chunks as <code>[id] text</code> lines (or \"No matching documents.\").", "ret": "tool_result: \"[shipping-2] Standard shipping takes ...\\n[shipping-3] ...\"",
+       "state": {"messages": ["user: Hi!", "assistant: Hello! …", "user: When will my delivery arrive?", "assistant: tool_use search_docs(\"shipping time\")", "user: tool_result [shipping-2] … [shipping-3] …"]}},
+      {"at": "agent", "edge": "tools>agent", "note": "Claude answers from the results, with a citation.", "ret": "[assistant: \"Standard shipping takes 3 to 5 business days [shipping-2].\"]",
+       "state": {"messages": ["user: Hi!", "assistant: Hello! …", "user: When will my delivery arrive?", "assistant: tool_use search_docs(\"shipping time\")", "user: tool_result [shipping-2] …", "assistant: 3 to 5 business days [shipping-2]."]}},
+      {"at": "END", "edge": "agent>END", "note": "A follow-up like \"And express?\" works because the checkpointer sends the whole conversation (5+ messages).", "ret": "final state",
+       "state": {"messages": ["user: Hi!", "assistant: Hello! …", "user: When will my delivery arrive?", "assistant: tool_use search_docs(\"shipping time\")", "user: tool_result [shipping-2] …", "assistant: 3 to 5 business days [shipping-2]."]}}
+    ],
+    "details": [
+      "Search becomes a tool: Claude decides <b>whether</b> to search, <b>what words</b> to use, and <b>how many times</b>.",
+      "The tool's description is all Claude knows about it: say what's in the documents and how to query.",
+      "Trade-off: more flexible than Module 3, but more Claude calls per question.",
+      "The pretend Claude always searches with your exact words; the real one rewrites queries."
+    ]
+  },
+
+  "final_challenge": {
+    "title": "How your notes assistant checks its citations",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 0, "term": true},
+      {"id": "agent", "label": "agent", "col": 1, "row": 0},
+      {"id": "tools", "label": "tools", "sub": "search my_docs", "col": 2, "row": 0},
+      {"id": "check", "label": "check_citations", "sub": "plain Python", "col": 1, "row": 1},
+      {"id": "END", "label": "END", "col": 2, "row": 1, "term": true}
+    ],
+    "edges": [
+      {"from": "START", "to": "agent"},
+      {"from": "agent", "to": "tools", "label": "tool_use"},
+      {"from": "tools", "to": "agent"},
+      {"from": "agent", "to": "check", "dashed": true, "label": "final answer"},
+      {"from": "check", "to": "END"}
+    ],
+    "keys": ["messages", "warning"],
+    "steps": [
+      {"at": "agent", "edge": "START>agent", "note": "\"How often do I water the fern?\" Claude searches your notes.", "extra": "reply: tool_use search_docs(\"fern water\")", "ret": "[assistant: tool_use search_docs]",
+       "state": {"messages": ["user: How often do I water the fern?", "assistant: tool_use search_docs(\"fern water\")"], "warning": "—"}},
+      {"at": "tools", "edge": "agent>tools", "note": "<b>tools</b> searches the chunks of <code>my_docs/</code>.", "ret": "tool_result \"[plants-1] The Boston fern ... twice a week ...\"",
+       "state": {"messages": ["user: How often do I water the fern?", "assistant: tool_use search_docs(\"fern water\")", "user: tool_result [plants-1] …"], "warning": "—"}},
+      {"at": "agent", "edge": "tools>agent", "note": "Claude answers and cites <code>[plants-1]</code>. The router now sends final answers to the checker instead of END.", "ret": "[assistant: \"Twice a week [plants-1].\"]",
+       "state": {"messages": ["user: How often do I water the fern?", "assistant: tool_use search_docs(\"fern water\")", "user: tool_result [plants-1] …", "assistant: Twice a week [plants-1]."], "warning": "—"}},
+      {"at": "check", "edge": "agent>check", "note": "<b>check_citations</b> finds every <code>[id]</code> with <code>re.findall</code> and compares them with CHUNK_IDS. <code>plants-1</code> exists, so there's no warning.", "ret": "{\"warning\": \"\"}",
+       "state": {"messages": ["…", "assistant: Twice a week [plants-1]."], "warning": "\"\""}},
+      {"at": "check", "note": "If an answer cited an id that doesn't exist, e.g. <code>[made-up-9]</code>, the warning would name it, and the chat shows it under the answer.", "ret": "{\"warning\": \"Unknown sources: made-up-9\"}",
+       "state": {"messages": ["…", "assistant: Water it daily [made-up-9]."], "warning": "\"Unknown sources: made-up-9\""}},
+      {"at": "END", "edge": "check>END", "note": "<b>END</b>. Let the AI do language; check its output with ordinary code where you can.", "ret": "(answer, warning)",
+       "state": {"messages": ["…"], "warning": "\"Unknown sources: made-up-9\""}}
+    ],
+    "details": [
+      "<code>re.findall(r\"\\[([\\w.-]+)\\]\", answer)</code> returns every id written inside square brackets.",
+      "<code>route</code> returns <code>\"check_citations\"</code> instead of END, so every final answer is checked.",
+      "Replace the sample notes in <code>my_docs/</code> with your own <code>.md</code>/<code>.txt</code> files.",
+      "In live mode, the chunks found are sent to the Claude API. Only use notes you're OK sharing."
+    ]
+  }
+}

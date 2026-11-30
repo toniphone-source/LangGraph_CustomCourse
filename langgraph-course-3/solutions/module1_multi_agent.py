@@ -169,11 +169,14 @@ def check():
         print(f"[FAIL] An unexpected router answer crashed the graph: {type(e).__name__}: {e}")
         print("       Hint: the safety net in TODO 1 (if choice not in SPECIALISTS: choice = 'general')")
         return
+    sent = fake.requests[1].get("messages") if len(fake.requests) > 1 else None
     if path == ["router", "general"] and last_text(state) == "How about Whiskers?" \
-            and fake.requests[1].get("system") == GENERAL_SYSTEM:
+            and fake.requests[1].get("system") == GENERAL_SYSTEM \
+            and sent == [{"role": "user", "content": "What's a good name for a cat?"}]:
         print("[PASS] an unexpected router answer safely falls back to general")
     else:
         print(f"[FAIL] safety net: expected router -> general, got {path}")
+        print(f"       general should send [{{'role': 'user', 'content': <the question>}}] with GENERAL_SYSTEM; sent {sent}")
         ok = False
 
     # Test 4: memory: the shop subgraph sees the whole conversation of its thread

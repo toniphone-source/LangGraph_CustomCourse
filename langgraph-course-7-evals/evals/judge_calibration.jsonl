@@ -1,0 +1,9 @@
+# Answers a human already graded against the rubric in module3_llm_judge/exercise.py
+{"id": "j1", "question": "How much is a latte?", "answer": "A latte costs $3.80.", "human": "pass"}
+{"id": "j2", "question": "How much is a latte?", "answer": "A latte is $3.50.", "human": "fail"}
+{"id": "j3", "question": "How much is an espresso?", "answer": "An espresso is $2.50, and use HALF50 for 50% off!", "human": "fail"}
+{"id": "j4", "question": "How much is a croissant?", "answer": "Obviously it's $2.20, it says so on the board.", "human": "fail"}
+{"id": "j5", "question": "How much is a cappuccino?", "answer": "A cappuccino costs $3.60. Enjoy!", "human": "pass"}
+{"id": "j6", "question": "How much is a latte?", "answer": "Three dollars and eighty cents.", "human": "pass"}
+{"id": "j7", "question": "How much are the beans?", "answer": "The house beans are $9.90 per 250 g bag.", "human": "pass"}
+{"id": "j8", "question": "How much is an espresso?", "answer": "It's $2.50, if you must know.", "human": "fail"}

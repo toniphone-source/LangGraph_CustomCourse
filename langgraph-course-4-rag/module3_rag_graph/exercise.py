@@ -30,6 +30,10 @@ class State(TypedDict):
 
 # TODO 1: retrieve
 #   Search CHUNKS for the question (k=3) and return {"chunks": <the results>}
+#   EXAMPLE
+#     input state:  {"question": "How long does standard shipping take?"}
+#     returns:      {"chunks": [{"id": "shipping-2", "source": "shipping.md", "text": "Standard shipping...", "score": 0.485},
+#                               {"id": "shipping-3", "source": "shipping.md", "text": "Express shipping...", "score": 0.298}]}
 def retrieve(state: State) -> dict:
     pass
 
@@ -38,6 +42,14 @@ def retrieve(state: State) -> dict:
 #   Exactly this shape (see LESSON.md):
 #     "Sources:\n" + one line per chunk "[<id>] <text>" joined with "\n" + "\n\nQuestion: " + question
 #   HINT: "\n".join(f"[{c['id']}] {c['text']}" for c in chunks)
+#   EXAMPLE
+#     build_prompt("How much is shipping?", [{"id": "shipping-2", "text": "Standard shipping costs $4.90."}])
+#     -> "Sources:\n[shipping-2] Standard shipping costs $4.90.\n\nQuestion: How much is shipping?"
+#     which prints as:
+#         Sources:
+#         [shipping-2] Standard shipping costs $4.90.
+#
+#         Question: How much is shipping?
 def build_prompt(question, chunks):
     pass
 
@@ -45,16 +57,27 @@ def build_prompt(question, chunks):
 # TODO 3: generate
 #   Ask Claude with ONE user message whose content is build_prompt(...), and system=RAG_SYSTEM.
 #   Return {"answer": <Claude's text>}
+#   EXAMPLE
+#     input state:  {"question": "How long does standard shipping take?",
+#                    "chunks": [{"id": "shipping-2", "text": "Standard shipping takes 3 to 5 business days...", ...}]}
+#     returns:      {"answer": "Standard shipping takes 3 to 5 business days [shipping-2]."}
+#     (Claude's exact words vary)
 def generate(state: State) -> dict:
     pass
 
 
 # TODO 4: no_answer: no Claude call at all, just  {"answer": NO_ANSWER}
+#   EXAMPLE
+#     input state:  {"question": "Do you sell tea?", "chunks": []}
+#     returns:      {"answer": "I don't know based on the documents."}         (that's NO_ANSWER)
 def no_answer(state: State) -> dict:
     pass
 
 
 # TODO 5: route_after_retrieve: "generate" if any chunks were found, otherwise "no_answer"
+#   EXAMPLE
+#     {"question": "...", "chunks": [{"id": "shipping-2", ...}]}   -> "generate"
+#     {"question": "Do you sell tea?", "chunks": []}            -> "no_answer"
 def route_after_retrieve(state: State) -> Literal["generate", "no_answer"]:
     pass
 
@@ -62,6 +85,13 @@ def route_after_retrieve(state: State) -> Literal["generate", "no_answer"]:
 # TODO 6: build the graph
 #   START -> retrieve,  conditional edge from retrieve using route_after_retrieve,
 #   generate -> END,  no_answer -> END
+#   EXAMPLE
+#     graph = build_graph()
+#     graph.invoke({"question": "Do you sell tea?"})
+#     -> {"question": "Do you sell tea?", "chunks": [], "answer": "I don't know based on the documents."}
+#     graph.invoke({"question": "How long does standard shipping take?"})
+#     -> {"question": "...", "chunks": [<shipping-2>, <shipping-3>],
+#         "answer": "Standard shipping takes 3 to 5 business days [shipping-2]."}
 def build_graph():
     builder = StateGraph(State)
 

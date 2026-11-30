@@ -24,7 +24,7 @@ SYSTEM_PROMPT = "You are a friendly assistant. Keep answers short."
 # TODO 1: The state has one field, `messages`: a list that GROWS (new messages get added).
 #   Hint: Annotated[list, operator.add]
 class State(TypedDict):
-    messages: Annotated[list, operator.add]
+    pass
 
 
 # TODO 2: chatbot
@@ -33,19 +33,14 @@ class State(TypedDict):
 #     where the assistant message is:
 #       {"role": "assistant", "content": [block.to_dict() for block in response.content]}
 def chatbot(state: State) -> dict:
-    response = call_claude(client, state["messages"], system=SYSTEM_PROMPT)
-    return {"messages": [{"role": "assistant",
-                          "content": [b.to_dict() for b in response.content]}]}
+    pass
 
 
 # TODO 3: build the graph START -> chatbot -> END and compile it WITH a checkpointer
 def build_graph():
     builder = StateGraph(State)
-    builder.add_node("chatbot", chatbot)
-    builder.add_edge(START, "chatbot")
-    builder.add_edge("chatbot", END)
-    graph = builder.compile(checkpointer=InMemorySaver())
-    return graph
+
+    return builder.compile()
 
 
 # TODO 4: ask
@@ -55,16 +50,8 @@ def build_graph():
 #   3. take the LAST message in result["messages"] and join the "text" of its text blocks
 #   Hint: "".join(b["text"] for b in last["content"] if b["type"] == "text")
 def ask(graph, thread: str, text: str) -> str:
-    config = {"configurable": {"thread_id": thread}}
-    result = graph.invoke({"messages": [{"role": "user", "content": text}]}, config)
-    response = result["messages"][-1].join(b["text"] for b in last["content"] if b["type"] == "text")
-    return response
+    pass
 
-def ask(graph, thread: str, text: str) -> str:
-    config = {"configurable": {"thread_id": thread}}
-    result = graph.invoke({"messages": [{"role": "user", "content": text}]}, config)
-    last = result["messages"][-1]
-    return "".join(b["text"] for b in last["content"] if b["type"] == "text")
 
 # ---------------------------------------------------------------------------
 # Running this file: don't edit below this line.

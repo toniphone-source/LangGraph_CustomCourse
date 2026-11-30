@@ -7,6 +7,7 @@ Final challenge: a Claude-powered to-do assistant
                  +--> END
 
 Self-check (free, fake Claude):  .venv/Scripts/python final_challenge/exercise.py
+Free chat (pretend Claude):      .venv/Scripts/python final_challenge/exercise.py fake
 Live (real Claude):              .venv/Scripts/python final_challenge/exercise.py live
 """
 # --- setup (done for you) ---------------------------------------------------
@@ -26,7 +27,7 @@ client = None  # filled in at the bottom: a fake Claude (self-check) or the real
 SYSTEM_PROMPT = ("You are a to-do list assistant. Always use the tools to read or change the list; "
                  "never make up its contents. Keep replies short.")
 
-# HINTS for the tool functions:
+# HINTS for the tool functions (you can write add_todo, remove_todo and list_todos up here):
 #   - The list lives in the STATE, not in a global variable, so the functions can't "find" it.
 #     Hand it to them as their FIRST parameter:  def add_todo(todos, task): ...
 #     A list passed to a function is NOT copied: .append() / .pop() / del inside the
@@ -36,46 +37,17 @@ SYSTEM_PROMPT = ("You are a to-do list assistant. Always use the tools to read o
 #   - Removing by position:  removed = todos.pop(i)   (removes AND gives it back)
 #                        or  del todos[i]          (removes, gives nothing back)
 #   - People count from 1, Python counts from 0: "remove #1" means index 0 -> number - 1
-#   - list_todos is a TOOL function now, not a node: it takes `todos` and returns text like
+#   - list_todos is a TOOL function: it takes `todos` and returns text like
 #     "1. buy milk\n2. call mom"  (enumerate(todos, start=1) gives you 1, 2, 3...)
-def add_todo(todos : list, task : str) -> list:
-    todos.append(task)                
-    return f"Added: {task}"   
-
-def remove_todo(todos : list,  number: int) -> list:
-    item_removed = todos[number-1]
-    del todos[number-1]
-    return f"Removed: {item_removed}"
-
-def list_todos(todos : list) -> str:
-    if todos !=[]:
-        lines = []
-        for i, todo in enumerate(todos, start=1):   # enumerate gives you 1, 2, 3...
-           lines.append(f"{i}. {todo}")
-        reply = "\n".join(lines)
-        return reply                 
-    return "The list is empty."
 
 
 # TODO 1: describe the three tools (see the table in LESSON.md):
 #   add_todo (task: string), list_todos (no inputs), remove_todo (number: integer)
 #   HINT: every tool needs 3 MATCHING parts: a function, a description here (its "name"),
-#         and an entry in TOOL_FUNCTIONS with exactly the same name -> that function.
+#         and an entry in a TOOL_FUNCTIONS dict with exactly the same name -> that function.
 #   HINT: a tool with no inputs still needs:  "input_schema": {"type": "object", "properties": {}}
-TOOLS = [
-    {"name": "add_todo", "description": "Add a task to the todo list.",
-     "input_schema": {"type": "object", "properties": {"task": {"type": "string"}},
-                      "required": ["task"]}},
-    {"name": "remove_todo", "description": "Remove a task from todo list after an approval",
-     "input_schema": {"type": "object",
-                      "properties": {"number": {"type": "integer"}},
-                      "required": ["number"]}},
-    {"name": "list_todos","description": "List all the todos.",
-    "input_schema": {"type": "object", "properties": {}},
-}   
-]
+TOOLS = []
 
-TOOL_FUNCTIONS = {"add_todo": add_todo, "remove_todo": remove_todo, "list_todos": list_todos}
 
 class State(TypedDict):
     messages: Annotated[list, operator.add]
@@ -84,16 +56,12 @@ class State(TypedDict):
 
 # TODO 2: agent (same as Module 4)
 def agent(state: State) -> dict:
-    response = call_claude(client, state["messages"], system=SYSTEM_PROMPT, tools=TOOLS)
-    return {"messages": [{"role": "assistant", "content": [b.to_dict() for b in response.content]}]}
-    
+    pass
 
 
 # TODO 3: route (same as Module 4)
 def route(state: State) -> str:
-    if any(b["type"] == "tool_use" for b in state["messages"][-1]["content"]):
-        return "tools"
-    return END
+    pass
 
 
 # TODO 4: tools
@@ -106,50 +74,25 @@ def route(state: State) -> str:
 #         TOOL_FUNCTIONS[block["name"]](todos, **block["input"])
 #   HINT: in the approval question, look up the task with number - 1 (see the hints above)
 #   HINT: check your indentation: EVERY tool must run, not only the one inside the
-#         `if block["name"] == "remove_todo":` (that was the Module 4 bug)
+#         `if block["name"] == "remove_todo":` (that was the Module 4 trap)
 #   HINT: `continue` skips the rest of this round of the loop, so a declined remove
 #         never reaches the line that runs the tool
 def tools(state: State) -> dict:
-    todos = list(state.get("todos", []))
-    last = state["messages"][-1]
-    results = []
-    for block in last["content"]:
-        if block["type"] == "tool_use":
-            if block["name"] == "remove_todo":
-                number = block["input"]["number"]
-                task = todos[number-1]
-                answer = interrupt(f"Claude wants to remove #{number} '{task}'. Approve? (yes/no)")
-                if answer.lower() != "yes":
-                    results.append({"type": "tool_result", "tool_use_id": block["id"],"content": "The user declined. Nothing was removed.", "is_error": True})
-                    continue
-            result = TOOL_FUNCTIONS[block["name"]](todos,**block["input"])
-            results.append({"type": "tool_result", "tool_use_id": block["id"], "content": str(result)})
-    return {"messages": [{"role": "user", "content": results}],"todos": todos}  
+    pass
 
 
 # TODO 5: build the graph (with a checkpointer!)
 def build_graph():
     builder = StateGraph(State)
-    builder.add_node("agent", agent)
-    builder.add_node("tools", tools)
-    builder.add_edge(START, "agent")
-    builder.add_conditional_edges("agent", route)
-    builder.add_edge("tools", "agent")
-    return builder.compile(checkpointer=InMemorySaver())
+
+    return builder.compile()
 
 
 # TODO 6: chat_turn (same as Module 4)
 #   HINT: you can copy your Module 4 chat_turn as it is: invoke, then
 #         `while "__interrupt__" in result:` ask approve(question) and resume with Command(resume=answer)
 def chat_turn(graph, thread: str, text: str, approve) -> str:
-    config = {"configurable": {"thread_id": thread}}
-    result = graph.invoke({"messages": [{"role": "user", "content": text}]}, config)
-    while "__interrupt__" in result:
-        question = result["__interrupt__"][0].value
-        answer = approve(question)        # approve is a function that asks the person
-        result = graph.invoke(Command(resume=answer), config)
-    last = result["messages"][-1]
-    return "".join(b["text"] for b in last["content"] if b["type"] == "text")
+    pass
 
 
 # ---------------------------------------------------------------------------

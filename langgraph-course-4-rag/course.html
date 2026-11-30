@@ -368,6 +368,66 @@ button, .btn { font: inherit; cursor: pointer; }
   .timer { margin-left: 0; }
   .task { padding: 16px; }
 }
+
+.where-you-stand { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 14px 0 4px; background: var(--surface); font-size: 0.95rem; }
+.where-you-stand .ws-icon { font-size: 1.4rem; line-height: 1; }
+.where-you-stand.ws-done { border-color: var(--accent); }
+.where-you-stand.ws-progress { border-color: var(--warn); }
+.where-you-stand span { color: var(--muted); }
+.course-map { margin: 8px 0 28px; padding: 18px; border: 2px solid var(--accent); border-radius: 14px; background: var(--surface); }
+.course-map h2 { margin-top: 0 !important; border: none !important; padding: 0 !important; }
+.cm-wrap { overflow-x: auto; }
+table.cm { display: table; }
+.cm td, .cm th { white-space: nowrap; }
+.cm .ws-num { font-variant-numeric: tabular-nums; color: var(--muted); }
+.cm-note { color: var(--muted); font-size: 0.85rem; }
+.flow-peek { margin-top: 2em; }
+.flow-peek > summary { color: var(--accent); }
+.flow-widget { margin-top: 1em; display: grid; gap: 12px; }
+.flow-widget h2 { margin: 0; border: none; padding: 0; }
+.eyebrow-flow { margin: 0; font: 600 12px/1 ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.flow-intro { margin: 0; color: var(--muted); }
+.flow-box { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.flow-graph { padding: 14px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.flow-graph svg { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; min-width: 460px; color: var(--text); }
+.flow-graph text { font: 12.5px system-ui, sans-serif; fill: currentColor; }
+.flow-graph .fl-sub { font: 10.5px ui-monospace, Consolas, monospace; fill: var(--muted); }
+.flow-graph .fl-lbl { font: 11px ui-monospace, Consolas, monospace; fill: var(--muted); }
+.flow-graph .fl-box { fill: var(--surface); stroke: var(--accent); stroke-width: 1.6; transition: fill .2s, stroke-width .2s; }
+.flow-graph .fl-term { fill: var(--text); }
+.flow-graph .fl-term-t { fill: var(--surface); font: 600 10.5px ui-monospace, Consolas, monospace; }
+.flow-graph .fl-edge { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.flow-graph .fl-edge.dashed { stroke-dasharray: 6 5; }
+.flow-graph .fl-edge.on { stroke: var(--warn); stroke-width: 2.6; }
+.flow-graph .fl-ah { fill: var(--muted); }
+.flow-graph .fl-ah.on { fill: var(--warn); }
+.flow-graph g.on .fl-box { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 2.6; }
+.flow-graph g.on .fl-term { fill: var(--warn); }
+.flow-graph g.done .fl-box { fill: var(--bg); }
+.flow-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.flow-count { margin-left: auto; font: 600 13px ui-monospace, Consolas, monospace; color: var(--muted); }
+.flow-note { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); min-height: 3.2em; }
+.flow-note b { color: var(--warn); }
+.flow-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 14px; }
+@media (max-width: 760px) { .flow-panels { grid-template-columns: minmax(0, 1fr); } }
+.flow-label { margin: 0 0 6px; font: 600 11px ui-monospace, Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.flow-ret, .flow-extra { font: 12.5px/1.55 ui-monospace, Consolas, monospace; background: var(--bg); border: 1px dashed var(--line); border-radius: 8px; padding: 9px 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.flow-extra-wrap { margin-top: 12px; }
+.flow-state { border: 2px solid var(--warn); border-radius: 12px; background: var(--warn-soft); padding: 4px; }
+.flow-state table { display: table; width: 100%; margin: 0; border-collapse: collapse; font: 12.5px/1.45 ui-monospace, Consolas, monospace; }
+.flow-state td { padding: 6px 9px; border: none; vertical-align: top; }
+.flow-state td:first-child { color: var(--muted); width: 1%; white-space: nowrap; }
+.flow-state td:last-child { overflow-wrap: anywhere; }
+.flow-state tr.added td { background: var(--accent-soft); }
+.flow-state tr.added td:last-child::after { content: "  new"; color: var(--accent); font-weight: 600; }
+.flow-state tr.changed td { background: var(--surface); }
+.flow-state tr.changed td:last-child::after { content: "  changed"; color: var(--warn); font-weight: 600; }
+.flow-list { display: grid; gap: 4px; }
+.flow-item { padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); }
+.flow-item.new { background: var(--accent-soft); border-color: var(--accent); }
+.flow-details { margin: 0; padding-left: 1.2em; }
+.flow-details li { margin-bottom: .4em; }
+.flow-details-title { margin: 8px 0 0; }
 </style>
 </head>
 <body>
@@ -670,6 +730,13 @@ least one chunk. <em>(The self-check expects no overlap, so try it on a copy.)</
 <span class="c1">#   HINT: for path in sorted(pathlib.Path(folder).iterdir()):</span>
 <span class="c1">#             if path.suffix in (".md", ".txt"): ...</span>
 <span class="c1">#   HINT: path.name is "loyalty.md", path.read_text(encoding="utf-8") is the content</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     load_documents(DOCS)</span>
+<span class="c1">#     -&gt; [{"source": "loyalty.md",  "text": "# Loyalty program\n\nEvery purchase earns 1 point per dollar..."},</span>
+<span class="c1">#         {"source": "products.md", "text": "..."},</span>
+<span class="c1">#         {"source": "returns.md",  "text": "..."},</span>
+<span class="c1">#         {"source": "shipping.md", "text": "..."},</span>
+<span class="c1">#         {"source": "store.md",    "text": "..."}]</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_documents</span><span class="p">(</span><span class="n">folder</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -679,6 +746,10 @@ least one chunk. <em>(The self-check expects no overlap, so try it on a copy.)</
 <span class="c1">#   - split on blank lines:  text.split("\n\n")</span>
 <span class="c1">#   - .strip() each block; skip empty blocks and headings (blocks starting with "#")</span>
 <span class="c1">#   - tidy each paragraph into one line with single spaces:  " ".join(block.split())</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     split_paragraphs("# Title\n\nFirst   line\nstill first.\n\n\n\nSecond.")</span>
+<span class="c1">#     -&gt; ["First line still first.", "Second."]</span>
+<span class="c1">#     (the "# Title" heading is skipped, the empty block is skipped, the extra spaces and \n are tidied)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">split_paragraphs</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -691,6 +762,15 @@ least one chunk. <em>(The self-check expects no overlap, so try it on a copy.)</
 <span class="c1">#   - n counts 1, 2, 3... per DOCUMENT</span>
 <span class="c1">#   HINT: pathlib.Path(doc["source"]).stem gives "shipping" from "shipping.md"</span>
 <span class="c1">#   HINT: n can be len(chunks) + 1 at the moment you add a chunk</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     chunk_document({"source": "notes.md", "text": "# Notes\n\nOne two three four five.\n\nSix seven."},</span>
+<span class="c1">#                    max_words=3)</span>
+<span class="c1">#     -&gt; [{"id": "notes-1", "source": "notes.md", "text": "One two three"},</span>
+<span class="c1">#         {"id": "notes-2", "source": "notes.md", "text": "four five."},</span>
+<span class="c1">#         {"id": "notes-3", "source": "notes.md", "text": "Six seven."}]</span>
+<span class="c1">#     (the 5-word paragraph is longer than 3 words, so it is cut into "One two three" + "four five.")</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">chunk_document</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="n">max_words</span><span class="o">=</span><span class="mi">50</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -698,6 +778,13 @@ least one chunk. <em>(The self-check expects no overlap, so try it on a copy.)</
 <span class="c1"># TODO 4: load_chunks(folder, max_words=50)</span>
 <span class="c1">#   All chunks of all documents in the folder, in one list (documents in sorted order).</span>
 <span class="c1">#   HINT: a loop over load_documents(folder), extending a list with chunk_document(doc, max_words)</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     load_chunks(DOCS)</span>
+<span class="c1">#     -&gt; [{"id": "loyalty-1", "source": "loyalty.md", "text": "Every purchase earns 1 point per dollar spent. ..."},</span>
+<span class="c1">#         {"id": "loyalty-2", ...}, {"id": "loyalty-3", ...}, {"id": "products-1", ...},</span>
+<span class="c1">#         ...</span>
+<span class="c1">#         {"id": "store-3", ...}]                                  19 chunks in total</span>
+
 <span class="k">def</span><span class="w"> </span><span class="nf">load_chunks</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="n">max_words</span><span class="o">=</span><span class="mi">50</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -895,6 +982,36 @@ least one chunk. <em>(The self-check expects no overlap, so try it on a copy.)</
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module1_chunking">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How documents become chunks</h2>
+    <p class="flow-intro">No graph yet: a pipeline of plain Python functions. Press <b>Next</b> to watch shipping.md turn into chunks.</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>A chunk is a dict: <code>{"id": "shipping-2", "source": "shipping.md", "text": "..."}</code>. The id is what answers cite.</li><li><code>range(0, len(words), 50)</code> + <code>words[start:start + 50]</code> cuts long paragraphs safely.</li><li><code>path.stem</code> = file name without <code>.md</code>.</li><li>Small chunks = only the relevant part of a document goes to Claude later.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How documents become chunks", "intro": "No graph yet: a pipeline of plain Python functions. Press <b>Next<\/b> to watch shipping.md turn into chunks.", "nodes": [{"id": "docs", "label": "docs/ folder", "sub": "5 .md files", "col": 0, "row": 0}, {"id": "load", "label": "load_documents", "col": 1, "row": 0}, {"id": "split", "label": "split_paragraphs", "col": 2, "row": 0}, {"id": "chunk", "label": "chunk_document", "sub": "max 50 words", "col": 3, "row": 0}, {"id": "all", "label": "load_chunks", "sub": "19 chunks", "col": 3, "row": 1}], "edges": [{"from": "docs", "to": "load"}, {"from": "load", "to": "split", "label": "each doc"}, {"from": "split", "to": "chunk", "label": "paragraphs"}, {"from": "chunk", "to": "all", "label": "all docs"}], "keys": ["document", "paragraphs", "chunks"], "steps": [{"at": "load", "edge": "docs>load", "note": "<b>load_documents<\/b> reads every .md/.txt file, <b>sorted by name<\/b>, into <code>{\"source\", \"text\"}<\/code> dicts.", "ret": "[{\"source\": \"loyalty.md\", ...}, ..., {\"source\": \"shipping.md\", ...}, ...]", "state": {"document": "shipping.md (whole text)", "paragraphs": "\u2014", "chunks": "\u2014"}}, {"at": "split", "edge": "load>split", "note": "<b>split_paragraphs<\/b> splits on blank lines (<code>\"\\n\\n\"<\/code>), skips the <code># Shipping<\/code> heading, and tidies spaces.", "ret": "5 paragraphs", "state": {"document": "shipping.md", "paragraphs": ["Orders placed before 2 pm ... (23 words)", "Standard shipping takes 3 to 5 ... (18 words)", "Express shipping takes 1 to 2 ... (63 words!)", "We currently ship to Chile ... (9 words)"], "chunks": "\u2014"}}, {"at": "chunk", "edge": "split>chunk", "note": "<b>chunk_document<\/b>: one chunk per paragraph, but the 63-word paragraph is cut into 50 + 13 words. Ids count 1, 2, 3... per document.", "ret": "5 chunk dicts", "state": {"document": "shipping.md", "paragraphs": "(used)", "chunks": ["shipping-1 (23 words)", "shipping-2 (18 words)", "shipping-3 (50 words)", "shipping-4 (13 words)", "shipping-5 (9 words)"]}}, {"at": "all", "edge": "chunk>all", "note": "<b>load_chunks<\/b> does this for all 5 documents: <b>19 chunks<\/b>, from <code>loyalty-1<\/code> to <code>store-3<\/code>.", "ret": "19 chunks", "state": {"document": "all 5", "paragraphs": "(used)", "chunks": ["loyalty-1 \u2026 loyalty-3", "products-1 \u2026 products-4", "returns-1 \u2026 returns-4", "shipping-1 \u2026 shipping-5", "store-1 \u2026 store-3"]}}], "details": ["A chunk is a dict: <code>{\"id\": \"shipping-2\", \"source\": \"shipping.md\", \"text\": \"...\"}<\/code>. The id is what answers cite.", "<code>range(0, len(words), 50)<\/code> + <code>words[start:start + 50]<\/code> cuts long paragraphs safely.", "<code>path.stem<\/code> = file name without <code>.md<\/code>.", "Small chunks = only the relevant part of a document goes to Claude later."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -1063,12 +1180,19 @@ right chunk. That's a hand-made version of what embeddings do automatically.</p>
 <span class="c1">#   3. tiny stemmer: if a word is longer than 3 letters and ends with "s", cut the last letter</span>
 <span class="c1">#      (HINT: word[:-1] is the word without its last letter)</span>
 <span class="c1">#   "How long does SHIPPING take? Coffees!"  -&gt;  ['long', 'shipping', 'take', 'coffee']</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     tokenize("Do you ship coffees to Canada?")</span>
+<span class="c1">#     -&gt; ["ship", "coffee", "canada"]</span>
+<span class="c1">#     ("do", "you", "to" are stopwords; "coffees" -&gt; "coffee"; "ship" stays: it doesn't end with "s")</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">tokenize</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
     <span class="k">pass</span>
 
 
 <span class="c1"># TODO 2: vectorize(text) -&gt; Counter of word counts</span>
 <span class="c1">#   HINT: one line, using Counter and your tokenize()</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     vectorize("coffee bag coffee")</span>
+<span class="c1">#     -&gt; Counter({"coffee": 2, "bag": 1})</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">vectorize</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -1080,6 +1204,12 @@ right chunk. That's a hand-made version of what embeddings do automatically.</p>
 <span class="c1">#   4. return dot / (length_a * length_b)</span>
 <span class="c1">#   HINT: sum(a[w] * b[w] for w in a if w in b)</span>
 <span class="c1">#   HINT: a.values() gives all the counts of a</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     cosine(Counter({"coffee": 2, "bag": 1}), Counter({"coffee": 1, "tea": 1}))</span>
+<span class="c1">#     -&gt; 0.632...       dot = 2*1 = 2,  length_a = sqrt(4+1) = 2.236,  length_b = sqrt(1+1) = 1.414</span>
+<span class="c1">#                       2 / (2.236 * 1.414) = 0.632</span>
+<span class="c1">#     cosine(Counter({"coffee": 1}), Counter({"tea": 1}))   -&gt; 0.0   (no word in common)</span>
+<span class="c1">#     cosine(Counter(), Counter({"tea": 1}))                -&gt; 0.0   (empty vector)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">cosine</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -1090,6 +1220,14 @@ right chunk. That's a hand-made version of what embeddings do automatically.</p>
 <span class="c1">#       {**chunk, "score": round(score, 3)}</span>
 <span class="c1">#   - sort by score, biggest first, and return the first k</span>
 <span class="c1">#   HINT: the code in LESSON.md, Step 4</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     search("How long does standard shipping take?", load_chunks(), k=3)</span>
+<span class="c1">#     -&gt; [{"id": "shipping-2", "source": "shipping.md",</span>
+<span class="c1">#          "text": "Standard shipping takes 3 to 5 business days and costs $4.90. ...", "score": 0.485},</span>
+<span class="c1">#         {"id": "shipping-3", "source": "shipping.md",</span>
+<span class="c1">#          "text": "Express shipping takes 1 to 2 business days and costs $12.50. ...", "score": 0.298}]</span>
+<span class="c1">#     (only 2 results although k=3: every other chunk scored 0)</span>
+<span class="c1">#     search("Do you sell tea?", load_chunks())   -&gt; []</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">search</span><span class="p">(</span><span class="n">question</span><span class="p">,</span> <span class="n">chunks</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">3</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -1361,6 +1499,36 @@ right chunk. That's a hand-made version of what embeddings do automatically.</p>
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module2_retrieval">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How a question finds its chunks</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow <i>"How long does standard shipping take?"</i> through your search engine.</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>Cosine = shared words ÷ (length of A × length of B); the lengths keep long chunks from winning by repetition.</li><li>Return 0.0 when a vector is empty, <b>before</b> dividing.</li><li><code>{**chunk, "score": ...}</code> makes a copy, so the original chunks stay clean.</li><li>Word matching misses synonyms (<i>delivery</i> ≠ <i>shipping</i>). Embeddings fix that by swapping only <code>vectorize()</code>.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How a question finds its chunks", "intro": "Press <b>Next<\/b> to follow <i>\"How long does standard shipping take?\"<\/i> through your search engine.", "nodes": [{"id": "q", "label": "question", "col": 0, "row": 0}, {"id": "tok", "label": "tokenize", "sub": "lower, stopwords, -s", "col": 1, "row": 0}, {"id": "vec", "label": "vectorize", "sub": "Counter", "col": 2, "row": 0}, {"id": "cos", "label": "cosine", "sub": "vs each chunk", "col": 3, "row": 0}, {"id": "top", "label": "search", "sub": "sort, top k", "col": 3, "row": 1}], "edges": [{"from": "q", "to": "tok"}, {"from": "tok", "to": "vec"}, {"from": "vec", "to": "cos"}, {"from": "cos", "to": "top", "label": "19 scores"}], "keys": ["text", "tokens", "vector", "scores", "results"], "steps": [{"at": "q", "note": "The question as typed.", "ret": "\u2014", "state": {"text": "\"How long does standard shipping take?\"", "tokens": "\u2014", "vector": "\u2014", "scores": "\u2014", "results": "\u2014"}}, {"at": "tok", "edge": "q>tok", "note": "<b>tokenize<\/b>: lowercase, keep letters/digits, drop stopwords (how, does), trim a final <i>s<\/i> on long words.", "ret": "['long', 'standard', 'shipping', 'take']", "state": {"text": "\"How long does standard shipping take?\"", "tokens": "['long', 'standard', 'shipping', 'take']", "vector": "\u2014", "scores": "\u2014", "results": "\u2014"}}, {"at": "vec", "edge": "tok>vec", "note": "<b>vectorize<\/b>: count each word with <code>Counter<\/code>.", "ret": "Counter({'long': 1, 'standard': 1, 'shipping': 1, 'take': 1})", "state": {"text": "\"How long ...\"", "tokens": "['long', 'standard', 'shipping', 'take']", "vector": "{long: 1, standard: 1, shipping: 1, take: 1}", "scores": "\u2014", "results": "\u2014"}}, {"at": "cos", "edge": "vec>cos", "note": "<b>cosine<\/b> compares the question's vector with every chunk's vector: shared words \u00f7 (length \u00d7 length). Most chunks share nothing \u2192 0.", "ret": "19 numbers between 0 and 1", "state": {"text": "\"How long ...\"", "tokens": "(used)", "vector": "{long: 1, standard: 1, shipping: 1, take: 1}", "scores": ["shipping-2: 0.485", "shipping-3: 0.298", "17 others: 0.0"], "results": "\u2014"}}, {"at": "top", "edge": "cos>top", "note": "<b>search<\/b> keeps scores &gt; 0 as <b>copies<\/b> with a score, sorts biggest first, and returns the first k (3).", "ret": "[{shipping-2, 0.485}, {shipping-3, 0.298}]", "state": {"text": "\"How long ...\"", "tokens": "(used)", "vector": "(used)", "scores": "(used)", "results": ["shipping-2 \u00b7 0.485 \u00b7 Standard shipping takes 3 to 5 ...", "shipping-3 \u00b7 0.298 \u00b7 Express shipping takes 1 to 2 ..."]}}], "details": ["Cosine = shared words \u00f7 (length of A \u00d7 length of B); the lengths keep long chunks from winning by repetition.", "Return 0.0 when a vector is empty, <b>before<\/b> dividing.", "<code>{**chunk, \"score\": ...}<\/code> makes a copy, so the original chunks stay clean.", "Word matching misses synonyms (<i>delivery<\/i> \u2260 <i>shipping<\/i>). Embeddings fix that by swapping only <code>vectorize()<\/code>."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -1525,6 +1693,10 @@ ids, adds <code>" (warning: unknown source)"</code> to the answer. That's a simp
 
 <span class="c1"># TODO 1: retrieve</span>
 <span class="c1">#   Search CHUNKS for the question (k=3) and return {"chunks": &lt;the results&gt;}</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     input state:  {"question": "How long does standard shipping take?"}</span>
+<span class="c1">#     returns:      {"chunks": [{"id": "shipping-2", "source": "shipping.md", "text": "Standard shipping...", "score": 0.485},</span>
+<span class="c1">#                               {"id": "shipping-3", "source": "shipping.md", "text": "Express shipping...", "score": 0.298}]}</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">retrieve</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
     <span class="k">pass</span>
 
@@ -1533,6 +1705,14 @@ ids, adds <code>" (warning: unknown source)"</code> to the answer. That's a simp
 <span class="c1">#   Exactly this shape (see LESSON.md):</span>
 <span class="c1">#     "Sources:\n" + one line per chunk "[&lt;id&gt;] &lt;text&gt;" joined with "\n" + "\n\nQuestion: " + question</span>
 <span class="c1">#   HINT: "\n".join(f"[{c['id']}] {c['text']}" for c in chunks)</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     build_prompt("How much is shipping?", [{"id": "shipping-2", "text": "Standard shipping costs $4.90."}])</span>
+<span class="c1">#     -&gt; "Sources:\n[shipping-2] Standard shipping costs $4.90.\n\nQuestion: How much is shipping?"</span>
+<span class="c1">#     which prints as:</span>
+<span class="c1">#         Sources:</span>
+<span class="c1">#         [shipping-2] Standard shipping costs $4.90.</span>
+<span class="c1">#</span>
+<span class="c1">#         Question: How much is shipping?</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_prompt</span><span class="p">(</span><span class="n">question</span><span class="p">,</span> <span class="n">chunks</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -1540,16 +1720,27 @@ ids, adds <code>" (warning: unknown source)"</code> to the answer. That's a simp
 <span class="c1"># TODO 3: generate</span>
 <span class="c1">#   Ask Claude with ONE user message whose content is build_prompt(...), and system=RAG_SYSTEM.</span>
 <span class="c1">#   Return {"answer": &lt;Claude's text&gt;}</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     input state:  {"question": "How long does standard shipping take?",</span>
+<span class="c1">#                    "chunks": [{"id": "shipping-2", "text": "Standard shipping takes 3 to 5 business days...", ...}]}</span>
+<span class="c1">#     returns:      {"answer": "Standard shipping takes 3 to 5 business days [shipping-2]."}</span>
+<span class="c1">#     (Claude's exact words vary)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
     <span class="k">pass</span>
 
 
 <span class="c1"># TODO 4: no_answer: no Claude call at all, just  {"answer": NO_ANSWER}</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     input state:  {"question": "Do you sell tea?", "chunks": []}</span>
+<span class="c1">#     returns:      {"answer": "I don't know based on the documents."}         (that's NO_ANSWER)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">no_answer</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
     <span class="k">pass</span>
 
 
 <span class="c1"># TODO 5: route_after_retrieve: "generate" if any chunks were found, otherwise "no_answer"</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     {"question": "...", "chunks": [{"id": "shipping-2", ...}]}   -&gt; "generate"</span>
+<span class="c1">#     {"question": "Do you sell tea?", "chunks": []}            -&gt; "no_answer"</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">route_after_retrieve</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"generate"</span><span class="p">,</span> <span class="s2">"no_answer"</span><span class="p">]:</span>
     <span class="k">pass</span>
 
@@ -1557,6 +1748,13 @@ ids, adds <code>" (warning: unknown source)"</code> to the answer. That's a simp
 <span class="c1"># TODO 6: build the graph</span>
 <span class="c1">#   START -&gt; retrieve,  conditional edge from retrieve using route_after_retrieve,</span>
 <span class="c1">#   generate -&gt; END,  no_answer -&gt; END</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     graph = build_graph()</span>
+<span class="c1">#     graph.invoke({"question": "Do you sell tea?"})</span>
+<span class="c1">#     -&gt; {"question": "Do you sell tea?", "chunks": [], "answer": "I don't know based on the documents."}</span>
+<span class="c1">#     graph.invoke({"question": "How long does standard shipping take?"})</span>
+<span class="c1">#     -&gt; {"question": "...", "chunks": [&lt;shipping-2&gt;, &lt;shipping-3&gt;],</span>
+<span class="c1">#         "answer": "Standard shipping takes 3 to 5 business days [shipping-2]."}</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_graph</span><span class="p">():</span>
     <span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
 
@@ -1845,6 +2043,36 @@ ids, adds <code>" (warning: unknown source)"</code> to the answer. That's a simp
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module3_rag_graph">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How the RAG graph answers (and when it doesn&#x27;t)</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>Prompt shape: <code>"Sources:\n[id] text\n...\n\nQuestion: ..."</code>, exactly.</li><li>The system prompt's 3 rules: only the sources, cite <code>[ids]</code>, say "I don't know".</li><li>An empty list is <code>False</code> in an <code>if</code>: <code>"generate" if state["chunks"] else "no_answer"</code>.</li><li>Bonus: check cited ids against the retrieved ids to catch invented sources.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How the RAG graph answers (and when it doesn't)", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 1, "term": true}, {"id": "retrieve", "label": "retrieve", "sub": "search, k=3", "col": 1, "row": 1}, {"id": "generate", "label": "generate", "sub": "Claude + sources", "col": 2, "row": 0}, {"id": "no_answer", "label": "no_answer", "sub": "no Claude call", "col": 2, "row": 2}, {"id": "END", "label": "END", "col": 3, "row": 1, "term": true}], "edges": [{"from": "START", "to": "retrieve"}, {"from": "retrieve", "to": "generate", "dashed": true, "label": "chunks found"}, {"from": "retrieve", "to": "no_answer", "dashed": true, "label": "nothing found"}, {"from": "generate", "to": "END"}, {"from": "no_answer", "to": "END"}], "keys": ["question", "chunks", "answer"], "steps": [{"at": "START", "note": "The input is just the question.", "ret": "\u2014", "state": {"question": "\"How long does standard shipping take?\"", "chunks": "\u2014", "answer": "\u2014"}}, {"at": "retrieve", "edge": "START>retrieve", "note": "<b>retrieve<\/b> runs your Module 2 search.", "ret": "{\"chunks\": [shipping-2, shipping-3]}", "state": {"question": "\"How long does standard shipping take?\"", "chunks": ["shipping-2 (0.485)", "shipping-3 (0.298)"], "answer": "\u2014"}}, {"at": "generate", "edge": "retrieve>generate", "note": "The router sees chunks, so <b>generate<\/b> builds ONE user message (sources, then the question) and sends it with RAG_SYSTEM: only the sources, cite <code>[ids]<\/code>, say \"I don't know\" if missing.", "extra": "user message:\nSources:\n[shipping-2] Standard shipping takes 3 to 5 business days ...\n[shipping-3] Express shipping takes 1 to 2 business days ...\n\nQuestion: How long does standard shipping take?", "ret": "{\"answer\": \"Standard shipping takes 3 to 5 business days [shipping-2].\"}", "state": {"question": "\"How long does standard shipping take?\"", "chunks": ["shipping-2 (0.485)", "shipping-3 (0.298)"], "answer": "\"Standard shipping takes 3 to 5 business days [shipping-2].\""}}, {"at": "no_answer", "edge": "retrieve>no_answer", "note": "A different question, <i>\"Do you sell tea?\"<\/i>: the search finds nothing, so the router skips Claude entirely. That's cheaper, and nothing gets made up.", "ret": "{\"answer\": \"I don't know based on the documents.\"}", "state": {"question": "\"Do you sell tea?\"", "chunks": [], "answer": "\"I don't know based on the documents.\""}}, {"at": "END", "edge": "no_answer>END", "note": "<b>END<\/b>. Every answer is either grounded in a cited chunk or an honest \"I don't know\".", "ret": "final state", "state": {"question": "\"Do you sell tea?\"", "chunks": [], "answer": "\"I don't know based on the documents.\""}}], "details": ["Prompt shape: <code>\"Sources:\\n[id] text\\n...\\n\\nQuestion: ...\"<\/code>, exactly.", "The system prompt's 3 rules: only the sources, cite <code>[ids]<\/code>, say \"I don't know\".", "An empty list is <code>False<\/code> in an <code>if<\/code>: <code>\"generate\" if state[\"chunks\"] else \"no_answer\"<\/code>.", "Bonus: check cited ids against the retrieved ids to catch invented sources."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -2039,6 +2267,12 @@ already searched 3 times since the last user message, return a tool_result sayin
 <span class="c1">#   - results = search(query, CHUNKS, k=3)</span>
 <span class="c1">#   - nothing found -&gt; return "No matching documents."</span>
 <span class="c1">#   - otherwise     -&gt; return format_sources(results)   (the "[id] text" lines)</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     search_docs("express shipping price")</span>
+<span class="c1">#     -&gt; "[shipping-3] Express shipping takes 1 to 2 business days and costs $12.50. ...\n"</span>
+<span class="c1">#        "[shipping-2] Standard shipping takes 3 to 5 business days and costs $4.90. ...\n"</span>
+<span class="c1">#        "[returns-2] Opened bags can be returned within 14 days if you are not happy with the taste. ..."</span>
+<span class="c1">#     search_docs("tea")   -&gt; "No matching documents."</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">search_docs</span><span class="p">(</span><span class="n">query</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -2049,23 +2283,46 @@ already searched 3 times since the last user message, return a tool_result sayin
 
 <span class="c1"># TODO 3: agent: call Claude with ALL messages, system=AGENT_SYSTEM and tools=[SEARCH_TOOL]</span>
 <span class="c1">#   and return ONE assistant message (same as Course 2)</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     input state:  {"messages": [{"role": "user", "content": "How much is express shipping?"}]}</span>
+<span class="c1">#     returns:      {"messages": [{"role": "assistant", "content": [</span>
+<span class="c1">#                       {"type": "text", "text": "Let me look that up."},</span>
+<span class="c1">#                       {"type": "tool_use", "id": "toolu_01", "name": "search_docs",</span>
+<span class="c1">#                        "input": {"query": "express shipping price"}}]}]}</span>
+<span class="c1">#     (Claude's exact words vary; content is the list of blocks from response.content, as dicts)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">agent</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
     <span class="k">pass</span>
 
 
 <span class="c1"># TODO 4: tools: for every "tool_use" block in the last message, run search_docs(**block["input"])</span>
 <span class="c1">#   and return ONE user message with all the tool_result dicts (same as Course 2)</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     input state:  {"messages": [..., {"role": "assistant", "content": [</span>
+<span class="c1">#                       {"type": "text", "text": "Let me look that up."},</span>
+<span class="c1">#                       {"type": "tool_use", "id": "toolu_01", "name": "search_docs",</span>
+<span class="c1">#                        "input": {"query": "express shipping price"}}]}]}</span>
+<span class="c1">#     returns:      {"messages": [{"role": "user", "content": [</span>
+<span class="c1">#                       {"type": "tool_result", "tool_use_id": "toolu_01",</span>
+<span class="c1">#                        "content": "[shipping-3] Express shipping takes 1 to 2 business days...\n[shipping-2] ..."}]}]}</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">tools</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
     <span class="k">pass</span>
 
 
 <span class="c1"># TODO 5: route: "tools" if the last message has a "tool_use" block, otherwise END</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     last message {"role": "assistant", "content": [{"type": "tool_use", ...}]}         -&gt; "tools"</span>
+<span class="c1">#     last message {"role": "assistant", "content": [{"type": "text", "text": "It costs..."}]} -&gt; END</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">route</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
     <span class="k">pass</span>
 
 
 <span class="c1"># TODO 6: build the graph: START -&gt; agent, conditional edge from agent, tools -&gt; agent,</span>
 <span class="c1">#   compiled WITH a checkpointer (so follow-up questions work)</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     graph = build_graph()</span>
+<span class="c1">#     ask(graph, "t1", "How much is express shipping?")   -&gt; "Express shipping costs $12.50 [shipping-3]."</span>
+<span class="c1">#     ask(graph, "t1", "And how long does it take?")      -&gt; "It takes 1 to 2 business days [shipping-3]."</span>
+<span class="c1">#     (the 2nd question only makes sense because the checkpointer remembers thread "t1")</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_graph</span><span class="p">():</span>
     <span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
 
@@ -2428,6 +2685,36 @@ already searched 3 times since the last user message, return a tool_result sayin
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module4_agentic_rag">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How the agent decides when and what to search</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>Search becomes a tool: Claude decides <b>whether</b> to search, <b>what words</b> to use, and <b>how many times</b>.</li><li>The tool's description is all Claude knows about it: say what's in the documents and how to query.</li><li>Trade-off: more flexible than Module 3, but more Claude calls per question.</li><li>The pretend Claude always searches with your exact words; the real one rewrites queries.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How the agent decides when and what to search", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 0, "term": true}, {"id": "agent", "label": "agent", "sub": "Claude + search_docs", "col": 1, "row": 0}, {"id": "tools", "label": "tools", "sub": "search_docs(query)", "col": 2, "row": 0}, {"id": "END", "label": "END", "col": 1, "row": 1, "term": true}], "edges": [{"from": "START", "to": "agent"}, {"from": "agent", "to": "tools", "label": "tool_use"}, {"from": "tools", "to": "agent", "label": "[id] text lines"}, {"from": "agent", "to": "END", "dashed": true}], "keys": ["messages"], "steps": [{"at": "agent", "edge": "START>agent", "note": "\"Hi!\" needs no search: Claude answers directly. The tool was offered but not used.", "ret": "[assistant: \"Hello! Ask me about our coffee.\"]", "state": {"messages": ["user: Hi!", "assistant: Hello! Ask me about our coffee."]}}, {"at": "agent", "edge": "START>agent", "note": "\"When will my <b>delivery<\/b> arrive?\" Claude <b>rewrites the query<\/b> into words the documents use.", "extra": "reply: tool_use search_docs(query=\"shipping time\")", "ret": "[assistant: tool_use search_docs]", "state": {"messages": ["user: Hi!", "assistant: Hello! \u2026", "user: When will my delivery arrive?", "assistant: tool_use search_docs(\"shipping time\")"]}}, {"at": "tools", "edge": "agent>tools", "note": "<b>tools<\/b> runs your search and returns the chunks as <code>[id] text<\/code> lines (or \"No matching documents.\").", "ret": "tool_result: \"[shipping-2] Standard shipping takes ...\\n[shipping-3] ...\"", "state": {"messages": ["user: Hi!", "assistant: Hello! \u2026", "user: When will my delivery arrive?", "assistant: tool_use search_docs(\"shipping time\")", "user: tool_result [shipping-2] \u2026 [shipping-3] \u2026"]}}, {"at": "agent", "edge": "tools>agent", "note": "Claude answers from the results, with a citation.", "ret": "[assistant: \"Standard shipping takes 3 to 5 business days [shipping-2].\"]", "state": {"messages": ["user: Hi!", "assistant: Hello! \u2026", "user: When will my delivery arrive?", "assistant: tool_use search_docs(\"shipping time\")", "user: tool_result [shipping-2] \u2026", "assistant: 3 to 5 business days [shipping-2]."]}}, {"at": "END", "edge": "agent>END", "note": "A follow-up like \"And express?\" works because the checkpointer sends the whole conversation (5+ messages).", "ret": "final state", "state": {"messages": ["user: Hi!", "assistant: Hello! \u2026", "user: When will my delivery arrive?", "assistant: tool_use search_docs(\"shipping time\")", "user: tool_result [shipping-2] \u2026", "assistant: 3 to 5 business days [shipping-2]."]}}], "details": ["Search becomes a tool: Claude decides <b>whether<\/b> to search, <b>what words<\/b> to use, and <b>how many times<\/b>.", "The tool's description is all Claude knows about it: say what's in the documents and how to query.", "Trade-off: more flexible than Module 3, but more Claude calls per question.", "The pretend Claude always searches with your exact words; the real one rewrites queries."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -2559,10 +2846,20 @@ a <strong>vector database</strong> so you can search thousands of documents. Ask
 
 <span class="c1"># TODO 1: SEARCH_TOOL: like Module 4, but describe what's in YOUR notes</span>
 <span class="c1">#   name "search_docs", one required string input "query"</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     (not a function, a description) With the sample notes in my_docs/, Claude asks for a search with:</span>
+<span class="c1">#         {"type": "tool_use", "id": "toolu_01", "name": "search_docs", "input": {"query": "cactus water"}}</span>
 <span class="n">SEARCH_TOOL</span> <span class="o">=</span> <span class="p">{}</span>
 
 
 <span class="c1"># TODO 2: search_docs(query) -&gt; str   (same as Module 4, but it searches CHUNKS from my_docs)</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     (with the sample notes in my_docs/)</span>
+<span class="c1">#     search_docs("cactus water")</span>
+<span class="c1">#     -&gt; "[plants-2] The cactus on the balcony only needs water once every three weeks. It likes full sun all day.\n"</span>
+<span class="c1">#        "[plants-3] The basil in the kitchen needs water every day in summer. ...\n"</span>
+<span class="c1">#        "[plants-1] The Boston fern in the living room needs water twice a week. ..."</span>
+<span class="c1">#     search_docs("pizza recipe")   -&gt; "No matching documents."</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">search_docs</span><span class="p">(</span><span class="n">query</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -2573,17 +2870,30 @@ a <strong>vector database</strong> so you can search thousands of documents. Ask
 
 
 <span class="c1"># TODO 3: agent (Module 4, with AGENT_SYSTEM and tools=[SEARCH_TOOL])</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     input state:  {"messages": [{"role": "user", "content": "How often do I water the cactus?"}]}</span>
+<span class="c1">#     returns:      {"messages": [{"role": "assistant", "content": [</span>
+<span class="c1">#                       {"type": "tool_use", "id": "toolu_01", "name": "search_docs", "input": {"query": "cactus water"}}]}]}</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">agent</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
     <span class="k">pass</span>
 
 
 <span class="c1"># TODO 4: tools (Module 4)</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     input: last message has  {"type": "tool_use", "id": "toolu_01", "name": "search_docs",</span>
+<span class="c1">#                              "input": {"query": "cactus water"}}</span>
+<span class="c1">#     returns:      {"messages": [{"role": "user", "content": [</span>
+<span class="c1">#                       {"type": "tool_result", "tool_use_id": "toolu_01",</span>
+<span class="c1">#                        "content": "[plants-2] The cactus on the balcony only needs water once every three weeks. ..."}]}]}</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">tools</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
     <span class="k">pass</span>
 
 
 <span class="c1"># TODO 5: route: "tools" if the last message has a tool_use block, otherwise "check_citations"</span>
 <span class="c1">#   (not END any more: every final answer goes through the checker first)</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     last message has a {"type": "tool_use", ...} block   -&gt; "tools"</span>
+<span class="c1">#     last message has only text blocks                     -&gt; "check_citations"</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">route</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"tools"</span><span class="p">,</span> <span class="s2">"check_citations"</span><span class="p">]:</span>
     <span class="k">pass</span>
 
@@ -2594,11 +2904,20 @@ a <strong>vector database</strong> so you can search thousands of documents. Ask
 <span class="c1">#   3. unknown = the cited ids that are NOT in CHUNK_IDS</span>
 <span class="c1">#   4. if there are unknown ids:  {"warning": "Unknown sources: " + ", ".join(unknown)}</span>
 <span class="c1">#      otherwise:                 {"warning": ""}</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     last message text: "Water it once every three weeks [plants-2]."</span>
+<span class="c1">#     -&gt; {"warning": ""}</span>
+<span class="c1">#     last message text: "Water it once every three weeks [plants-2] [plants-9] [cactus-1]."</span>
+<span class="c1">#     -&gt; {"warning": "Unknown sources: plants-9, cactus-1"}</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">check_citations</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
     <span class="k">pass</span>
 
 
 <span class="c1"># TODO 7: build the graph (see the drawing at the top), compiled WITH a checkpointer</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     graph = build_graph()</span>
+<span class="c1">#     ask(graph, "t1", "How often do I water the cactus?")</span>
+<span class="c1">#     -&gt; ("Once every three weeks [plants-2].", "")        (answer, warning)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_graph</span><span class="p">():</span>
     <span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
 
@@ -2923,6 +3242,36 @@ a <strong>vector database</strong> so you can search thousands of documents. Ask
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="final_challenge">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How your notes assistant checks its citations</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li><code>re.findall(r"\[([\w.-]+)\]", answer)</code> returns every id written inside square brackets.</li><li><code>route</code> returns <code>"check_citations"</code> instead of END, so every final answer is checked.</li><li>Replace the sample notes in <code>my_docs/</code> with your own <code>.md</code>/<code>.txt</code> files.</li><li>In live mode, the chunks found are sent to the Claude API. Only use notes you're OK sharing.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How your notes assistant checks its citations", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 0, "term": true}, {"id": "agent", "label": "agent", "col": 1, "row": 0}, {"id": "tools", "label": "tools", "sub": "search my_docs", "col": 2, "row": 0}, {"id": "check", "label": "check_citations", "sub": "plain Python", "col": 1, "row": 1}, {"id": "END", "label": "END", "col": 2, "row": 1, "term": true}], "edges": [{"from": "START", "to": "agent"}, {"from": "agent", "to": "tools", "label": "tool_use"}, {"from": "tools", "to": "agent"}, {"from": "agent", "to": "check", "dashed": true, "label": "final answer"}, {"from": "check", "to": "END"}], "keys": ["messages", "warning"], "steps": [{"at": "agent", "edge": "START>agent", "note": "\"How often do I water the fern?\" Claude searches your notes.", "extra": "reply: tool_use search_docs(\"fern water\")", "ret": "[assistant: tool_use search_docs]", "state": {"messages": ["user: How often do I water the fern?", "assistant: tool_use search_docs(\"fern water\")"], "warning": "\u2014"}}, {"at": "tools", "edge": "agent>tools", "note": "<b>tools<\/b> searches the chunks of <code>my_docs/<\/code>.", "ret": "tool_result \"[plants-1] The Boston fern ... twice a week ...\"", "state": {"messages": ["user: How often do I water the fern?", "assistant: tool_use search_docs(\"fern water\")", "user: tool_result [plants-1] \u2026"], "warning": "\u2014"}}, {"at": "agent", "edge": "tools>agent", "note": "Claude answers and cites <code>[plants-1]<\/code>. The router now sends final answers to the checker instead of END.", "ret": "[assistant: \"Twice a week [plants-1].\"]", "state": {"messages": ["user: How often do I water the fern?", "assistant: tool_use search_docs(\"fern water\")", "user: tool_result [plants-1] \u2026", "assistant: Twice a week [plants-1]."], "warning": "\u2014"}}, {"at": "check", "edge": "agent>check", "note": "<b>check_citations<\/b> finds every <code>[id]<\/code> with <code>re.findall<\/code> and compares them with CHUNK_IDS. <code>plants-1<\/code> exists, so there's no warning.", "ret": "{\"warning\": \"\"}", "state": {"messages": ["\u2026", "assistant: Twice a week [plants-1]."], "warning": "\"\""}}, {"at": "check", "note": "If an answer cited an id that doesn't exist, e.g. <code>[made-up-9]<\/code>, the warning would name it, and the chat shows it under the answer.", "ret": "{\"warning\": \"Unknown sources: made-up-9\"}", "state": {"messages": ["\u2026", "assistant: Water it daily [made-up-9]."], "warning": "\"Unknown sources: made-up-9\""}}, {"at": "END", "edge": "check>END", "note": "<b>END<\/b>. Let the AI do language; check its output with ordinary code where you can.", "ret": "(answer, warning)", "state": {"messages": ["\u2026"], "warning": "\"Unknown sources: made-up-9\""}}], "details": ["<code>re.findall(r\"\\[([\\w.-]+)\\]\", answer)<\/code> returns every id written inside square brackets.", "<code>route<\/code> returns <code>\"check_citations\"<\/code> instead of END, so every final answer is checked.", "Replace the sample notes in <code>my_docs/<\/code> with your own <code>.md<\/code>/<code>.txt<\/code> files.", "In live mode, the chunks found are sent to the Claude API. Only use notes you're OK sharing."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
   </main>
@@ -3035,6 +3384,140 @@ function toast(msg) {
 }
 
 show();
+</script>
+
+<script>
+(() => {
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const COLW = 200, ROWH = 86, PADX = 40, PADY = 58;
+
+  function geometry(flow) {
+    const nodes = {};
+    let maxC = 0, maxR = 0;
+    for (const n of flow.nodes) {
+      maxC = Math.max(maxC, n.col); maxR = Math.max(maxR, n.row);
+      // box width follows the text (label ~7.2px per character, sub ~6.4px), between 130 and 188 px
+      const fit = Math.max(n.label.length * 7.2, (n.sub || "").length * 6.4) / 2 + 12;
+      nodes[n.id] = { ...n, cx: PADX + 65 + n.col * COLW, cy: PADY + 26 + n.row * ROWH,
+                      hw: n.term ? 34 : Math.min(94, Math.max(65, Math.ceil(fit))), hh: n.term ? 16 : (n.sub ? 24 : 22) };
+    }
+    return { nodes, w: PADX * 2 + 130 + maxC * COLW, h: PADY * 2 + 52 + maxR * ROWH };
+  }
+
+  function edgePath(f, t) {
+    const bez = (p0, p1, p2, p3) => ({ d: `M${p0[0]},${p0[1]} C${p1[0]},${p1[1]} ${p2[0]},${p2[1]} ${p3[0]},${p3[1]}`,
+      m: [0.125 * p0[0] + 0.375 * p1[0] + 0.375 * p2[0] + 0.125 * p3[0], 0.125 * p0[1] + 0.375 * p1[1] + 0.375 * p2[1] + 0.125 * p3[1]] });
+    if (f.id === t.id) {
+      const a = [f.cx - 22, f.cy - f.hh], b = [f.cx + 22, f.cy - f.hh - 2];
+      const r = bez(a, [a[0] - 14, a[1] - 56], [b[0] + 14, b[1] - 56], b); r.m = [f.cx, f.cy - f.hh - 46]; return r;
+    }
+    if (f.row === t.row && t.col > f.col) {
+      const a = [f.cx + f.hw, f.cy], b = [t.cx - t.hw - 3, t.cy];
+      return { d: `M${a[0]},${a[1]} L${b[0]},${b[1]}`, m: [(a[0] + b[0]) / 2, a[1] - 8] };
+    }
+    if (f.row === t.row && t.col < f.col) {             // back edge: arc ABOVE the boxes
+      const a = [f.cx, f.cy - f.hh], b = [t.cx, t.cy - t.hh - 3];
+      const r = bez(a, [a[0], a[1] - 50], [b[0], b[1] - 50], b); r.m[1] -= 6; return r;
+    }
+    if (f.col === t.col) {
+      const down = t.cy > f.cy;
+      const a = [f.cx, down ? f.cy + f.hh : f.cy - f.hh], b = [t.cx, down ? t.cy - t.hh - 3 : t.cy + t.hh + 3];
+      return { d: `M${a[0]},${a[1]} L${b[0]},${b[1]}`, m: [a[0] + 8, (a[1] + b[1]) / 2 + 4], anchor: "start" };
+    }
+    if (t.col > f.col) {
+      const a = [f.cx + f.hw, f.cy + (t.cy > f.cy ? 6 : -6)], b = [t.cx - t.hw - 3, t.cy], mx = (a[0] + b[0]) / 2;
+      const r = bez(a, [mx, a[1]], [mx, b[1]], b);
+      r.anchor = "end"; r.m = [r.m[0] - 7, r.m[1] + 4];    // label beside the curve, not on it
+      return r;
+    }
+    const a = [f.cx - f.hw, f.cy], b = [t.cx + t.hw + 3, t.cy], mx = (a[0] + b[0]) / 2;
+    return bez(a, [mx, a[1]], [mx, b[1]], b);
+  }
+
+  function draw(el, flow, id) {
+    const g = geometry(flow);
+    let s = `<svg viewBox="0 0 ${g.w} ${g.h}" role="img" aria-label="${esc(flow.title || "")}"><defs>`;
+    for (const on of [false, true]) s += `<marker id="${id}-ah${on ? "on" : ""}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fl-ah${on ? " on" : ""}" d="M0,0 L10,5 L0,10 z"/></marker>`;
+    s += "</defs>";
+    for (const e of flow.edges) {
+      const p = edgePath(g.nodes[e.from], g.nodes[e.to]);
+      s += `<path class="fl-edge${e.dashed ? " dashed" : ""}" data-e="${e.from}>${e.to}" d="${p.d}" marker-end="url(#${id}-ah)"/>`;
+      if (e.label) s += `<text class="fl-lbl" x="${p.m[0]}" y="${p.m[1]}" text-anchor="${p.anchor || "middle"}">${esc(e.label)}</text>`;
+    }
+    for (const n of Object.values(g.nodes)) {
+      if (n.term) {
+        s += `<g data-n="${n.id}"><rect class="fl-term" x="${n.cx - n.hw}" y="${n.cy - n.hh}" width="${n.hw * 2}" height="${n.hh * 2}" rx="${n.hh}"/><text class="fl-term-t" x="${n.cx}" y="${n.cy + 4}" text-anchor="middle">${esc(n.label)}</text></g>`;
+      } else {
+        const two = !!n.sub;
+        s += `<g data-n="${n.id}"><rect class="fl-box" x="${n.cx - n.hw}" y="${n.cy - n.hh}" width="${n.hw * 2}" height="${n.hh * 2}" rx="9"/>` +
+             `<text x="${n.cx}" y="${n.cy + (two ? -2 : 4)}" text-anchor="middle" font-weight="600">${esc(n.label)}</text>` +
+             (two ? `<text class="fl-sub" x="${n.cx}" y="${n.cy + 13}" text-anchor="middle">${esc(n.sub)}</text>` : "") + "</g>";
+      }
+    }
+    el.innerHTML = s + "</svg>";
+  }
+
+  function valueHTML(now, was) {
+    if (Array.isArray(now)) {
+      const before = Array.isArray(was) ? was.length : 0;
+      if (!now.length) return "[ ]  (empty list)";
+      return `<div class="flow-list">${now.map((v, k) => `<div class="flow-item${was !== undefined && k >= before ? " new" : ""}">[${k}] ${esc(v)}</div>`).join("")}</div>`;
+    }
+    return esc(now);
+  }
+
+  function setup(widget) {
+    const flow = JSON.parse(widget.querySelector(".flow-data").textContent);
+    const id = "fw-" + widget.dataset.id;
+    const q = (c) => widget.querySelector(c);
+    draw(q(".flow-graph"), flow, id);
+    const keys = flow.keys || Object.keys(flow.steps[0].state || {});
+    let i = 0, timer = null;
+
+    function render() {
+      const st = flow.steps[i], prev = i ? flow.steps[i - 1] : null;
+      const at = [].concat(st.at || []);
+      const seen = new Set(flow.steps.slice(0, i).flatMap((x) => [].concat(x.at || [])));
+      widget.querySelectorAll("g[data-n]").forEach((g) => {
+        g.classList.toggle("on", at.includes(g.dataset.n));
+        g.classList.toggle("done", seen.has(g.dataset.n) && !at.includes(g.dataset.n));
+      });
+      widget.querySelectorAll(".fl-edge").forEach((p) => {
+        const on = p.dataset.e === st.edge;
+        p.classList.toggle("on", on);
+        p.setAttribute("marker-end", `url(#${id}-ah${on ? "on" : ""})`);
+      });
+      q(".flow-note").innerHTML = st.note || "";
+      q(".flow-ret").textContent = st.ret || "—";
+      q(".flow-extra-wrap").hidden = !st.extra;
+      q(".flow-extra").innerHTML = st.extra ? esc(st.extra) : "";
+      const rows = keys.map((k) => {
+        const now = (st.state || {})[k], was = prev ? (prev.state || {})[k] : undefined;
+        if (now === undefined) return "";
+        let cls = "";
+        if (prev && JSON.stringify(now) !== JSON.stringify(was)) cls = (was === undefined || was === "—") ? "added" : "changed";
+        if (Array.isArray(now)) cls = "";
+        return `<tr class="${cls}"><td>${esc(k)}</td><td>${valueHTML(now, prev ? was : undefined)}</td></tr>`;
+      }).join("");
+      q(".flow-state").innerHTML = `<table>${rows}</table>`;
+      q(".flow-count").textContent = `step ${i + 1} / ${flow.steps.length}`;
+      q(".flow-prev").disabled = i === 0;
+      q(".flow-next").disabled = i === flow.steps.length - 1;
+    }
+    const stop = () => { clearInterval(timer); timer = null; q(".flow-play").textContent = "Play"; };
+    q(".flow-next").addEventListener("click", () => { stop(); if (i < flow.steps.length - 1) { i++; render(); } });
+    q(".flow-prev").addEventListener("click", () => { stop(); if (i > 0) { i--; render(); } });
+    q(".flow-reset").addEventListener("click", () => { stop(); i = 0; render(); });
+    q(".flow-play").addEventListener("click", () => {
+      if (timer) return stop();
+      if (i === flow.steps.length - 1) i = 0;
+      render(); q(".flow-play").textContent = "Pause";
+      timer = setInterval(() => { if (i < flow.steps.length - 1) { i++; render(); } else stop(); }, 2200);
+    });
+    render();
+  }
+  document.querySelectorAll(".flow-widget").forEach(setup);
+})();
 </script>
 </body>
 </html>

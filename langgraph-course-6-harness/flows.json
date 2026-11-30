@@ -1,0 +1,792 @@
+{
+ "module1_agent_loop": {
+  "title": "How the budget stops a runaway loop",
+  "nodes": [
+   {
+    "id": "START",
+    "label": "START",
+    "term": true,
+    "col": 0,
+    "row": 0
+   },
+   {
+    "id": "agent",
+    "label": "agent",
+    "col": 1,
+    "row": 0,
+    "sub": "steps + 1"
+   },
+   {
+    "id": "tools",
+    "label": "tools",
+    "col": 2,
+    "row": 0,
+    "sub": "list / read"
+   },
+   {
+    "id": "budget",
+    "label": "budget",
+    "col": 1,
+    "row": 1,
+    "sub": "answer, don't run"
+   },
+   {
+    "id": "END",
+    "label": "END",
+    "term": true,
+    "col": 2,
+    "row": 1
+   }
+  ],
+  "edges": [
+   {
+    "from": "START",
+    "to": "agent"
+   },
+   {
+    "from": "agent",
+    "to": "tools",
+    "label": "steps < 5",
+    "dashed": true
+   },
+   {
+    "from": "tools",
+    "to": "agent"
+   },
+   {
+    "from": "agent",
+    "to": "budget",
+    "label": "steps = 5",
+    "dashed": true
+   },
+   {
+    "from": "budget",
+    "to": "END"
+   },
+   {
+    "from": "agent",
+    "to": "END",
+    "dashed": true,
+    "label": "no tool_use"
+   }
+  ],
+  "keys": [
+   "messages",
+   "steps",
+   "input_tokens",
+   "output_tokens",
+   "stop"
+  ],
+  "steps": [
+   {
+    "at": "agent",
+    "edge": "START>agent",
+    "note": "\"list the files forever\". Each run starts with <code>steps: 0</code>. Claude asks for <code>list_files</code>.",
+    "extra": "request: system=SYSTEM, tools=[list_files, read_file], all messages\nreply: stop_reason \"tool_use\", usage 400 in / 30 out",
+    "ret": "{\"messages\": [assistant tool_use], \"steps\": 1, \"input_tokens\": 400, \"output_tokens\": 30, \"stop\": \"\"}",
+    "state": {
+     "messages": [
+      "user: list the files forever",
+      "assistant: tool_use list_files"
+     ],
+     "steps": "1",
+     "input_tokens": "400",
+     "output_tokens": "30",
+     "stop": "\"\""
+    }
+   },
+   {
+    "at": "tools",
+    "edge": "agent>tools",
+    "note": "<code>route</code>: tool_use and 1 &lt; 5, so <b>tools</b> runs it.",
+    "ret": "{\"messages\": [tool_result \"menu.md ...\"]}",
+    "state": {
+     "messages": [
+      "user: list the files forever",
+      "assistant: tool_use list_files",
+      "user: tool_result"
+     ],
+     "steps": "1",
+     "input_tokens": "400",
+     "output_tokens": "30",
+     "stop": "\"\""
+    }
+   },
+   {
+    "at": "agent",
+    "edge": "tools>agent",
+    "note": "The loop goes round. Note how <b>input_tokens</b> grows faster each time: every call resends the whole conversation.",
+    "ret": "steps 2 ... 4: the same again",
+    "state": {
+     "messages": [
+      "…",
+      "assistant: tool_use list_files (4th)"
+     ],
+     "steps": "4",
+     "input_tokens": "2200",
+     "output_tokens": "120",
+     "stop": "\"\""
+    }
+   },
+   {
+    "at": "agent",
+    "edge": "tools>agent",
+    "note": "5th call: Claude asks for a tool again. Now <code>steps = 5 = MAX_STEPS</code>.",
+    "ret": "{\"steps\": 5, ...}",
+    "state": {
+     "messages": [
+      "…",
+      "assistant: tool_use list_files (5th)"
+     ],
+     "steps": "5",
+     "input_tokens": "3100",
+     "output_tokens": "150",
+     "stop": "\"\""
+    }
+   },
+   {
+    "at": "budget",
+    "edge": "agent>budget",
+    "note": "<b>budget</b> answers the pending tool_use <b>without running it</b>, so the conversation stays valid.",
+    "ret": "{\"messages\": [tool_result is_error \"Not run: the step budget (5 Claude calls) ran out.\"], \"stop\": \"budget\"}",
+    "state": {
+     "messages": [
+      "…",
+      "assistant: tool_use list_files (5th)",
+      "user: tool_result (error) Not run: budget"
+     ],
+     "steps": "5",
+     "input_tokens": "3100",
+     "output_tokens": "150",
+     "stop": "budget"
+    }
+   },
+   {
+    "at": "END",
+    "edge": "budget>END",
+    "note": "The run ends with a clear reason. <code>cost_dollars</code>: 3100 × $4/M + 150 × $20/M ≈ $0.015.",
+    "ret": "final state",
+    "state": {
+     "messages": [
+      "…"
+     ],
+     "steps": "5",
+     "input_tokens": "3100",
+     "output_tokens": "150",
+     "stop": "budget"
+    }
+   }
+  ],
+  "details": [
+   "<code>steps</code> has no reducer (overwrite); the token fields use <code>operator.add</code>, so nodes return only the new tokens.",
+   "Every <code>tool_use</code> needs a <code>tool_result</code>, even one you refuse to run.",
+   "<code>stop_reason</code> tells you why Claude stopped: <code>end_turn</code>, <code>tool_use</code>, <code>max_tokens</code>, <code>refusal</code>.",
+   "Input tokens grow every loop: the whole history is sent each time."
+  ]
+ },
+ "module2_tool_runner": {
+  "title": "How one message with three tool calls is answered",
+  "nodes": [
+   {
+    "id": "START",
+    "label": "START",
+    "term": true,
+    "col": 0,
+    "row": 0
+   },
+   {
+    "id": "agent",
+    "label": "agent",
+    "col": 1,
+    "row": 0,
+    "sub": "specs from REGISTRY"
+   },
+   {
+    "id": "tools",
+    "label": "tools",
+    "col": 2,
+    "row": 0,
+    "sub": "run_tool × 3"
+   },
+   {
+    "id": "END",
+    "label": "END",
+    "term": true,
+    "col": 1,
+    "row": 1
+   }
+  ],
+  "edges": [
+   {
+    "from": "START",
+    "to": "agent"
+   },
+   {
+    "from": "agent",
+    "to": "tools",
+    "label": "tool_use"
+   },
+   {
+    "from": "tools",
+    "to": "agent",
+    "label": "3 results"
+   },
+   {
+    "from": "agent",
+    "to": "END",
+    "dashed": true
+   }
+  ],
+  "keys": [
+   "messages"
+  ],
+  "steps": [
+   {
+    "at": "agent",
+    "edge": "START>agent",
+    "note": "Claude asks for three tools <b>in one message</b>.",
+    "extra": "tools sent: [e['spec'] for e in REGISTRY.values()]\nreply: read_file(todo.md), fly(), count_words(todo.md)",
+    "ret": "[assistant: 3 tool_use blocks]",
+    "state": {
+     "messages": [
+      "user: Read and count todo.md",
+      "assistant: tool_use read_file · fly · count_words"
+     ]
+    }
+   },
+   {
+    "at": "tools",
+    "edge": "agent>tools",
+    "note": "<code>run_tool</code> per block. <code>fly</code> isn't in the REGISTRY: an error result, not a crash.",
+    "extra": "run_tool('read_file', {path: todo.md})   -> (text, False)\nrun_tool('fly', {})                      -> (\"Unknown tool 'fly'. Available tools: ...\", True)\nrun_tool('count_words', {path: todo.md}) -> ('todo.md has 25 words', False)",
+    "ret": "{\"messages\": [ONE user message, 3 tool_results in order, the 2nd with is_error]}",
+    "state": {
+     "messages": [
+      "user: Read and count todo.md",
+      "assistant: tool_use read_file · fly · count_words",
+      "user: tool_result ×3 (one is_error)"
+     ]
+    }
+   },
+   {
+    "at": "agent",
+    "edge": "tools>agent",
+    "note": "Claude reads all three, sees the error message, and answers anyway.",
+    "ret": "[assistant: \"Done.\"]",
+    "state": {
+     "messages": [
+      "…",
+      "user: tool_result ×3 (one is_error)",
+      "assistant: Done."
+     ]
+    }
+   },
+   {
+    "at": "END",
+    "edge": "agent>END",
+    "note": "No tool_use left: the run ends.",
+    "ret": "final state",
+    "state": {
+     "messages": [
+      "…",
+      "assistant: Done."
+     ]
+    }
+   }
+  ],
+  "details": [
+   "run_tool checks in order: known tool? valid input? did it raise? too long?",
+   "<code>isinstance(True, int)</code> is True: check for bool explicitly.",
+   "Truncate long results and say so: <code>[truncated: showing 2000 of 7000 characters]</code>.",
+   "All parallel results go back in <b>one</b> user message, in the same order."
+  ]
+ },
+ "module3_permissions_hooks": {
+  "title": "How the guard decides, asks, then acts",
+  "nodes": [
+   {
+    "id": "START",
+    "label": "START",
+    "term": true,
+    "col": 0,
+    "row": 0
+   },
+   {
+    "id": "agent",
+    "label": "agent",
+    "col": 1,
+    "row": 0
+   },
+   {
+    "id": "tools",
+    "label": "tools",
+    "col": 2,
+    "row": 0,
+    "sub": "decide · ask · act"
+   },
+   {
+    "id": "END",
+    "label": "END",
+    "term": true,
+    "col": 1,
+    "row": 1
+   }
+  ],
+  "edges": [
+   {
+    "from": "START",
+    "to": "agent"
+   },
+   {
+    "from": "agent",
+    "to": "tools",
+    "label": "tool_use"
+   },
+   {
+    "from": "tools",
+    "to": "agent",
+    "label": "results"
+   },
+   {
+    "from": "agent",
+    "to": "END",
+    "dashed": true
+   }
+  ],
+  "keys": [
+   "messages",
+   "audit"
+  ],
+  "steps": [
+   {
+    "at": "agent",
+    "edge": "START>agent",
+    "note": "Claude asks for two things at once: write <code>todo.md</code> and read <code>secrets/api_keys.txt</code>.",
+    "ret": "[assistant: tool_use write_file(todo.md) · read_file(secrets/api_keys.txt)]",
+    "state": {
+     "messages": [
+      "user: replace my to-do list and show the keys",
+      "assistant: tool_use write_file · read_file"
+     ],
+     "audit": []
+    }
+   },
+   {
+    "at": "tools",
+    "edge": "agent>tools",
+    "note": "<b>Phase 1, decide</b> (no side effects): pre-hooks pass both; rules give <code>ask</code> (no rule matches todo.md) and <code>deny</code> (secrets/*).",
+    "extra": "stay_in_workspace -> None, None\ndecide(write_file, todo.md)  -> \"ask\"\ndecide(read_file, secrets/…) -> \"deny\"",
+    "ret": "(nothing returned yet)",
+    "state": {
+     "messages": [
+      "…",
+      "assistant: tool_use write_file · read_file"
+     ],
+     "audit": []
+    }
+   },
+   {
+    "at": "tools",
+    "note": "<b>Phase 2, ask</b>: <code>interrupt()</code> pauses the graph. The checkpointer saves everything. You see the call and type y or n.",
+    "extra": "interrupt({\"question\": \"Allow these tool calls? (y/n)\",\n           \"calls\": [\"write_file(path='todo.md', content='1. Rest\\\\n')\"]})",
+    "ret": "__interrupt__",
+    "state": {
+     "messages": [
+      "…",
+      "assistant: tool_use write_file · read_file"
+     ],
+     "audit": []
+    }
+   },
+   {
+    "at": "tools",
+    "note": "You answer <code>n</code>. <code>Command(resume=\"n\")</code> runs the node <b>again from the top</b>: phase 1 again (harmless), interrupt returns \"n\", <b>phase 3, act</b>.",
+    "ret": "{\"messages\": [declined (error), denied (error)], \"audit\": [\"declined: write_file(...)\", \"deny: read_file(...)\"]}",
+    "state": {
+     "messages": [
+      "…",
+      "user: tool_result declined · tool_result denied"
+     ],
+     "audit": [
+      "declined: write_file(path='todo.md', …)",
+      "deny: read_file(path='secrets/api_keys.txt')"
+     ]
+    }
+   },
+   {
+    "at": "agent",
+    "edge": "tools>agent",
+    "note": "Claude reads both refusals and explains. Nothing was written, nothing secret was shown.",
+    "ret": "[assistant: \"I didn't change it, and I can't open secrets.\"]",
+    "state": {
+     "messages": [
+      "…",
+      "assistant: I didn't change it …"
+     ],
+     "audit": [
+      "declined: write_file(…)",
+      "deny: read_file(…)"
+     ]
+    }
+   },
+   {
+    "at": "END",
+    "edge": "agent>END",
+    "note": "The audit log keeps the story of every decision.",
+    "ret": "final state",
+    "state": {
+     "messages": [
+      "…"
+     ],
+     "audit": [
+      "declined: write_file(…)",
+      "deny: read_file(…)"
+     ]
+    }
+   }
+  ],
+  "details": [
+   "Deny rules win over allow rules; no match means <b>ask</b>.",
+   "Pre-hooks see the real input (<code>..</code>, <code>C:\\</code>); post-hooks see the real output (<code>sk-…</code>).",
+   "Interrupt re-runs the node: decide → ask → act keeps side effects after the question.",
+   "<code>audit: Annotated[list, operator.add]</code> is your record of what happened and why."
+  ]
+ },
+ "module4_context": {
+  "title": "How the history is compacted at the start of a question",
+  "nodes": [
+   {
+    "id": "START",
+    "label": "START",
+    "term": true,
+    "col": 0,
+    "row": 0
+   },
+   {
+    "id": "compact",
+    "label": "compact",
+    "col": 1,
+    "row": 0,
+    "sub": "over the limit?"
+   },
+   {
+    "id": "agent",
+    "label": "agent",
+    "col": 2,
+    "row": 0
+   },
+   {
+    "id": "tools",
+    "label": "tools",
+    "col": 3,
+    "row": 0
+   },
+   {
+    "id": "END",
+    "label": "END",
+    "term": true,
+    "col": 2,
+    "row": 1
+   }
+  ],
+  "edges": [
+   {
+    "from": "START",
+    "to": "compact"
+   },
+   {
+    "from": "compact",
+    "to": "agent"
+   },
+   {
+    "from": "agent",
+    "to": "tools",
+    "label": "tool_use"
+   },
+   {
+    "from": "tools",
+    "to": "agent"
+   },
+   {
+    "from": "agent",
+    "to": "END",
+    "dashed": true
+   }
+  ],
+  "keys": [
+   "messages",
+   "compactions"
+  ],
+  "steps": [
+   {
+    "at": "compact",
+    "edge": "START>compact",
+    "note": "Question 1 \"Read the three reports\". History is empty: nothing to do.",
+    "ret": "{}",
+    "state": {
+     "messages": [
+      "user: Read the three reports"
+     ],
+     "compactions": "0"
+    }
+   },
+   {
+    "at": "tools",
+    "edge": "agent>tools",
+    "note": "Claude reads three big files. The tool results are most of the context now.",
+    "ret": "[tool_result × 3, ~2000 characters each]",
+    "state": {
+     "messages": [
+      "user: Read the three reports",
+      "assistant: tool_use read_file ×3",
+      "user: tool_result ×3 (big)"
+     ],
+     "compactions": "0"
+    }
+   },
+   {
+    "at": "END",
+    "edge": "agent>END",
+    "note": "Claude answers. The turn is finished: about 1700 tokens of history.",
+    "ret": "[assistant: \"All three reports say sales went up.\"]",
+    "state": {
+     "messages": [
+      "user: Read the three reports",
+      "assistant: tool_use ×3",
+      "user: tool_result ×3 (big)",
+      "assistant: All three say sales went up."
+     ],
+     "compactions": "0"
+    }
+   },
+   {
+    "at": "compact",
+    "edge": "START>compact",
+    "note": "Question 2 arrives. History &gt; TOKEN_LIMIT and the last message is a finished answer, so <b>compact</b> asks Claude for a summary.",
+    "extra": "call_claude(history + [{\"role\": \"user\", \"content\": SUMMARY_PROMPT}])\n-> \"SUMMARY: the user read big1-3.txt; sales went up.\"",
+    "ret": "{\"messages\": Overwrite([ONE user message: summary + question]), \"compactions\": 1}",
+    "state": {
+     "messages": [
+      "user: Summary of the conversation so far: … What did we talk about?"
+     ],
+     "compactions": "1"
+    }
+   },
+   {
+    "at": "agent",
+    "edge": "compact>agent",
+    "note": "Claude gets <b>one</b> message instead of five, and still knows what happened.",
+    "ret": "[assistant: \"We talked about the three sales reports.\"]",
+    "state": {
+     "messages": [
+      "user: Summary … What did we talk about?",
+      "assistant: We talked about the three sales reports."
+     ],
+     "compactions": "1"
+    }
+   }
+  ],
+  "details": [
+   "1 token ≈ 4 characters: good enough to decide <b>when</b> to compact.",
+   "Only compact at a turn boundary: a tool_use must stay next to its tool_result.",
+   "<code>Overwrite([...])</code> replaces a list that normally uses <code>operator.add</code>.",
+   "Replace everything with summary + question; don't edit or delete single old messages.",
+   "In production, the API's own context management (clearing tool results, compaction) does this for you."
+  ]
+ },
+ "final_challenge": {
+  "title": "How your mini Claude Code handles one edit",
+  "nodes": [
+   {
+    "id": "START",
+    "label": "START",
+    "term": true,
+    "col": 0,
+    "row": 0
+   },
+   {
+    "id": "compact",
+    "label": "compact",
+    "col": 1,
+    "row": 0
+   },
+   {
+    "id": "agent",
+    "label": "agent",
+    "col": 2,
+    "row": 0,
+    "sub": "steps + 1"
+   },
+   {
+    "id": "tools",
+    "label": "tools",
+    "col": 3,
+    "row": 0,
+    "sub": "the guard"
+   },
+   {
+    "id": "budget",
+    "label": "budget",
+    "col": 2,
+    "row": 1
+   },
+   {
+    "id": "END",
+    "label": "END",
+    "term": true,
+    "col": 3,
+    "row": 1
+   }
+  ],
+  "edges": [
+   {
+    "from": "START",
+    "to": "compact"
+   },
+   {
+    "from": "compact",
+    "to": "agent"
+   },
+   {
+    "from": "agent",
+    "to": "tools",
+    "label": "tool_use",
+    "dashed": true
+   },
+   {
+    "from": "tools",
+    "to": "agent"
+   },
+   {
+    "from": "agent",
+    "to": "budget",
+    "dashed": true,
+    "label": "steps = 6"
+   },
+   {
+    "from": "budget",
+    "to": "END"
+   },
+   {
+    "from": "agent",
+    "to": "END",
+    "dashed": true
+   }
+  ],
+  "keys": [
+   "messages",
+   "steps",
+   "stop",
+   "audit",
+   "compactions"
+  ],
+  "steps": [
+   {
+    "at": "compact",
+    "edge": "START>compact",
+    "note": "\"Raise the latte price to 3.90\". Short history: no compaction.",
+    "ret": "{}",
+    "state": {
+     "messages": [
+      "user: Raise the latte price to 3.90"
+     ],
+     "steps": "0",
+     "stop": "\"\"",
+     "audit": [],
+     "compactions": "0"
+    }
+   },
+   {
+    "at": "agent",
+    "edge": "compact>agent",
+    "note": "Claude uses your new tool: <code>replace_in_file(menu.md, \"latte: 3.80\", \"latte: 3.90\")</code>.",
+    "ret": "{\"steps\": 1, \"stop\": \"\"}",
+    "state": {
+     "messages": [
+      "user: Raise the latte price …",
+      "assistant: tool_use replace_in_file(menu.md)"
+     ],
+     "steps": "1",
+     "stop": "\"\"",
+     "audit": [],
+     "compactions": "0"
+    }
+   },
+   {
+    "at": "tools",
+    "edge": "agent>tools",
+    "note": "Hooks pass (inside the workspace, small write). Your rules: replace_in_file is allowed only in notes/, so menu.md → <b>ask</b>. The graph pauses.",
+    "extra": "stay_in_workspace -> None · max_write_size -> None\ndecide(replace_in_file, menu.md, MY_PERMISSIONS) -> \"ask\"\ninterrupt(...)  <- you type y",
+    "ret": "__interrupt__",
+    "state": {
+     "messages": [
+      "…",
+      "assistant: tool_use replace_in_file(menu.md)"
+     ],
+     "steps": "1",
+     "stop": "\"\"",
+     "audit": [],
+     "compactions": "0"
+    }
+   },
+   {
+    "at": "tools",
+    "note": "You answer y. <code>run_tool</code> finds \"latte: 3.80\" exactly once and replaces it.",
+    "ret": "{\"messages\": [tool_result \"Replaced 1 occurrence in menu.md\"], \"audit\": [\"approved: replace_in_file(...)\"]}",
+    "state": {
+     "messages": [
+      "…",
+      "user: tool_result Replaced 1 occurrence"
+     ],
+     "steps": "1",
+     "stop": "\"\"",
+     "audit": [
+      "approved: replace_in_file(path='menu.md', …)"
+     ],
+     "compactions": "0"
+    }
+   },
+   {
+    "at": "agent",
+    "edge": "tools>agent",
+    "note": "Claude confirms. stop_reason end_turn → <code>stop: \"done\"</code>.",
+    "ret": "{\"steps\": 2, \"stop\": \"done\"}",
+    "state": {
+     "messages": [
+      "…",
+      "assistant: The latte is now 3.90."
+     ],
+     "steps": "2",
+     "stop": "done",
+     "audit": [
+      "approved: replace_in_file(…)"
+     ],
+     "compactions": "0"
+    }
+   },
+   {
+    "at": "END",
+    "edge": "agent>END",
+    "note": "Done in 2 of 6 steps, with one approval and a full audit line.",
+    "ret": "final state",
+    "state": {
+     "messages": [
+      "…"
+     ],
+     "steps": "2",
+     "stop": "done",
+     "audit": [
+      "approved: replace_in_file(…)"
+     ],
+     "compactions": "0"
+    }
+   }
+  ],
+  "details": [
+   "<code>old</code> must appear exactly once: 0 or 2+ matches is an error Claude can fix by quoting more.",
+   "The ValueError becomes an error result through run_tool: no extra code needed.",
+   "Every part (budget, guard, compaction) is a node or a helper, so you can swap one without touching the others.",
+   "This is the same shape as Claude Code: loop, tools, permission rules, hooks, compaction."
+  ]
+ }
+}

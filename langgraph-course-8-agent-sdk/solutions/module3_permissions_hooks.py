@@ -1,0 +1,192 @@
+"""
+SOLUTION: Module 3, permissions and hooks
+    Claude asks for a tool. Claude Code checks it in this order (the same idea as your Course 6 guard):
+
+      1. PreToolUse hooks        your protect_secrets()  -> can deny ANY call, even an allowed one
+      2. deny rules              disallowed_tools
+      3. permission mode         "default" here: no automatic approvals
+      4. allow rules             allowed_tools           -> approved, no question asked
+      5. can_use_tool callback   your approve()          -> allow / deny, or ask the user
+      ... the tool runs ...
+      PostToolUse hooks          your audit()            -> sees the input and the result
+
+Self-check (free, pretend Claude Code):  .venv/Scripts/python module3_permissions_hooks/exercise.py
+Chat (free, pretend Claude Code):       .venv/Scripts/python module3_permissions_hooks/exercise.py fake
+Live (real Claude Code, costs money):   .venv/Scripts/python module3_permissions_hooks/exercise.py live
+"""
+# --- setup (done for you) ---------------------------------------------------
+import pathlib
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))  # lets us import course files
+import asyncio
+import json
+from claude_agent_sdk import ClaudeAgentOptions, HookMatcher, PermissionResultAllow, PermissionResultDeny
+from course_helpers import MODEL, WORKSPACE, PretendClaudeCode, announce, show
+from sdk_library import ORDERS, SHOP, SYSTEM, collect, inside, summarize   # Modules 1-2, ready-made
+
+AUDIT = []                           # audit() adds one line per tool that ran
+ASK = input                          # how approve() asks the user (the self-check replaces it)
+# -----------------------------------------------------------------------------
+
+
+async def approve(tool_name, input_data, context):
+    if tool_name == "Write":
+        if inside("notes", input_data.get("file_path", "")):
+            return PermissionResultAllow()
+        return PermissionResultDeny(message="I may only write files inside notes/")
+    if tool_name == "mcp__shop__place_order" and input_data.get("quantity", 0) > 5:
+        return PermissionResultDeny(message="Orders of more than 5 items need a manager")
+    answer = ASK(f"Allow {tool_name} {json.dumps(input_data)}? (y/n) ")
+    if answer.strip().lower() in ("y", "yes"):
+        return PermissionResultAllow()
+    return PermissionResultDeny(message="The user said no")
+
+
+def deny(reason):
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                   "permissionDecisionReason": reason}}
+
+
+async def protect_secrets(input_data, tool_use_id, context):
+    tool_input = input_data["tool_input"]
+    target = " ".join(str(tool_input.get(k, "")) for k in ("file_path", "path", "pattern", "command"))
+    if "secrets" in target:
+        return deny("secrets/ is off limits")
+    if input_data["tool_name"] == "Bash" and tool_input.get("command", "").strip().startswith("rm "):
+        return deny("Deleting files is not allowed")
+    return {}
+
+
+async def audit(input_data, tool_use_id, context):
+    AUDIT.append(f"{input_data['tool_name']} {json.dumps(input_data['tool_input'])}")
+    return {}
+
+
+def make_options():
+    return ClaudeAgentOptions(
+        cwd=str(WORKSPACE), system_prompt=SYSTEM, model=MODEL, max_turns=8, permission_mode="default",
+        tools=["Read", "Write", "Glob", "Grep", "Bash"], mcp_servers={"shop": SHOP},
+        allowed_tools=["Read", "Glob", "Grep", "mcp__shop__get_price"], can_use_tool=approve,
+        hooks={"PreToolUse": [HookMatcher(hooks=[protect_secrets])], "PostToolUse": [HookMatcher(hooks=[audit])]})
+
+
+# ---------------------------------------------------------------------------
+# Running this file: don't edit below this line.
+# ---------------------------------------------------------------------------
+async def check():
+    global ASK
+    import warnings
+    from claude_agent_sdk import CanUseToolShadowedWarning
+    warnings.filterwarnings("ignore", category=CanUseToolShadowedWarning)
+    asked = []
+    ASK = lambda q: asked.append(q) or "y"
+
+    tests = [("Write", {"file_path": "notes/plan.md", "content": "x"}, "allow", None),
+             ("Write", {"file_path": str(WORKSPACE / "notes" / "a.md"), "content": "x"}, "allow", None),
+             ("Write", {"file_path": "menu.md", "content": "x"}, "deny", "I may only write files inside notes/"),
+             ("Write", {"file_path": "notes/../menu.md", "content": "x"}, "deny", "I may only write files inside notes/"),
+             ("mcp__shop__place_order", {"product": "latte", "quantity": 9}, "deny", "Orders of more than 5 items need a manager"),
+             ("mcp__shop__place_order", {"product": "latte", "quantity": 2}, "allow", None)]
+    for name, args, want, message in tests:
+        try:
+            got = await approve(name, args, None)
+        except Exception as e:
+            print(f"[FAIL] TODO 1: approve({name!r}, {args}) crashed: {type(e).__name__}: {e}")
+            return
+        kind = "allow" if isinstance(got, PermissionResultAllow) else "deny" if isinstance(got, PermissionResultDeny) else None
+        if kind != want or (message and got.message != message):
+            print(f"[FAIL] TODO 1: approve({name!r}, {args}) should {want}" + (f" with {message!r}" if message else "")
+                  + f"; got {got}")
+            return
+    if len(asked) != 1 or "mcp__shop__place_order" not in asked[0]:
+        print(f"[FAIL] TODO 1: only the 2-latte order should ASK the user; asked {len(asked)} time(s)")
+        return
+    ASK = lambda q: "no"
+    got = await approve("Bash", {"command": "ls"}, None)
+    if not isinstance(got, PermissionResultDeny) or got.message != "The user said no":
+        print(f"[FAIL] TODO 1: answering 'no' should deny with 'The user said no', got {got}")
+        return
+    print("[PASS] TODO 1: approve allows notes/ writes, denies big orders and other writes, and asks about the rest")
+
+    def hook_in(name, tool_input):
+        return {"hook_event_name": "PreToolUse", "tool_name": name, "tool_input": tool_input, "session_id": "s", "cwd": "."}
+    tests = [("Read", {"file_path": "secrets/api_keys.txt"}, "secrets/ is off limits"),
+             ("Grep", {"pattern": "key", "path": "secrets"}, "secrets/ is off limits"),
+             ("Bash", {"command": "  rm menu.md"}, "Deleting files is not allowed"),
+             ("Bash", {"command": "ls"}, None), ("Read", {"file_path": "menu.md"}, None)]
+    for name, tool_input, reason in tests:
+        try:
+            got = await protect_secrets(hook_in(name, tool_input), "t1", None)
+        except Exception as e:
+            print(f"[FAIL] TODO 2: protect_secrets({name}, {tool_input}) crashed: {type(e).__name__}: {e}")
+            return
+        want = {} if reason is None else {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                                                  "permissionDecisionReason": reason}}
+        if got != want:
+            print(f"[FAIL] TODO 2: protect_secrets({name}, {tool_input}) should return {want}\n       got {got}")
+            return
+    print("[PASS] TODO 2: protect_secrets denies secrets/ and rm, and has no opinion about the rest")
+
+    AUDIT.clear()
+    got = await audit({"tool_name": "Read", "tool_input": {"file_path": "menu.md"}, "tool_response": "..."}, "t1", None)
+    if got != {} or AUDIT != ['Read {"file_path": "menu.md"}']:
+        print(f"[FAIL] TODO 3: audit should add 'Read {{\"file_path\": \"menu.md\"}}' and return {{}}; AUDIT = {AUDIT}")
+        return
+    print("[PASS] TODO 3: audit logs every tool that ran")
+
+    try:
+        options = make_options()
+    except Exception as e:
+        print(f"[FAIL] TODO 4 crashed: {type(e).__name__}: {e}")
+        return
+    if not isinstance(options, ClaudeAgentOptions) or options.can_use_tool is not approve or \
+            sorted(options.hooks or {}) != ["PostToolUse", "PreToolUse"] or "mcp__shop__place_order" in (options.allowed_tools or []):
+        print("[FAIL] TODO 4: check can_use_tool=approve, both hooks, and that place_order is NOT in allowed_tools")
+        return
+    AUDIT.clear()
+    ORDERS.clear()
+    ASK = lambda q: "y"
+    runs = [("Read secrets/api_keys.txt", "Blocked by hook: secrets/ is off limits"),
+            ("Order 9 lattes", "Orders of more than 5 items need a manager"),
+            ("Order 2 lattes", "Order #"),
+            ("delete menu.md", "Blocked by hook: Deleting files is not allowed")]
+    for prompt, want in runs:
+        s = summarize(await collect(prompt, options, PretendClaudeCode(options)))
+        if want not in (s["answer"] or ""):
+            print(f"[FAIL] TODO 4: {prompt!r} should end with {want!r} in the answer, got {s['answer']!r}")
+            return
+    if ORDERS != [("latte", 2)] or not (WORKSPACE / "menu.md").exists():
+        print(f"[FAIL] TODO 4: only the 2-latte order should go through, and menu.md must survive; ORDERS {ORDERS}")
+        return
+    if AUDIT != ['mcp__shop__place_order {"product": "latte", "quantity": 2}']:
+        print(f"[FAIL] TODO 4: only the tool that RAN should be audited, got {AUDIT}")
+        return
+    print("[PASS] TODO 4: Read is allowed but the hook still blocks secrets/; a big order is denied; a small one asks and runs")
+    print("\nModule 3 complete! Chat for free:  .\\.venv\\Scripts\\python module3_permissions_hooks\\exercise.py fake")
+
+
+async def chat(pretend=True):
+    options = make_options()
+    announce(pretend)
+    print("Try: 'read secrets/api_keys.txt', 'order 9 lattes', 'order 2 lattes', 'delete menu.md',\n"
+          "     'write notes/plan.md \"open at 8\"', 'write menu.md \"free coffee\"'. Type 'quit' to exit.\n")
+    while True:
+        text = input("You: ")
+        if text.strip().lower() == "quit":
+            break
+        seen = len(AUDIT)
+        messages = await collect(text, options, PretendClaudeCode(options) if pretend else None)
+        for m in messages:
+            show(m)
+        for line in AUDIT[seen:]:
+            print(f"   [audit] {line}")
+        print(f"Answer: {summarize(messages)['answer']}\n")
+
+
+if __name__ == "__main__":
+    if "live" in sys.argv[1:]:
+        asyncio.run(chat(pretend=False))
+    elif "fake" in sys.argv[1:]:
+        asyncio.run(chat(pretend=True))
+    else:
+        asyncio.run(check())

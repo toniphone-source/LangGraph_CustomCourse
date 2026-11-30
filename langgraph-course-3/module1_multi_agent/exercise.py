@@ -47,20 +47,15 @@ class State(TypedDict):
 #   5. return {"specialist": choice}
 #   HINT: the latest message is state["messages"][-1], its text is ["content"]
 def router(state: State) -> dict:
-    question =state["messages"][-1]["content"]
-    response = call_claude(client, [{"role": "user", "content": question}], system=ROUTER_SYSTEM)
-    choice = text_of(response).strip().lower()
-    if choice not in SPECIALISTS:
-        choice = "general"
-    return {"specialist": choice}
+    pass
 
 
 # TODO 2: route_to_specialist (a router FUNCTION for the conditional edge, like Course 1)
 #   Return the node name stored in state["specialist"].
 #   The Literal[...] return type is already there so the Mermaid drawing is correct.
 def route_to_specialist(state: State) -> Literal["shop", "translator", "general"]:
-    specialist = state["specialist"]
-    return specialist
+    pass
+
 
 # TODO 3: shop (runs the SUBGRAPH)
 #   1. result = SHOP_AGENT.invoke({"messages": state["messages"]})
@@ -68,23 +63,20 @@ def route_to_specialist(state: State) -> Literal["shop", "translator", "general"
 #   3. return {"messages": <the new messages>}
 #   HINT: returning the whole result["messages"] would DUPLICATE the conversation (see LESSON.md)
 def shop(state: State) -> dict:
-    result = SHOP_AGENT.invoke({"messages": state["messages"]})
-    new_message = result["messages"][len(state["messages"]):]
-    return {"messages": new_message}
+    pass
+
 
 # TODO 4: translator and general: each is ONE Claude call
 #   - send ONLY the latest user message (like the router), with its own system prompt
 #   - return ONE assistant message, exactly like Course 2's chatbot:
 #       {"messages": [{"role": "assistant", "content": [b.to_dict() for b in response.content]}]}
 def translator(state: State) -> dict:
-    question =state["messages"][-1]["content"]
-    response = call_claude(client, [{"role": "user", "content": question}], system=TRANSLATOR_SYSTEM)
-    return {"messages": [{"role": "assistant", "content": [b.to_dict() for b in response.content]}]}
+    pass
+
+
 def general(state: State) -> dict:
-    question =state["messages"][-1]["content"]
-    input = {"messages": [{"role": "assistant", "content": question}]}
-    response = call_claude(client, input, system=GENERAL_SYSTEM)
-    return {"messages": [{"role": "assistant", "content": [b.to_dict() for b in response.content]}]}
+    pass
+
 
 # TODO 5: build the team
 #   - nodes: "router", "shop", "translator", "general"
@@ -94,16 +86,8 @@ def general(state: State) -> dict:
 #   - compile WITH a checkpointer (so the conversation is remembered)
 def build_graph():
     builder = StateGraph(State)
-    builder.add_node("router", router)
-    builder.add_node("shop", shop)
-    builder.add_node("translator", translator)
-    builder.add_node("general", general)
-    builder.add_edge(START, "router")
-    builder.add_conditional_edges("router", route_to_specialist)
-    builder.add_edge("shop", END)
-    builder.add_edge("translator", END)
-    builder.add_edge("general", END)
-    return builder.compile(checkpointer=InMemorySaver())
+
+    return builder.compile()
 
 
 # Done for you: send one message, return (which specialist answered, its text)
@@ -200,11 +184,14 @@ def check():
         print(f"[FAIL] An unexpected router answer crashed the graph: {type(e).__name__}: {e}")
         print("       Hint: the safety net in TODO 1 (if choice not in SPECIALISTS: choice = 'general')")
         return
+    sent = fake.requests[1].get("messages") if len(fake.requests) > 1 else None
     if path == ["router", "general"] and last_text(state) == "How about Whiskers?" \
-            and fake.requests[1].get("system") == GENERAL_SYSTEM:
+            and fake.requests[1].get("system") == GENERAL_SYSTEM \
+            and sent == [{"role": "user", "content": "What's a good name for a cat?"}]:
         print("[PASS] an unexpected router answer safely falls back to general")
     else:
         print(f"[FAIL] safety net: expected router -> general, got {path}")
+        print(f"       general should send [{{'role': 'user', 'content': <the question>}}] with GENERAL_SYSTEM; sent {sent}")
         ok = False
 
     # Test 4: memory: the shop subgraph sees the whole conversation of its thread

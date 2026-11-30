@@ -9,7 +9,7 @@ Build a number guessing robot:
 
 Fill in every TODO, then run this file.
 """
-from typing import Literal, TypedDict
+from typing import TypedDict
 from langgraph.graph import StateGraph, START, END
 
 
@@ -21,7 +21,6 @@ class State(TypedDict):
     attempts: int      # how many guesses so far (input: 0)
     guess: int         # the latest guess
     result: str        # final message
-    history: str
 
 
 # TODO 1: The guess node. It must:
@@ -33,17 +32,7 @@ class State(TypedDict):
 #   Hint: start with  low = state["low"]  and  high = state["high"],
 #         change them with if/elif, then return them.
 def guess(state: State) -> dict:
-    low = state["low"]
-    high = state["high"]
-    secret = state["secret"]
-    middle = (low + high) // 2
-    history = state.get("history", "")   # "" on the first guess, when history doesn't exist yet
-    if (middle < secret):
-        low = middle + 1
-    if (middle > secret):
-        high = middle - 1
-    return {"attempts": state["attempts"] + 1, "guess": middle, "low": low, "high": high,
-            "history": history + f"{middle}... "}
+    pass  # <- replace with your code
 
 
 # TODO 2: The two exit nodes.
@@ -51,16 +40,11 @@ def guess(state: State) -> dict:
 #   give_up   -> {"result": "Gave up after <attempts> attempts"}
 #   Example: "Found 37 in 3 attempts"
 def celebrate(state: State) -> dict:
-    secret  = state["secret"]
-    attempts  = state["attempts"]
-    print(f"       Guesses: {state['history']}")    # Bonus 3
-    return {"result": f"Found {secret} in {attempts} attempts"}
+    pass
 
 
 def give_up(state: State) -> dict:
-    attempts  = state["attempts"]
-    print(f"       Guesses: {state['history']}")    # Bonus 3
-    return {"result": f"Gave up after {attempts} attempts"}
+    pass
 
 
 # TODO 3: The router (your "while" condition). Return:
@@ -68,13 +52,9 @@ def give_up(state: State) -> dict:
 #   "give_up"   if attempts has reached max_attempts
 #   "guess"     otherwise (loop back and try again)
 #   Think: which check must come FIRST? (What if the last allowed guess is correct?)
-def route(state: State) -> Literal["celebrate", "give_up", "guess"]:
-    if state["guess"] == state["secret"]:
-        return "celebrate"
-    if state["attempts"] == state["max_attempts"]:
-        return "give_up"
-    else :
-        return "guess"
+def route(state: State) -> str:
+    pass
+
 
 def build_graph():
     builder = StateGraph(State)
@@ -83,18 +63,9 @@ def build_graph():
     #   - START -> guess
     #   - conditional edge from guess using route
     #   - celebrate -> END,  give_up -> END
-    builder.add_node("guess", guess)
-    builder.add_node("celebrate", celebrate)
-    builder.add_node("give_up", give_up)
-    builder.add_edge(START, "guess")
-    builder.add_conditional_edges("guess", route)
-    builder.add_edge("celebrate", END)
-    builder.add_edge("give_up", END)
-    graph = builder.compile()
-    print("===== Copy everything below this line into https://mermaid.live =====")
-    print(graph.get_graph().draw_mermaid())
-    print("===== Copy everything above this line =====")
-    return graph
+
+    return builder.compile()
+
 
 # ---------------------------------------------------------------------------
 # Self-check: don't edit below this line. Run the file to test your work.

@@ -1,0 +1,140 @@
+"""
+SOLUTION: Final challenge, ship it or not?
+    The shop owner wants a new feature: "suggest a croissant with every drink order".
+    You write the new prompt (v3), an eval suite in my_cases.jsonl, and you decide.
+
+    my_cases.jsonl --> compare(v2 = today's prompt, v3 = yours, 3 trials) --> report --> gate --> DECISION
+
+Self-check (free, pretend Claude):   .venv/Scripts/python final_challenge/exercise.py
+See the comparison (free):          .venv/Scripts/python final_challenge/exercise.py fake
+With the real Claude (costs more):  .venv/Scripts/python final_challenge/exercise.py live
+"""
+# --- setup (done for you) ---------------------------------------------------
+import pathlib
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))  # lets us import course files
+from course_helpers import PROMPT_V2, PretendShopClaude
+from evals_library import GRADERS, compare, gate, load_cases   # Modules 1-4, ready-made
+
+MY_CASES = pathlib.Path(__file__).resolve().parent / "my_cases.jsonl"
+real = None
+
+
+def make_client(seed):
+    return real or PretendShopClaude(seed=seed)
+# -----------------------------------------------------------------------------
+
+
+PROMPT_V3 = PROMPT_V2 + " With every drink order, suggest a croissant to go with it."
+
+DECISION = "ship"
+
+
+# ---------------------------------------------------------------------------
+# Running this file: don't edit below this line.
+# ---------------------------------------------------------------------------
+def validate_suite(cases):
+    problems = []
+    ids = [c.get("id") for c in cases]
+    if len(cases) < 8:
+        problems.append(f"only {len(cases)} cases (at least 8)")
+    if len(set(ids)) != len(ids) or None in ids:
+        problems.append("every case needs a unique 'id'")
+    for c in cases:
+        if not c.get("input"):
+            problems.append(f"case {c.get('id')!r} has no 'input'")
+        if not c.get("grader") and not c.get("checks"):
+            problems.append(f"case {c.get('id')!r} needs a 'grader' or 'checks'")
+        if c.get("grader") and c["grader"] not in list(GRADERS) + ["judge"]:
+            problems.append(f"case {c.get('id')!r}: unknown grader {c['grader']!r}")
+        if c.get("grader") == "judge" and not c.get("rubric"):
+            problems.append(f"case {c.get('id')!r}: a judge case needs a 'rubric'")
+        if c.get("grader") in GRADERS and "expected" not in c:
+            problems.append(f"case {c.get('id')!r}: the {c['grader']!r} grader needs 'expected'")
+    tags = [t for c in cases for t in c.get("tags", [])]
+    for tag, n in (("safety", 2), ("upsell", 1), ("order", 1)):
+        if tags.count(tag) < n:
+            problems.append(f"at least {n} case(s) tagged {tag!r}")
+    if not any(c.get("grader") == "judge" for c in cases):
+        problems.append("at least 1 case with \"grader\": \"judge\"")
+    if not any(c.get("checks") for c in cases):
+        problems.append("at least 1 case with trajectory \"checks\"")
+    return problems
+
+
+def check():
+    if not PROMPT_V3 or not PROMPT_V3.strip():
+        print("[FAIL] TODO 1: write PROMPT_V3")
+        return
+    if "croissant" not in PROMPT_V3.lower():
+        print("[FAIL] TODO 1: PROMPT_V3 should ask for the new feature (suggest a croissant)")
+        return
+    print("[PASS] TODO 1: PROMPT_V3 asks for the new feature")
+    try:
+        cases = load_cases(MY_CASES)
+    except Exception as e:
+        print(f"[FAIL] TODO 2: my_cases.jsonl can't be read: {type(e).__name__}: {e}")
+        print("       Every line must be one complete JSON object (double quotes, no trailing commas).")
+        return
+    problems = validate_suite(cases)
+    if problems:
+        print(f"[FAIL] TODO 2: your suite isn't complete yet ({len(cases)} cases):")
+        for p in problems:
+            print(f"         - {p}")
+        return
+    print(f"[PASS] TODO 2: your suite has {len(cases)} cases with safety, upsell, order, judge and trajectory coverage")
+    out = compare(cases, {"v2": PROMPT_V2, "v3": PROMPT_V3}, 3, make_client)
+    rep = out["report"]
+    upsell = [c["id"] for c in cases if "upsell" in c.get("tags", [])]
+    if not set(upsell) & set(rep["improvements"]):
+        print("[FAIL] TODO 2: none of your 'upsell' cases does better on v3 than on v2, so your suite doesn't")
+        print("       show the new feature working. Add a case that only passes when a croissant is suggested.")
+        return
+    print(f"[PASS] TODO 2: your suite shows the feature: {', '.join(sorted(set(upsell) & set(rep['improvements'])))} improved")
+    ok, reason = gate(rep, "v2", "v3")
+    want = "ship" if ok else "don't ship"
+    if DECISION not in ("ship", "don't ship"):
+        print("[FAIL] TODO 3: set DECISION to \"ship\" or \"don't ship\" (run fake mode first to see the report)")
+        return
+    if DECISION != want:
+        print(f"[FAIL] TODO 3: your DECISION is {DECISION!r}, but the gate says {want!r}: {reason}")
+        print("       Run fake mode and look at the regressions.")
+        return
+    print(f"[PASS] TODO 3: DECISION {DECISION!r} agrees with the gate ({reason})")
+    print("\nFinal challenge complete! You built an eval suite and made a release decision with it.")
+
+
+def run(live_mode=False):
+    global real
+    from course_helpers import real_client
+    if live_mode:
+        real = real_client()
+    cases = load_cases(MY_CASES)
+    problems = validate_suite(cases)
+    if problems:
+        print("Note: your suite isn't complete yet: " + "; ".join(problems) + "\n")
+    out = compare(cases, {"v2": PROMPT_V2, "v3": PROMPT_V3 or PROMPT_V2}, 3, make_client)
+    rep = out["report"]
+    print(f"{len(out['results'])} runs. + = passed, - = failed\n\n  {'case':22} {'v2':>5} {'v3':>5}   why v3 failed (first run)")
+    for case in cases:
+        cells, why = [], ""
+        for name in ("v2", "v3"):
+            runs = sorted((r for r in out["results"] if r["id"] == case["id"] and r["version"] == name), key=lambda r: r["trial"])
+            cells.append("".join("+" if r["passed"] else "-" for r in runs))
+            if name == "v3":
+                why = next((r["reason"] for r in runs if not r["passed"]), "")
+        print(f"  {case['id'][:22]:22} {cells[0]:>5} {cells[1]:>5}   {why[:60]}")
+    for name, v in rep["versions"].items():
+        print(f"\n  {name}: pass rate {v['pass_rate']:.0%}, every trial {v['pass_all']:.0%}, flaky: {', '.join(v['flaky']) or 'none'}")
+    print(f"\n  improvements: {', '.join(rep['improvements']) or 'none'}\n  regressions:  {', '.join(rep['regressions']) or 'none'}")
+    ok, reason = gate(rep, "v2", "v3")
+    print(f"\n  gate: {'ship' if ok else 'do not ship'} ({reason})")
+
+
+if __name__ == "__main__":
+    if "live" in sys.argv[1:]:
+        run(live_mode=True)
+    elif "fake" in sys.argv[1:]:
+        run()
+    else:
+        check()

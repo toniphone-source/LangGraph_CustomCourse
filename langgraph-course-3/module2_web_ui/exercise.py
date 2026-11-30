@@ -155,22 +155,30 @@ def check():
         print("then open http://127.0.0.1:5000 in Chrome.")
 
 
-def serve(pretend=False):
-    global client
-    from course_helpers import PRICES, PretendShopClaude, real_client
+def serve(pretend=False, team_mode=False):
+    global client, USE_TEAM
+    from course_helpers import PRICES, PretendShopClaude, PretendTeamClaude, real_client
+    if team_mode:   # Bonus 2b: your Module 1 team behind the page
+        if "TEAM" not in globals():
+            print("Bonus 2b: define TEAM at the top of this file first (see LESSON.md, 'Bonus 2b, step by step').")
+            return
+        USE_TEAM = True
     if pretend:
-        client = PretendShopClaude(PRICES)
-        print("Using the PRETEND Claude: free and rule-based. It only understands simple shop questions.")
+        client = PretendTeamClaude(PRICES) if team_mode else PretendShopClaude(PRICES)
+        print("Using the PRETEND Claude: free and rule-based. It only understands simple sentences.")
     else:
         client = real_client()
+    if team_mode:
+        print("Serving your Module 1 agent TEAM (router + shop / translator / general).")
     print("\n  Open  http://127.0.0.1:5000  in Chrome.   Stop the server with Ctrl+C.\n")
     app.run(host="127.0.0.1", port=5000, debug=False)
 
 
 if __name__ == "__main__":
+    team_mode = "team" in sys.argv[1:]          # e.g.  exercise.py team fake   or   exercise.py team live
     if "live" in sys.argv[1:]:
-        serve()
-    elif "fake" in sys.argv[1:]:
-        serve(pretend=True)
+        serve(team_mode=team_mode)
+    elif "fake" in sys.argv[1:] or team_mode:
+        serve(pretend=True, team_mode=team_mode)
     else:
         check()

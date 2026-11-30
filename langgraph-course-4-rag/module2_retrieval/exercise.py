@@ -29,12 +29,19 @@ STOPWORDS = {
 #   3. tiny stemmer: if a word is longer than 3 letters and ends with "s", cut the last letter
 #      (HINT: word[:-1] is the word without its last letter)
 #   "How long does SHIPPING take? Coffees!"  ->  ['long', 'shipping', 'take', 'coffee']
+#   EXAMPLE
+#     tokenize("Do you ship coffees to Canada?")
+#     -> ["ship", "coffee", "canada"]
+#     ("do", "you", "to" are stopwords; "coffees" -> "coffee"; "ship" stays: it doesn't end with "s")
 def tokenize(text):
     pass
 
 
 # TODO 2: vectorize(text) -> Counter of word counts
 #   HINT: one line, using Counter and your tokenize()
+#   EXAMPLE
+#     vectorize("coffee bag coffee")
+#     -> Counter({"coffee": 2, "bag": 1})
 def vectorize(text):
     pass
 
@@ -46,6 +53,12 @@ def vectorize(text):
 #   4. return dot / (length_a * length_b)
 #   HINT: sum(a[w] * b[w] for w in a if w in b)
 #   HINT: a.values() gives all the counts of a
+#   EXAMPLE
+#     cosine(Counter({"coffee": 2, "bag": 1}), Counter({"coffee": 1, "tea": 1}))
+#     -> 0.632...       dot = 2*1 = 2,  length_a = sqrt(4+1) = 2.236,  length_b = sqrt(1+1) = 1.414
+#                       2 / (2.236 * 1.414) = 0.632
+#     cosine(Counter({"coffee": 1}), Counter({"tea": 1}))   -> 0.0   (no word in common)
+#     cosine(Counter(), Counter({"tea": 1}))                -> 0.0   (empty vector)
 def cosine(a, b):
     pass
 
@@ -56,6 +69,14 @@ def cosine(a, b):
 #       {**chunk, "score": round(score, 3)}
 #   - sort by score, biggest first, and return the first k
 #   HINT: the code in LESSON.md, Step 4
+#   EXAMPLE
+#     search("How long does standard shipping take?", load_chunks(), k=3)
+#     -> [{"id": "shipping-2", "source": "shipping.md",
+#          "text": "Standard shipping takes 3 to 5 business days and costs $4.90. ...", "score": 0.485},
+#         {"id": "shipping-3", "source": "shipping.md",
+#          "text": "Express shipping takes 1 to 2 business days and costs $12.50. ...", "score": 0.298}]
+#     (only 2 results although k=3: every other chunk scored 0)
+#     search("Do you sell tea?", load_chunks())   -> []
 def search(question, chunks, k=3):
     pass
 

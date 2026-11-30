@@ -43,6 +43,12 @@ SEARCH_TOOL = {}
 #   - results = search(query, CHUNKS, k=3)
 #   - nothing found -> return "No matching documents."
 #   - otherwise     -> return format_sources(results)   (the "[id] text" lines)
+#   EXAMPLE
+#     search_docs("express shipping price")
+#     -> "[shipping-3] Express shipping takes 1 to 2 business days and costs $12.50. ...\n"
+#        "[shipping-2] Standard shipping takes 3 to 5 business days and costs $4.90. ...\n"
+#        "[returns-2] Opened bags can be returned within 14 days if you are not happy with the taste. ..."
+#     search_docs("tea")   -> "No matching documents."
 def search_docs(query):
     pass
 
@@ -53,23 +59,46 @@ class State(TypedDict):
 
 # TODO 3: agent: call Claude with ALL messages, system=AGENT_SYSTEM and tools=[SEARCH_TOOL]
 #   and return ONE assistant message (same as Course 2)
+#   EXAMPLE
+#     input state:  {"messages": [{"role": "user", "content": "How much is express shipping?"}]}
+#     returns:      {"messages": [{"role": "assistant", "content": [
+#                       {"type": "text", "text": "Let me look that up."},
+#                       {"type": "tool_use", "id": "toolu_01", "name": "search_docs",
+#                        "input": {"query": "express shipping price"}}]}]}
+#     (Claude's exact words vary; content is the list of blocks from response.content, as dicts)
 def agent(state: State) -> dict:
     pass
 
 
 # TODO 4: tools: for every "tool_use" block in the last message, run search_docs(**block["input"])
 #   and return ONE user message with all the tool_result dicts (same as Course 2)
+#   EXAMPLE
+#     input state:  {"messages": [..., {"role": "assistant", "content": [
+#                       {"type": "text", "text": "Let me look that up."},
+#                       {"type": "tool_use", "id": "toolu_01", "name": "search_docs",
+#                        "input": {"query": "express shipping price"}}]}]}
+#     returns:      {"messages": [{"role": "user", "content": [
+#                       {"type": "tool_result", "tool_use_id": "toolu_01",
+#                        "content": "[shipping-3] Express shipping takes 1 to 2 business days...\n[shipping-2] ..."}]}]}
 def tools(state: State) -> dict:
     pass
 
 
 # TODO 5: route: "tools" if the last message has a "tool_use" block, otherwise END
+#   EXAMPLE
+#     last message {"role": "assistant", "content": [{"type": "tool_use", ...}]}         -> "tools"
+#     last message {"role": "assistant", "content": [{"type": "text", "text": "It costs..."}]} -> END
 def route(state: State) -> str:
     pass
 
 
 # TODO 6: build the graph: START -> agent, conditional edge from agent, tools -> agent,
 #   compiled WITH a checkpointer (so follow-up questions work)
+#   EXAMPLE
+#     graph = build_graph()
+#     ask(graph, "t1", "How much is express shipping?")   -> "Express shipping costs $12.50 [shipping-3]."
+#     ask(graph, "t1", "And how long does it take?")      -> "It takes 1 to 2 business days [shipping-3]."
+#     (the 2nd question only makes sense because the checkpointer remembers thread "t1")
 def build_graph():
     builder = StateGraph(State)
 

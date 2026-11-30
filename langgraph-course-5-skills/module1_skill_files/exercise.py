@@ -20,6 +20,10 @@ SKILLS = pathlib.Path(__file__).resolve().parents[1] / "skills"   # the folder w
 #        key, sep, value = line.partition(":")  -> if sep: meta[key.strip()] = value.strip()
 #   4. body = text[end + 4:].strip()
 #   5. return meta, body
+#   EXAMPLE
+#     split_frontmatter("---\nname: demo\ndescription: Says hi. Use when greeting.\n---\n# Demo\n\nSay hi.")
+#     -> ({"name": "demo", "description": "Says hi. Use when greeting."}, "# Demo\n\nSay hi.")
+#     split_frontmatter("# No frontmatter here")   -> raises ValueError
 def split_frontmatter(text):
     pass
 
@@ -30,6 +34,13 @@ def split_frontmatter(text):
 #      "folder": folder, "files": <sorted names of the OTHER files in the folder>}
 #   HINT: folder = pathlib.Path(folder);  folder.iterdir() lists everything in it
 #   HINT: "other files" = p.is_file() and p.name != "SKILL.md"   (also skip names ending in ".pyc")
+#   EXAMPLE
+#     load_skill(SKILLS / "returns-helper")
+#     -> {"name": "returns-helper",
+#         "description": "Explain the return and refund policy and guide a customer through returning a product. ...",
+#         "instructions": "# Returns helper\n\n1. Read policy.md (with the read_skill_file tool) before answering. ...",
+#         "folder": WindowsPath(".../skills/returns-helper"),
+#         "files": ["policy.md"]}
 def load_skill(folder):
     pass
 
@@ -38,6 +49,11 @@ def load_skill(folder):
 #   For every subfolder of skills_dir (sorted) that contains a SKILL.md, load it.
 #   Return a dict from skill name to skill, e.g. {"brand-voice": {...}, ...}
 #   HINT: (folder / "SKILL.md").exists()
+#   EXAMPLE
+#     load_catalog(SKILLS)
+#     -> {"brand-voice":         {"name": "brand-voice", ..., "files": []},
+#         "returns-helper":      {"name": "returns-helper", ..., "files": ["policy.md"]},
+#         "shipping-calculator": {"name": "shipping-calculator", ..., "files": ["rates.md", "tools.py"]}}
 def load_catalog(skills_dir):
     pass
 
@@ -45,6 +61,12 @@ def load_catalog(skills_dir):
 # TODO 4: catalog_text(catalog) -> str
 #   One line per skill, in the catalog's order:  "- <name>: <description>"
 #   joined with "\n". This short text is all the agent sees about skills at first.
+#   EXAMPLE
+#     catalog_text(load_catalog(SKILLS))
+#     -> "- brand-voice: Write replies in Cerro Verde Coffee's friendly brand voice. Use when ...\n"
+#        "- returns-helper: Explain the return and refund policy and guide a customer ... Use when ...\n"
+#        "- shipping-calculator: Calculate the shipping cost and delivery time of an order. Use when ..."
+#     (3 lines, no "\n" at the very end)
 def catalog_text(catalog):
     pass
 

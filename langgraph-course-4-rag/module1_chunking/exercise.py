@@ -19,6 +19,13 @@ DOCS = pathlib.Path(__file__).resolve().parents[1] / "docs"   # the folder with 
 #   HINT: for path in sorted(pathlib.Path(folder).iterdir()):
 #             if path.suffix in (".md", ".txt"): ...
 #   HINT: path.name is "loyalty.md", path.read_text(encoding="utf-8") is the content
+#   EXAMPLE
+#     load_documents(DOCS)
+#     -> [{"source": "loyalty.md",  "text": "# Loyalty program\n\nEvery purchase earns 1 point per dollar..."},
+#         {"source": "products.md", "text": "..."},
+#         {"source": "returns.md",  "text": "..."},
+#         {"source": "shipping.md", "text": "..."},
+#         {"source": "store.md",    "text": "..."}]
 def load_documents(folder):
     pass
 
@@ -28,6 +35,10 @@ def load_documents(folder):
 #   - split on blank lines:  text.split("\n\n")
 #   - .strip() each block; skip empty blocks and headings (blocks starting with "#")
 #   - tidy each paragraph into one line with single spaces:  " ".join(block.split())
+#   EXAMPLE
+#     split_paragraphs("# Title\n\nFirst   line\nstill first.\n\n\n\nSecond.")
+#     -> ["First line still first.", "Second."]
+#     (the "# Title" heading is skipped, the empty block is skipped, the extra spaces and \n are tidied)
 def split_paragraphs(text):
     pass
 
@@ -40,6 +51,15 @@ def split_paragraphs(text):
 #   - n counts 1, 2, 3... per DOCUMENT
 #   HINT: pathlib.Path(doc["source"]).stem gives "shipping" from "shipping.md"
 #   HINT: n can be len(chunks) + 1 at the moment you add a chunk
+#   EXAMPLE
+#     chunk_document({"source": "notes.md", "text": "# Notes\n\nOne two three four five.\n\nSix seven."},
+#                    max_words=3)
+#     -> [{"id": "notes-1", "source": "notes.md", "text": "One two three"},
+#         {"id": "notes-2", "source": "notes.md", "text": "four five."},
+#         {"id": "notes-3", "source": "notes.md", "text": "Six seven."}]
+#     (the 5-word paragraph is longer than 3 words, so it is cut into "One two three" + "four five.")
+
+
 def chunk_document(doc, max_words=50):
     pass
 
@@ -47,6 +67,13 @@ def chunk_document(doc, max_words=50):
 # TODO 4: load_chunks(folder, max_words=50)
 #   All chunks of all documents in the folder, in one list (documents in sorted order).
 #   HINT: a loop over load_documents(folder), extending a list with chunk_document(doc, max_words)
+#   EXAMPLE
+#     load_chunks(DOCS)
+#     -> [{"id": "loyalty-1", "source": "loyalty.md", "text": "Every purchase earns 1 point per dollar spent. ..."},
+#         {"id": "loyalty-2", ...}, {"id": "loyalty-3", ...}, {"id": "products-1", ...},
+#         ...
+#         {"id": "store-3", ...}]                                  19 chunks in total
+
 def load_chunks(folder, max_words=50):
     pass
 

@@ -1,0 +1,197 @@
+{
+  "module1_first_llm_call": {
+    "title": "How a node calls Claude",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 0, "term": true},
+      {"id": "explain", "label": "explain", "sub": "asks Claude", "col": 1, "row": 0},
+      {"id": "count_words", "label": "count_words", "sub": "plain Python", "col": 2, "row": 0},
+      {"id": "END", "label": "END", "col": 3, "row": 0, "term": true}
+    ],
+    "edges": [
+      {"from": "START", "to": "explain"},
+      {"from": "explain", "to": "count_words"},
+      {"from": "count_words", "to": "END"}
+    ],
+    "keys": ["topic", "explanation", "word_count"],
+    "steps": [
+      {"at": "START", "note": "<code>graph.invoke({\"topic\": \"volcanoes\"})</code>: the state starts with just the topic.", "ret": "—",
+       "state": {"topic": "\"volcanoes\"", "explanation": "—", "word_count": "—"}},
+      {"at": "explain", "edge": "START>explain", "note": "<b>explain</b> sends Claude a <b>list</b> with one user message, plus the system prompt. <code>text_of(response)</code> pulls the words out of the reply's blocks.",
+       "extra": "Claude call\n  system:   \"Explain the topic like I'm 5 years old, in at most 3 short sentences.\"\n  messages: [{\"role\": \"user\", \"content\": \"volcanoes\"}]\n  reply:    [TextBlock(\"A volcano is a mountain that burps hot melted rock.\")]",
+       "ret": "{\"explanation\": \"A volcano is a mountain that burps hot melted rock.\"}",
+       "state": {"topic": "\"volcanoes\"", "explanation": "\"A volcano is a mountain that burps hot melted rock.\"", "word_count": "—"}},
+      {"at": "count_words", "edge": "explain>count_words", "note": "<b>count_words</b> is plain Python: <code>len(text.split())</code> counts <b>words</b>. <code>len(text)</code> would count 51 characters (your first attempt).", "ret": "{\"word_count\": 10}",
+       "state": {"topic": "\"volcanoes\"", "explanation": "\"A volcano is a mountain that burps hot melted rock.\"", "word_count": "10"}},
+      {"at": "END", "edge": "count_words>END", "note": "<b>END</b>. To LangGraph, a node that calls Claude is still just a node: state in, small dict out.", "ret": "final state",
+       "state": {"topic": "\"volcanoes\"", "explanation": "\"A volcano is a mountain that burps hot melted rock.\"", "word_count": "10"}}
+    ],
+    "details": [
+      "Claude takes a <b>list of message dicts</b>: <code>[{\"role\": \"user\", \"content\": ...}]</code>, plus an optional system prompt.",
+      "The reply is a response object; <code>response.content</code> is a list of blocks; <code>text_of()</code> joins the text blocks.",
+      "The self-check uses a <b>fake</b> Claude with a fixed answer (that's why it expects 10 words); <code>live</code> uses the real one.",
+      "<code>client</code> is set at the bottom of the file: fake for the check, real for live. Your node code is identical either way."
+    ]
+  },
+
+  "module2_chat_memory": {
+    "title": "How the chatbot remembers your name",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 0, "term": true},
+      {"id": "chatbot", "label": "chatbot", "sub": "sends ALL messages", "col": 1, "row": 0},
+      {"id": "END", "label": "END", "col": 2, "row": 0, "term": true},
+      {"id": "saver", "label": "checkpointer", "sub": "thread \"ana\"", "col": 1, "row": 1}
+    ],
+    "edges": [
+      {"from": "START", "to": "chatbot"},
+      {"from": "chatbot", "to": "END"},
+      {"from": "chatbot", "to": "saver", "dashed": true, "label": "saves"}
+    ],
+    "keys": ["messages"],
+    "steps": [
+      {"at": "START", "note": "Turn 1: <code>ask(graph, \"ana\", \"My name is Ana.\")</code> invokes with ONE user message. The reducer adds it to the (empty) conversation.", "ret": "—",
+       "state": {"messages": ["user: My name is Ana."]}},
+      {"at": "chatbot", "edge": "START>chatbot", "note": "<b>chatbot</b> sends all messages (1) and saves Claude's reply as one assistant message, every block turned into a dict.",
+       "extra": "Claude call\n  sends:   1 message\n  reply:   \"Nice to meet you, Ana!\"",
+       "ret": "{\"messages\": [{\"role\": \"assistant\", \"content\": [{\"type\": \"text\", ...}]}]}",
+       "state": {"messages": ["user: My name is Ana.", "assistant: Nice to meet you, Ana!"]}},
+      {"at": "saver", "edge": "chatbot>saver", "note": "The run ends and the checkpointer saves the 2 messages under thread <code>ana</code>.", "ret": "snapshot saved",
+       "state": {"messages": ["user: My name is Ana.", "assistant: Nice to meet you, Ana!"]}},
+      {"at": "chatbot", "edge": "START>chatbot", "note": "Turn 2: the saved conversation is loaded, the new question is added (3 messages), and <b>all 3</b> go to Claude. That's how it \"remembers\".",
+       "extra": "Claude call\n  sends:   3 messages (user, assistant, user)\n  reply:   \"Your name is Ana.\"",
+       "ret": "{\"messages\": [assistant: \"Your name is Ana.\"]}",
+       "state": {"messages": ["user: My name is Ana.", "assistant: Nice to meet you, Ana!", "user: What's my name?", "assistant: Your name is Ana."]}},
+      {"at": "END", "edge": "chatbot>END", "note": "<code>ask()</code> takes <code>result[\"messages\"][-1]</code> and joins its text blocks. A different thread (e.g. <code>ben</code>) would start empty.", "ret": "ask() → \"Your name is Ana.\"",
+       "state": {"messages": ["user: My name is Ana.", "assistant: Nice to meet you, Ana!", "user: What's my name?", "assistant: Your name is Ana."]}}
+    ],
+    "details": [
+      "Claude has no memory: every call must include the <b>whole</b> conversation.",
+      "<code>messages: Annotated[list, operator.add]</code> + a checkpointer keep that conversation per thread.",
+      "Save replies with <code>[b.to_dict() for b in response.content]</code>: keep every block, thinking included.",
+      "Return a <b>list</b> with one message: <code>{\"messages\": [assistant_message]}</code>.",
+      "<code>[-1]</code> is the newest message; keep only blocks whose <code>type</code> is <code>\"text\"</code>."
+    ]
+  },
+
+  "module3_tools": {
+    "title": "How the agent loop uses tools (\"How much do 3 coffees cost?\")",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 0, "term": true},
+      {"id": "agent", "label": "agent", "sub": "asks Claude + TOOLS", "col": 1, "row": 0},
+      {"id": "tools", "label": "tools", "sub": "runs the functions", "col": 2, "row": 0},
+      {"id": "END", "label": "END", "col": 1, "row": 1, "term": true}
+    ],
+    "edges": [
+      {"from": "START", "to": "agent"},
+      {"from": "agent", "to": "tools", "label": "tool_use"},
+      {"from": "tools", "to": "agent", "label": "results"},
+      {"from": "agent", "to": "END", "dashed": true, "label": "no tool_use"}
+    ],
+    "keys": ["messages"],
+    "steps": [
+      {"at": "START", "note": "The conversation starts with the question.", "ret": "—",
+       "state": {"messages": ["user: How much do 3 coffees cost?"]}},
+      {"at": "agent", "edge": "START>agent", "note": "<b>agent</b> sends all messages and the tool descriptions. Claude can't know the price, so it asks for a tool.",
+       "extra": "Claude call #1\n  tools offered: get_price, multiply\n  reply: tool_use get_price(product=\"coffee\")   id toolu_1",
+       "ret": "[assistant: tool_use get_price]",
+       "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee) · toolu_1"]}},
+      {"at": "tools", "edge": "agent>tools", "note": "The router sees a <code>tool_use</code> block, so <b>tools</b> runs <code>TOOL_FUNCTIONS[\"get_price\"](**input)</code> and answers with the <b>same id</b>.", "ret": "[user: tool_result 4.5 · toolu_1]",
+       "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee) · toolu_1", "user: tool_result \"4.5\" · toolu_1"]}},
+      {"at": "agent", "edge": "tools>agent", "note": "Back to <b>agent</b> with 3 messages. Claude now asks for the math.",
+       "extra": "Claude call #2\n  sends 3 messages\n  reply: tool_use multiply(a=4.5, b=3)   id toolu_2",
+       "ret": "[assistant: tool_use multiply]",
+       "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee) · toolu_1", "user: tool_result \"4.5\" · toolu_1", "assistant: tool_use multiply(4.5, 3) · toolu_2"]}},
+      {"at": "tools", "edge": "agent>tools", "note": "<b>tools</b> runs <code>multiply</code>.", "ret": "[user: tool_result 13.5 · toolu_2]",
+       "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee) · toolu_1", "user: tool_result \"4.5\" · toolu_1", "assistant: tool_use multiply(4.5, 3) · toolu_2", "user: tool_result \"13.5\" · toolu_2"]}},
+      {"at": "agent", "edge": "tools>agent", "note": "Claude has everything and answers with text.",
+       "extra": "Claude call #3\n  sends 5 messages\n  reply: \"3 coffees cost $13.50.\"",
+       "ret": "[assistant: \"3 coffees cost $13.50.\"]",
+       "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee) · toolu_1", "user: tool_result \"4.5\" · toolu_1", "assistant: tool_use multiply(4.5, 3) · toolu_2", "user: tool_result \"13.5\" · toolu_2", "assistant: 3 coffees cost $13.50."]}},
+      {"at": "END", "edge": "agent>END", "note": "No <code>tool_use</code> in the last message, so the router returns <b>END</b>. This loop is the core of every AI agent.", "ret": "final state",
+       "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee) · toolu_1", "user: tool_result \"4.5\" · toolu_1", "assistant: tool_use multiply(4.5, 3) · toolu_2", "user: tool_result \"13.5\" · toolu_2", "assistant: 3 coffees cost $13.50."]}}
+    ],
+    "details": [
+      "Every tool needs 3 <b>matching</b> parts: the function, its description in <code>TOOLS</code>, and a <code>TOOL_FUNCTIONS</code> entry with the same name (your <code>\"list\": list</code> bug).",
+      "A <code>tool_result</code> must carry the <code>tool_use_id</code> of the request it answers.",
+      "Several <code>tool_use</code> blocks in one reply → run them all → <b>one</b> user message with all results.",
+      "The router only looks at the <b>last</b> message for <code>tool_use</code> blocks.",
+      "Free chat with a pretend Claude: <code>exercise.py fake</code>."
+    ]
+  },
+
+  "module4_human_approval": {
+    "title": "How an order waits for your \"yes\" (\"order 2 coffees\")",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 0, "term": true},
+      {"id": "agent", "label": "agent", "col": 1, "row": 0},
+      {"id": "tools", "label": "tools", "sub": "interrupt() for orders", "col": 2, "row": 0},
+      {"id": "pause", "label": "paused", "sub": "state saved", "col": 3, "row": 0},
+      {"id": "END", "label": "END", "col": 1, "row": 1, "term": true}
+    ],
+    "edges": [
+      {"from": "START", "to": "agent"},
+      {"from": "agent", "to": "tools", "label": "tool_use"},
+      {"from": "tools", "to": "agent", "label": "results"},
+      {"from": "tools", "to": "pause", "dashed": true, "label": "interrupt"},
+      {"from": "pause", "to": "tools", "dashed": true, "label": "Command(resume)"},
+      {"from": "agent", "to": "END", "dashed": true}
+    ],
+    "keys": ["messages", "ORDERS", "chat_turn"],
+    "steps": [
+      {"at": "agent", "edge": "START>agent", "note": "<b>agent</b> sends the question; Claude asks to place an order.",
+       "extra": "Claude reply: tool_use place_order(product=\"coffee\", quantity=2)",
+       "ret": "[assistant: tool_use place_order]",
+       "state": {"messages": ["user: order 2 coffees", "assistant: tool_use place_order(coffee, 2)"], "ORDERS": "[]", "chat_turn": "graph.invoke(...) running"}},
+      {"at": "pause", "edge": "tools>pause", "note": "<b>tools</b> reaches <code>interrupt(\"... Approve? (yes/no)\")</code>. The graph <b>stops</b> and the checkpointer saves everything. <code>invoke()</code> returns early with <code>\"__interrupt__\"</code>.", "ret": "result[\"__interrupt__\"][0].value = \"Claude wants to order 2 x coffee. Approve? (yes/no)\"",
+       "state": {"messages": ["user: order 2 coffees", "assistant: tool_use place_order(coffee, 2)"], "ORDERS": "[]", "chat_turn": "while \"__interrupt__\" in result → approve(question)"}},
+      {"at": "tools", "edge": "pause>tools", "note": "The person answers <code>yes</code>. <code>Command(resume=\"yes\")</code> restarts <b>tools from its first line</b>; this time <code>interrupt()</code> returns \"yes\" and <code>place_order</code> runs.", "ret": "[user: tool_result \"Order #1 placed: 2 x coffee\"]",
+       "state": {"messages": ["user: order 2 coffees", "assistant: tool_use place_order(coffee, 2)", "user: tool_result Order #1 placed"], "ORDERS": "[(\"coffee\", 2)]", "chat_turn": "graph.invoke(Command(resume=\"yes\"), config)"}},
+      {"at": "agent", "edge": "tools>agent", "note": "<b>agent</b> lets Claude confirm.", "extra": "Claude reply: \"Done! Your 2 coffees are ordered.\"", "ret": "[assistant: \"Done! ...\"]",
+       "state": {"messages": ["user: order 2 coffees", "assistant: tool_use place_order(coffee, 2)", "user: tool_result Order #1 placed", "assistant: Done! Your 2 coffees are ordered."], "ORDERS": "[(\"coffee\", 2)]", "chat_turn": "no \"__interrupt__\" → leave the while loop"}},
+      {"at": "END", "edge": "agent>END", "note": "<b>END</b>. Had the answer been \"no\", tools would add a <code>tool_result</code> with <code>is_error: True</code> and skip the order with <code>continue</code>.", "ret": "chat_turn → \"Done! Your 2 coffees are ordered.\"",
+       "state": {"messages": ["user: order 2 coffees", "assistant: tool_use place_order(coffee, 2)", "user: tool_result Order #1 placed", "assistant: Done! Your 2 coffees are ordered."], "ORDERS": "[(\"coffee\", 2)]", "chat_turn": "returns the last text"}}
+    ],
+    "details": [
+      "<code>interrupt()</code> needs a <b>checkpointer</b>: the pause is just a saved state.",
+      "On resume the node re-runs <b>from the top</b>: code above <code>interrupt()</code> runs twice, so keep risky actions after it.",
+      "Every tool must run, not only the one inside the <code>if</code> (your indentation bug made <code>get_price</code> loop forever).",
+      "A declined order still gets a <code>tool_result</code> (with <code>is_error: True</code>), so Claude isn't left waiting.",
+      "<code>chat_turn</code>'s <code>while</code> loop handles any number of approvals in one turn."
+    ]
+  },
+
+  "final_challenge": {
+    "title": "How the Claude to-do assistant changes its list",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 0, "term": true},
+      {"id": "agent", "label": "agent", "col": 1, "row": 0},
+      {"id": "tools", "label": "tools", "sub": "works on a COPY of todos", "col": 2, "row": 0},
+      {"id": "END", "label": "END", "col": 1, "row": 1, "term": true}
+    ],
+    "edges": [
+      {"from": "START", "to": "agent"},
+      {"from": "agent", "to": "tools", "label": "tool_use"},
+      {"from": "tools", "to": "agent", "label": "results + todos"},
+      {"from": "agent", "to": "END", "dashed": true}
+    ],
+    "keys": ["messages", "todos"],
+    "steps": [
+      {"at": "agent", "edge": "START>agent", "note": "\"remind me to buy milk and call mom\": Claude asks for <b>two</b> tools in one reply.", "extra": "reply: tool_use add_todo(\"buy milk\") + tool_use add_todo(\"call mom\")", "ret": "[assistant: 2 × tool_use add_todo]",
+       "state": {"messages": ["user: remind me to buy milk and call mom", "assistant: add_todo(buy milk), add_todo(call mom)"], "todos": []}},
+      {"at": "tools", "edge": "agent>tools", "note": "<b>tools</b> copies the list, passes it as the <b>first parameter</b> to each function, and returns both the results and the new list.", "ret": "{\"messages\": [2 tool_results], \"todos\": [\"buy milk\", \"call mom\"]}",
+       "state": {"messages": ["user: remind me to buy milk and call mom", "assistant: add_todo(buy milk), add_todo(call mom)", "user: Added: buy milk | Added: call mom"], "todos": ["buy milk", "call mom"]}},
+      {"at": "agent", "edge": "tools>agent", "note": "Claude confirms. Later turn: \"remove the first one\" → <code>remove_todo(number=1)</code>.", "extra": "reply: tool_use remove_todo(number=1)", "ret": "[assistant: tool_use remove_todo]",
+       "state": {"messages": ["…", "user: remove the first one", "assistant: tool_use remove_todo(1)"], "todos": ["buy milk", "call mom"]}},
+      {"at": "tools", "edge": "agent>tools", "note": "<code>interrupt(\"Claude wants to remove #1 'buy milk'. Approve?\")</code> → \"yes\" → <code>todos.pop(1 - 1)</code>. Because the node changed a <b>copy</b>, re-running after the interrupt is harmless.", "ret": "{\"todos\": [\"call mom\"]} + tool_result \"Removed: buy milk\"",
+       "state": {"messages": ["…", "user: remove the first one", "assistant: tool_use remove_todo(1)", "user: Removed: buy milk"], "todos": ["call mom"]}},
+      {"at": "END", "edge": "agent>END", "note": "Claude answers; the checkpointer keeps <code>todos</code> for the next message in this thread.", "ret": "final state",
+       "state": {"messages": ["…", "user: Removed: buy milk", "assistant: Removed it."], "todos": ["call mom"]}}
+    ],
+    "details": [
+      "The list lives in the <b>state</b>: pass it into the tool functions as their first parameter.",
+      "Start <code>tools</code> with <code>todos = list(state.get(\"todos\", []))</code>, a copy.",
+      "People count from 1, Python from 0: use <code>number - 1</code>.",
+      "<code>todos</code> has no reducer: <code>tools</code> returns the whole new list.",
+      "Result texts must match exactly (\"Removed: buy milk\", with the space)."
+    ]
+  }
+}

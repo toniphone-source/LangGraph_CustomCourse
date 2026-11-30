@@ -1,0 +1,14 @@
+{
+    // Use the course's own Python environment (created by setup.cmd).
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+
+    // Learning mode: no automatic suggestions while typing Python.
+    // Press Ctrl+Space whenever you DO want suggestions.
+    "[python]": {
+        "editor.quickSuggestions": { "other": "off", "comments": "off", "strings": "off" },
+        "editor.suggestOnTriggerCharacters": false,
+        "editor.inlineSuggest.enabled": false,
+        "editor.parameterHints.enabled": false,
+        "editor.wordBasedSuggestions": "off"
+    }
+}

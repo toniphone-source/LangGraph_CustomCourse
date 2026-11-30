@@ -14,6 +14,8 @@ from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import PythonLexer
 
+from flow_section import FLOW_CSS, FLOW_JS, course_map, flow_html, load_flows, run_status
+
 COURSE = pathlib.Path(__file__).resolve().parent
 OUT = COURSE / "course.html"
 
@@ -141,7 +143,14 @@ def build():
     light_css = pyg("friendly", ".hl")
     dark_media_css = pyg("monokai", ':root:not([data-theme="light"]) .hl')
     dark_forced_css = pyg("monokai", ':root[data-theme="dark"] .hl')
-    sections = "\n".join(module_html(*m) for m in MODULES)
+    flows = load_flows()
+    status = run_status(MODULES)   # runs every self-check (skip with: build_site.py --no-status)
+
+    def with_extras(m):
+        section = module_html(*m)
+        return section.replace('<nav class="pager"></nav>', flow_html(m[0], flows) + '\n  <nav class="pager"></nav>', 1)
+
+    sections = "\n".join(with_extras(m) for m in MODULES)
     nav = "\n".join(
         f'<a href="#{f}" data-nav="{f}"><span class="nav-badge">{b}</span><span class="nav-title">{html.escape(t)}</span>'
         f'<span class="nav-min">{m}m</span><span class="nav-check" data-check="{f}">✓</span></a>'
@@ -155,11 +164,12 @@ def build():
         "%%DARK_MEDIA_CSS%%": dark_media_css,
         "%%DARK_FORCED_CSS%%": dark_forced_css,
         "%%NAV%%": nav,
-        "%%HOME%%": home_html(),
+        "%%HOME%%": course_map(MODULES, status, flows) + home_html(),
         "%%SECTIONS%%": sections,
         "%%MODULE_IDS%%": module_ids,
     }.items():
         page = page.replace(key, value)
+    page = page.replace("</style>", FLOW_CSS + "</style>", 1).replace("</body>", FLOW_JS + "</body>", 1)
     OUT.write_text(page, encoding="utf-8")
     print(f"Built {OUT}")
     print(f"Open it in Chrome:  file:///{OUT.as_posix()}")

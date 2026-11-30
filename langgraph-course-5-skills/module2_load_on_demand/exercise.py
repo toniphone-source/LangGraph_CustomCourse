@@ -31,6 +31,14 @@ BASE_SYSTEM = ("You are the assistant of Cerro Verde Coffee, a small coffee shop
 # TODO 1: build_system_prompt(catalog) -> str, exactly:
 #   BASE_SYSTEM + "\n\nYou have these skills. When a request matches one, load it with the "
 #   "load_skill tool first, then follow its instructions.\n" + catalog_text(catalog)
+#   EXAMPLE
+#     build_system_prompt(CATALOG)   prints as:
+#         You are the assistant of Cerro Verde Coffee, a small coffee shop. Keep answers short.
+#
+#         You have these skills. When a request matches one, load it with the load_skill tool first, then follow its instructions.
+#         - brand-voice: Write replies in Cerro Verde Coffee's friendly brand voice. Use when ...
+#         - returns-helper: Explain the return and refund policy ... Use when ...
+#         - shipping-calculator: Calculate the shipping cost and delivery time of an order. Use when ...
 def build_system_prompt(catalog):
     pass
 
@@ -38,6 +46,9 @@ def build_system_prompt(catalog):
 # TODO 2: describe the load_skill tool
 #   name "load_skill", a description that says to call it BEFORE doing a task that matches a
 #   skill's description, and one required string input "name"
+#   EXAMPLE
+#     (not a function, a description) Once Claude has it, Claude asks for a skill with a block like:
+#         {"type": "tool_use", "id": "toolu_01", "name": "load_skill", "input": {"name": "returns-helper"}}
 LOAD_SKILL_TOOL = {}
 
 
@@ -48,6 +59,11 @@ class State(TypedDict):
 
 # TODO 3: agent: call Claude with ALL messages, system=build_system_prompt(CATALOG) and
 #   tools=[LOAD_SKILL_TOOL]; return ONE assistant message (as always)
+#   EXAMPLE
+#     input state:  {"messages": [{"role": "user", "content": "Can I return an opened bag?"}], "loaded": []}
+#     returns:      {"messages": [{"role": "assistant", "content": [
+#                       {"type": "tool_use", "id": "toolu_01", "name": "load_skill", "input": {"name": "returns-helper"}}]}]}
+#     (Claude's exact reply varies; content is the list of blocks from response.content, as dicts)
 def agent(state: State) -> dict:
     pass
 
@@ -58,12 +74,28 @@ def agent(state: State) -> dict:
 #   - otherwise           -> content CATALOG[name]["instructions"], and remember the name as newly loaded
 #   Return {"messages": [ <one user message with all tool_results> ], "loaded": <list of NEWLY loaded names>}
 #   HINT: "already loaded" = in state.get("loaded", []) OR loaded earlier in this same loop
+#   EXAMPLE
+#     input state: last message has {"type": "tool_use", "id": "toolu_01", "name": "load_skill",
+#                                     "input": {"name": "returns-helper"}},   "loaded": []
+#     returns:  {"messages": [{"role": "user", "content": [
+#                   {"type": "tool_result", "tool_use_id": "toolu_01",
+#                    "content": "# Returns helper\n\n1. Read policy.md (with the read_skill_file tool) ..."}]}],
+#                "loaded": ["returns-helper"]}
+#     Same block but "loaded": ["returns-helper"] already  -> content "returns-helper is already loaded.", "loaded": []
+#     "input": {"name": "pizza"}  -> content "Unknown skill 'pizza'. Skills: brand-voice, returns-helper, shipping-calculator",
+#                                    "is_error": True,  "loaded": []
 def tools(state: State) -> dict:
     pass
 
 
 # TODO 5: route ("tools" if the last message has a tool_use block, else END) and build the graph
 #   START -> agent, conditional edge from agent, tools -> agent, WITH a checkpointer
+#   EXAMPLE
+#     last message has a {"type": "tool_use", ...} block   -> "tools"
+#     last message has only text blocks                     -> END
+#     graph = build_graph()
+#     graph.invoke({"messages": [{"role": "user", "content": "Can I return an opened bag?"}]},
+#                  {"configurable": {"thread_id": "t1"}})["loaded"]          -> ["returns-helper"]
 def route(state: State) -> str:
     pass
 

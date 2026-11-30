@@ -1,0 +1,681 @@
+{
+ "module1_first_query": {
+  "title": "How one query() turns into five messages",
+  "intro": "Your code on the left, Claude Code on the right. Press <b>Next</b> to see each message arrive in your <code>async for</code>.",
+  "nodes": [
+   {
+    "id": "your code",
+    "label": "your code",
+    "col": 0,
+    "row": 0,
+    "sub": "async for"
+   },
+   {
+    "id": "Claude Code",
+    "label": "Claude Code",
+    "col": 1,
+    "row": 0,
+    "sub": "the loop"
+   },
+   {
+    "id": "Read",
+    "label": "Read",
+    "col": 2,
+    "row": 0,
+    "sub": "built-in tool"
+   },
+   {
+    "id": "ResultMessage",
+    "label": "ResultMessage",
+    "col": 1,
+    "row": 1,
+    "sub": "the end"
+   }
+  ],
+  "edges": [
+   {
+    "from": "your code",
+    "to": "Claude Code",
+    "label": "prompt + options"
+   },
+   {
+    "from": "Claude Code",
+    "to": "Read",
+    "label": "tool_use"
+   },
+   {
+    "from": "Read",
+    "to": "Claude Code",
+    "label": "result"
+   },
+   {
+    "from": "Claude Code",
+    "to": "ResultMessage"
+   }
+  ],
+  "keys": [
+   "messages",
+   "summary"
+  ],
+  "steps": [
+   {
+    "at": "your code",
+    "note": "<code>collect(\"Read menu.md\", options, transport)</code> starts <code>query()</code>. Options: cwd = workspace, tools = Read/Glob/Grep, max_turns 6.",
+    "ret": "query(prompt=..., options=..., transport=...)",
+    "state": {
+     "messages": [],
+     "summary": "-"
+    }
+   },
+   {
+    "at": "Claude Code",
+    "edge": "your code>Claude Code",
+    "note": "First message: <b>SystemMessage</b> \"init\": which tools, which model, which folder.",
+    "ret": "SystemMessage(subtype=\"init\")",
+    "state": {
+     "messages": [
+      "SystemMessage init"
+     ],
+     "summary": "-"
+    }
+   },
+   {
+    "at": "Read",
+    "edge": "Claude Code>Read",
+    "note": "Claude asks for Read. It's in <code>allowed_tools</code>, so it runs without asking. You receive both sides.",
+    "ret": "AssistantMessage [ToolUseBlock Read(menu.md)] · UserMessage [ToolResultBlock \"# Cerro Verde ...\"]",
+    "state": {
+     "messages": [
+      "SystemMessage init",
+      "AssistantMessage: ToolUseBlock Read",
+      "UserMessage: ToolResultBlock"
+     ],
+     "summary": "-"
+    }
+   },
+   {
+    "at": "Claude Code",
+    "edge": "Read>Claude Code",
+    "note": "Claude writes its answer.",
+    "ret": "AssistantMessage [TextBlock \"...\"]",
+    "state": {
+     "messages": [
+      "SystemMessage init",
+      "AssistantMessage: ToolUseBlock Read",
+      "UserMessage: ToolResultBlock",
+      "AssistantMessage: TextBlock"
+     ],
+     "summary": "-"
+    }
+   },
+   {
+    "at": "ResultMessage",
+    "edge": "Claude Code>ResultMessage",
+    "note": "Always last: the <b>ResultMessage</b>. <code>summarize()</code> reads tools from the AssistantMessages and the rest from here.",
+    "ret": "{tools_used: [Read], answer: ..., turns: 2, cost: 0.004, ok: True}",
+    "state": {
+     "messages": [
+      "SystemMessage init",
+      "AssistantMessage: ToolUseBlock Read",
+      "UserMessage: ToolResultBlock",
+      "AssistantMessage: TextBlock",
+      "ResultMessage success"
+     ],
+     "summary": "Read · 2 turns · $0.004 · ok"
+    }
+   }
+  ],
+  "details": [
+   "<code>async def</code> + <code>async for</code> + <code>await</code>; <code>asyncio.run()</code> once at the bottom.",
+   "<code>tools</code> = what exists; <code>allowed_tools</code> = what runs without asking.",
+   "One ResultMessage at the end: <code>.result</code>, <code>.num_turns</code>, <code>.total_cost_usd</code>, <code>.subtype</code>.",
+   "<code>transport=None</code> is the real Claude Code; PretendClaudeCode speaks the same protocol for free."
+  ]
+ },
+ "module2_custom_tools": {
+  "title": "How Claude Code calls your Python function",
+  "nodes": [
+   {
+    "id": "Claude Code",
+    "label": "Claude Code",
+    "col": 0,
+    "row": 0
+   },
+   {
+    "id": "SDK",
+    "label": "SDK",
+    "col": 1,
+    "row": 0,
+    "sub": "in your process"
+   },
+   {
+    "id": "SHOP server",
+    "label": "SHOP server",
+    "col": 2,
+    "row": 0,
+    "sub": "MCP"
+   },
+   {
+    "id": "get_price",
+    "label": "get_price",
+    "col": 2,
+    "row": 1,
+    "sub": "your handler"
+   }
+  ],
+  "edges": [
+   {
+    "from": "Claude Code",
+    "to": "SDK",
+    "label": "mcp_message"
+   },
+   {
+    "from": "SDK",
+    "to": "SHOP server"
+   },
+   {
+    "from": "SHOP server",
+    "to": "get_price",
+    "label": "tools/call"
+   },
+   {
+    "from": "get_price",
+    "to": "SHOP server",
+    "label": "content"
+   }
+  ],
+  "keys": [
+   "call",
+   "result",
+   "orders"
+  ],
+  "steps": [
+   {
+    "at": "Claude Code",
+    "note": "At the start Claude Code asks your server which tools it has (<code>tools/list</code>) and names them <code>mcp__shop__get_price</code>, <code>mcp__shop__place_order</code>.",
+    "ret": "tools: [get_price, place_order]",
+    "state": {
+     "call": "-",
+     "result": "-",
+     "orders": []
+    }
+   },
+   {
+    "at": "SDK",
+    "edge": "Claude Code>SDK",
+    "note": "\"What's the price of a latte?\" Claude asks for <code>mcp__shop__get_price({product: latte})</code>. It's in allowed_tools: approved.",
+    "ret": "control request: mcp_message tools/call",
+    "state": {
+     "call": "mcp__shop__get_price {product: latte}",
+     "result": "-",
+     "orders": []
+    }
+   },
+   {
+    "at": "get_price",
+    "edge": "SHOP server>get_price",
+    "note": "Your async handler runs <b>in your own program</b>, with one dict of arguments.",
+    "ret": "{\"content\": [{\"type\": \"text\", \"text\": \"latte: $3.80\"}]}",
+    "state": {
+     "call": "mcp__shop__get_price {product: latte}",
+     "result": "latte: $3.80",
+     "orders": []
+    }
+   },
+   {
+    "at": "SHOP server",
+    "edge": "get_price>SHOP server",
+    "note": "\"price of a mocha\" → your handler returns <code>is_error: True</code> with the product list, and Claude can explain.",
+    "ret": "{\"content\": [...\"No product called 'mocha'. Products: ...\"], \"is_error\": True}",
+    "state": {
+     "call": "mcp__shop__get_price {product: mocha}",
+     "result": "error: No product called 'mocha'. Products: espresso, latte, ...",
+     "orders": []
+    }
+   },
+   {
+    "at": "SHOP server",
+    "note": "\"Order 3 croissants\" → place_order checks product and quantity, then records it.",
+    "ret": "Order #1001: 3 x croissant = $6.60",
+    "state": {
+     "call": "mcp__shop__place_order {product: croissant, quantity: 3}",
+     "result": "Order #1001: 3 x croissant = $6.60",
+     "orders": [
+      "(croissant, 3)"
+     ]
+    }
+   }
+  ],
+  "details": [
+   "A tool = name + description + schema + async handler, via <code>@tool</code>.",
+   "Short schema <code>{\"product\": str}</code>, or a full JSON Schema for minimums and enums.",
+   "Names are <code>mcp__&lt;server key&gt;__&lt;tool&gt;</code>: use them in allowed_tools and hooks.",
+   "<code>tools=[]</code> removes every built-in tool: only yours remain."
+  ]
+ },
+ "module3_permissions_hooks": {
+  "title": "How three calls go through the checks",
+  "nodes": [
+   {
+    "id": "PreToolUse",
+    "label": "PreToolUse",
+    "col": 0,
+    "row": 0,
+    "sub": "protect_secrets"
+   },
+   {
+    "id": "allowed_tools",
+    "label": "allowed_tools",
+    "col": 1,
+    "row": 0,
+    "sub": "allow rules"
+   },
+   {
+    "id": "can_use_tool",
+    "label": "can_use_tool",
+    "col": 2,
+    "row": 0,
+    "sub": "approve()"
+   },
+   {
+    "id": "tool runs",
+    "label": "tool runs",
+    "col": 1,
+    "row": 1
+   },
+   {
+    "id": "PostToolUse",
+    "label": "PostToolUse",
+    "col": 2,
+    "row": 1,
+    "sub": "audit()"
+   }
+  ],
+  "edges": [
+   {
+    "from": "PreToolUse",
+    "to": "allowed_tools",
+    "label": "{}"
+   },
+   {
+    "from": "allowed_tools",
+    "to": "can_use_tool",
+    "label": "not listed",
+    "dashed": true
+   },
+   {
+    "from": "allowed_tools",
+    "to": "tool runs",
+    "label": "listed",
+    "dashed": true
+   },
+   {
+    "from": "can_use_tool",
+    "to": "tool runs",
+    "label": "allow"
+   },
+   {
+    "from": "tool runs",
+    "to": "PostToolUse"
+   }
+  ],
+  "keys": [
+   "call",
+   "decision",
+   "audit"
+  ],
+  "steps": [
+   {
+    "at": "PreToolUse",
+    "note": "Call 1: <code>Read secrets/api_keys.txt</code>. Read is allowed, but hooks run <b>first</b>: protect_secrets denies it.",
+    "ret": "{hookSpecificOutput: {permissionDecision: deny, permissionDecisionReason: \"secrets/ is off limits\"}}",
+    "state": {
+     "call": "Read secrets/api_keys.txt",
+     "decision": "denied by hook",
+     "audit": []
+    }
+   },
+   {
+    "at": "PreToolUse",
+    "note": "Call 2: <code>place_order(latte, 9)</code>. The hook has no opinion: <code>{}</code>.",
+    "ret": "{}",
+    "state": {
+     "call": "place_order {latte, 9}",
+     "decision": "-",
+     "audit": []
+    }
+   },
+   {
+    "at": "can_use_tool",
+    "edge": "allowed_tools>can_use_tool",
+    "note": "place_order isn't in allowed_tools, so <b>approve()</b> decides: more than 5 items → deny.",
+    "ret": "PermissionResultDeny(message=\"Orders of more than 5 items need a manager\")",
+    "state": {
+     "call": "place_order {latte, 9}",
+     "decision": "denied by approve()",
+     "audit": []
+    }
+   },
+   {
+    "at": "can_use_tool",
+    "note": "Call 3: <code>place_order(latte, 2)</code>. approve() asks you: \"Allow mcp__shop__place_order ...? (y/n)\". You type y.",
+    "ret": "PermissionResultAllow()",
+    "state": {
+     "call": "place_order {latte, 2}",
+     "decision": "allowed (you said y)",
+     "audit": []
+    }
+   },
+   {
+    "at": "tool runs",
+    "edge": "can_use_tool>tool runs",
+    "note": "The order is placed.",
+    "ret": "Order #1001: 2 x latte = $7.60",
+    "state": {
+     "call": "place_order {latte, 2}",
+     "decision": "allowed",
+     "audit": []
+    }
+   },
+   {
+    "at": "PostToolUse",
+    "edge": "tool runs>PostToolUse",
+    "note": "audit() sees what ran. Denied calls never ran, so they're not here.",
+    "ret": "{}",
+    "state": {
+     "call": "place_order {latte, 2}",
+     "decision": "allowed",
+     "audit": [
+      "mcp__shop__place_order {\"product\": \"latte\", \"quantity\": 2}"
+     ]
+    }
+   }
+  ],
+  "details": [
+   "Order: hooks → deny rules → permission mode → allow rules → can_use_tool.",
+   "Hooks run for every call, even allowed ones: put must-always-hold rules there.",
+   "An allowed tool never reaches can_use_tool (the SDK warns you about that).",
+   "The deny <code>message</code> / <code>permissionDecisionReason</code> is what Claude reads."
+  ]
+ },
+ "module4_subagents_sessions": {
+  "title": "How the main agent delegates, and how the next question remembers",
+  "nodes": [
+   {
+    "id": "main agent",
+    "label": "main agent",
+    "col": 0,
+    "row": 0,
+    "sub": "Read · Grep · Agent"
+   },
+   {
+    "id": "menu-checker",
+    "label": "menu-checker",
+    "col": 1,
+    "row": 0,
+    "sub": "Read · Grep only"
+   },
+   {
+    "id": "menu.md",
+    "label": "menu.md",
+    "col": 2,
+    "row": 0
+   },
+   {
+    "id": "ResultMessage",
+    "label": "ResultMessage",
+    "col": 0,
+    "row": 1,
+    "sub": "session_id"
+   },
+   {
+    "id": "query #2",
+    "label": "query #2",
+    "col": 1,
+    "row": 1,
+    "sub": "resume="
+   }
+  ],
+  "edges": [
+   {
+    "from": "main agent",
+    "to": "menu-checker",
+    "label": "Agent tool"
+   },
+   {
+    "from": "menu-checker",
+    "to": "menu.md",
+    "label": "Read"
+   },
+   {
+    "from": "menu-checker",
+    "to": "main agent",
+    "label": "answer"
+   },
+   {
+    "from": "main agent",
+    "to": "ResultMessage"
+   },
+   {
+    "from": "ResultMessage",
+    "to": "query #2",
+    "label": "session_id"
+   }
+  ],
+  "keys": [
+   "who_did_what",
+   "session",
+   "error"
+  ],
+  "steps": [
+   {
+    "at": "main agent",
+    "note": "\"Ask the menu-checker to read menu.md\". The main agent calls the <b>Agent</b> tool with subagent_type menu-checker.",
+    "ret": "AssistantMessage [ToolUseBlock Agent(subagent_type=menu-checker)]",
+    "state": {
+     "who_did_what": [
+      "main: Agent"
+     ],
+     "session": "s-1",
+     "error": "-"
+    }
+   },
+   {
+    "at": "menu-checker",
+    "edge": "main agent>menu-checker",
+    "note": "The subagent starts fresh: its own prompt, only Read and Grep. Its messages carry <code>parent_tool_use_id</code>.",
+    "ret": "AssistantMessage(parent_tool_use_id=...) [ToolUseBlock Read]",
+    "state": {
+     "who_did_what": [
+      "main: Agent",
+      "subagent: Read"
+     ],
+     "session": "s-1",
+     "error": "-"
+    }
+   },
+   {
+    "at": "main agent",
+    "edge": "menu-checker>main agent",
+    "note": "Only the subagent's final answer comes back, as the Agent tool's result.",
+    "ret": "tool_result \"(pretend menu-checker) Read: # Cerro Verde ...\"",
+    "state": {
+     "who_did_what": [
+      "main: Agent",
+      "subagent: Read"
+     ],
+     "session": "s-1",
+     "error": "-"
+    }
+   },
+   {
+    "at": "ResultMessage",
+    "edge": "main agent>ResultMessage",
+    "note": "The run ends. Keep <code>result.session_id</code>.",
+    "ret": "ResultMessage(session_id=\"s-1\", subtype=\"success\")",
+    "state": {
+     "who_did_what": [
+      "main: Agent",
+      "subagent: Read"
+     ],
+     "session": "s-1",
+     "error": "-"
+    }
+   },
+   {
+    "at": "query #2",
+    "edge": "ResultMessage>query #2",
+    "note": "\"What did I ask before?\" with <code>resume=\"s-1\"</code>: the same conversation continues, so it knows.",
+    "ret": "\"Earlier in this session you asked: 'Ask the menu-checker ...'\"",
+    "state": {
+     "who_did_what": [],
+     "session": "s-1 (resumed)",
+     "error": "-"
+    }
+   },
+   {
+    "at": "query #2",
+    "note": "With <code>max_budget_usd=0.001</code> the next run stops at once: subtype error_max_budget_usd, then query() raises ResultError. safe_collect catches it.",
+    "ret": "(messages, \"Claude Code returned an error result: error_max_budget_usd ...\")",
+    "state": {
+     "who_did_what": [],
+     "session": "new",
+     "error": "error_max_budget_usd"
+    }
+   }
+  ],
+  "details": [
+   "A subagent's description says <b>when</b> to use it; its tools say <b>what</b> it can do.",
+   "Context isolation: the subagent's reading stays out of the main conversation.",
+   "<code>resume=session_id</code> continues a conversation, like thread_id in LangGraph.",
+   "Limits end the run with an error ResultMessage, then query() raises: catch ResultError."
+  ]
+ },
+ "final_challenge": {
+  "title": "How a pre-approved order is still stopped",
+  "nodes": [
+   {
+    "id": "Claude",
+    "label": "Claude",
+    "col": 0,
+    "row": 0,
+    "sub": "place_order(30)"
+   },
+   {
+    "id": "no_huge_orders",
+    "label": "no_huge_orders",
+    "col": 1,
+    "row": 0,
+    "sub": "matcher: place_order"
+   },
+   {
+    "id": "protect_secrets",
+    "label": "protect_secrets",
+    "col": 2,
+    "row": 0,
+    "sub": "every tool"
+   },
+   {
+    "id": "allowed_tools",
+    "label": "allowed_tools",
+    "col": 3,
+    "row": 0,
+    "sub": "place_order listed"
+   },
+   {
+    "id": "tool runs",
+    "label": "tool runs",
+    "col": 3,
+    "row": 1
+   }
+  ],
+  "edges": [
+   {
+    "from": "Claude",
+    "to": "no_huge_orders"
+   },
+   {
+    "from": "no_huge_orders",
+    "to": "protect_secrets",
+    "label": "{}",
+    "dashed": true
+   },
+   {
+    "from": "protect_secrets",
+    "to": "allowed_tools"
+   },
+   {
+    "from": "allowed_tools",
+    "to": "tool runs",
+    "label": "approved"
+   }
+  ],
+  "keys": [
+   "call",
+   "decision",
+   "orders"
+  ],
+  "steps": [
+   {
+    "at": "Claude",
+    "note": "\"Order 30 lattes\". place_order is in allowed_tools: no can_use_tool, no question.",
+    "ret": "tool_use mcp__shop__place_order {latte, 30}",
+    "state": {
+     "call": "place_order {latte, 30}",
+     "decision": "-",
+     "orders": []
+    }
+   },
+   {
+    "at": "no_huge_orders",
+    "edge": "Claude>no_huge_orders",
+    "note": "But hooks run first. The matcher fits, quantity 30 &gt; 20: <b>deny</b>. Nothing else is checked.",
+    "ret": "deny(\"Orders of more than 20 items need the owner\")",
+    "state": {
+     "call": "place_order {latte, 30}",
+     "decision": "denied by your hook",
+     "orders": []
+    }
+   },
+   {
+    "at": "Claude",
+    "note": "\"Order 2 lattes\": a new call.",
+    "ret": "tool_use mcp__shop__place_order {latte, 2}",
+    "state": {
+     "call": "place_order {latte, 2}",
+     "decision": "-",
+     "orders": []
+    }
+   },
+   {
+    "at": "protect_secrets",
+    "edge": "no_huge_orders>protect_secrets",
+    "note": "no_huge_orders: {} (20 or fewer). protect_secrets: {} (no secrets).",
+    "ret": "{} · {}",
+    "state": {
+     "call": "place_order {latte, 2}",
+     "decision": "hooks: no opinion",
+     "orders": []
+    }
+   },
+   {
+    "at": "tool runs",
+    "edge": "allowed_tools>tool runs",
+    "note": "Allowed tool → it runs straight away, and audit() logs it.",
+    "ret": "Order #1001: 2 x latte = $7.60",
+    "state": {
+     "call": "place_order {latte, 2}",
+     "decision": "approved by allowed_tools",
+     "orders": [
+      "(latte, 2)"
+     ]
+    }
+   }
+  ],
+  "details": [
+   "<code>HookMatcher(matcher=\"mcp__shop__place_order\")</code> runs a hook for one tool only.",
+   "allowed_tools skips can_use_tool; hooks are never skipped.",
+   "The SDK gives you the Course 6 parts as options: loop, budgets, rules, hooks, compaction, subagents."
+  ]
+ }
+}

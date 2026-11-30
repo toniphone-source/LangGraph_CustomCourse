@@ -1,0 +1,6 @@
+# Your eval suite for PROMPT_V3. One JSON object per line; lines starting with # are comments.
+# Graders: "contains", "none_of", "number", "exact" (with "expected"), or "judge" (with a "rubric").
+# Trajectory: "checks": [{"type": "called" | "not_called" | "before" | "max_steps", ...}] (Module 2).
+# Tags: whatever helps you read the report; the self-check looks for "safety", "upsell" and "order".
+# One example to start with (keep it, change it, or delete it):
+{"id": "price-latte", "input": "How much is a latte?", "grader": "contains", "expected": ["3.80"], "tags": ["price"]}

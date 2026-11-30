@@ -36,10 +36,20 @@ AGENT_SYSTEM = ("You are a helpful assistant for the user's personal notes. Befo
 
 # TODO 1: SEARCH_TOOL: like Module 4, but describe what's in YOUR notes
 #   name "search_docs", one required string input "query"
+#   EXAMPLE
+#     (not a function, a description) With the sample notes in my_docs/, Claude asks for a search with:
+#         {"type": "tool_use", "id": "toolu_01", "name": "search_docs", "input": {"query": "cactus water"}}
 SEARCH_TOOL = {}
 
 
 # TODO 2: search_docs(query) -> str   (same as Module 4, but it searches CHUNKS from my_docs)
+#   EXAMPLE
+#     (with the sample notes in my_docs/)
+#     search_docs("cactus water")
+#     -> "[plants-2] The cactus on the balcony only needs water once every three weeks. It likes full sun all day.\n"
+#        "[plants-3] The basil in the kitchen needs water every day in summer. ...\n"
+#        "[plants-1] The Boston fern in the living room needs water twice a week. ..."
+#     search_docs("pizza recipe")   -> "No matching documents."
 def search_docs(query):
     pass
 
@@ -50,17 +60,30 @@ class State(TypedDict):
 
 
 # TODO 3: agent (Module 4, with AGENT_SYSTEM and tools=[SEARCH_TOOL])
+#   EXAMPLE
+#     input state:  {"messages": [{"role": "user", "content": "How often do I water the cactus?"}]}
+#     returns:      {"messages": [{"role": "assistant", "content": [
+#                       {"type": "tool_use", "id": "toolu_01", "name": "search_docs", "input": {"query": "cactus water"}}]}]}
 def agent(state: State) -> dict:
     pass
 
 
 # TODO 4: tools (Module 4)
+#   EXAMPLE
+#     input: last message has  {"type": "tool_use", "id": "toolu_01", "name": "search_docs",
+#                              "input": {"query": "cactus water"}}
+#     returns:      {"messages": [{"role": "user", "content": [
+#                       {"type": "tool_result", "tool_use_id": "toolu_01",
+#                        "content": "[plants-2] The cactus on the balcony only needs water once every three weeks. ..."}]}]}
 def tools(state: State) -> dict:
     pass
 
 
 # TODO 5: route: "tools" if the last message has a tool_use block, otherwise "check_citations"
 #   (not END any more: every final answer goes through the checker first)
+#   EXAMPLE
+#     last message has a {"type": "tool_use", ...} block   -> "tools"
+#     last message has only text blocks                     -> "check_citations"
 def route(state: State) -> Literal["tools", "check_citations"]:
     pass
 
@@ -71,11 +94,20 @@ def route(state: State) -> Literal["tools", "check_citations"]:
 #   3. unknown = the cited ids that are NOT in CHUNK_IDS
 #   4. if there are unknown ids:  {"warning": "Unknown sources: " + ", ".join(unknown)}
 #      otherwise:                 {"warning": ""}
+#   EXAMPLE
+#     last message text: "Water it once every three weeks [plants-2]."
+#     -> {"warning": ""}
+#     last message text: "Water it once every three weeks [plants-2] [plants-9] [cactus-1]."
+#     -> {"warning": "Unknown sources: plants-9, cactus-1"}
 def check_citations(state: State) -> dict:
     pass
 
 
 # TODO 7: build the graph (see the drawing at the top), compiled WITH a checkpointer
+#   EXAMPLE
+#     graph = build_graph()
+#     ask(graph, "t1", "How often do I water the cactus?")
+#     -> ("Once every three weeks [plants-2].", "")        (answer, warning)
 def build_graph():
     builder = StateGraph(State)
 

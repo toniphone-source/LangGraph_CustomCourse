@@ -1,0 +1,144 @@
+{
+  "module1_skill_files": {
+    "title": "How skill folders become the catalog",
+    "intro": "Plain Python: press <b>Next</b> to watch <code>skills/returns-helper/</code> turn into one catalog line.",
+    "nodes": [
+      {"id": "dir", "label": "skills/ folder", "sub": "3 skill folders", "col": 0, "row": 0},
+      {"id": "catalog", "label": "load_catalog", "col": 1, "row": 0},
+      {"id": "skill", "label": "load_skill", "sub": "one folder", "col": 2, "row": 0},
+      {"id": "split", "label": "split_frontmatter", "col": 3, "row": 0},
+      {"id": "text", "label": "catalog_text", "sub": "what the agent sees", "col": 1, "row": 1}
+    ],
+    "edges": [
+      {"from": "dir", "to": "catalog"},
+      {"from": "catalog", "to": "skill", "label": "each folder"},
+      {"from": "skill", "to": "split", "label": "SKILL.md text"},
+      {"from": "split", "to": "skill", "label": "(meta, body)"},
+      {"from": "catalog", "to": "text"}
+    ],
+    "keys": ["file", "meta", "body", "skill", "catalog line"],
+    "steps": [
+      {"at": "catalog", "edge": "dir>catalog", "note": "<b>load_catalog</b> walks the subfolders (sorted) and keeps those with a <code>SKILL.md</code>.", "ret": "→ brand-voice, returns-helper, shipping-calculator",
+       "state": {"file": "skills/returns-helper/SKILL.md", "meta": "—", "body": "—", "skill": "—", "catalog line": "—"}},
+      {"at": "split", "edge": "skill>split", "note": "<b>split_frontmatter</b>: the text starts with <code>---</code>; find the closing <code>---</code>; each <code>key: value</code> line before it goes into <code>meta</code> (<code>partition(\":\")</code> splits at the first colon only).", "ret": "({\"name\": ..., \"description\": ...}, \"# Returns helper ...\")",
+       "state": {"file": "SKILL.md", "meta": "{name: \"returns-helper\", description: \"Explain the return ... Use when ...\"}", "body": "\"# Returns helper\\n1. Read policy.md ...\"", "skill": "—", "catalog line": "—"}},
+      {"at": "skill", "edge": "split>skill", "note": "<b>load_skill</b> builds the skill dict, including the folder's other files (<code>policy.md</code>).", "ret": "{name, description, instructions, folder, files: ['policy.md']}",
+       "state": {"file": "SKILL.md", "meta": "(used)", "body": "(used)", "skill": "{name: \"returns-helper\", files: [\"policy.md\"], instructions: …}", "catalog line": "—"}},
+      {"at": "text", "edge": "catalog>text", "note": "<b>catalog_text</b> makes one line per skill. These short lines are <b>all</b> the agent sees about skills until it loads one.", "ret": "3 lines, ~500 characters",
+       "state": {"file": "(all 3 skills)", "meta": "(used)", "body": "(used)", "skill": "(3 skills)", "catalog line": ["- brand-voice: Write replies in ... Use when writing ...", "- returns-helper: Explain the return ... Use when a customer wants to return ...", "- shipping-calculator: Calculate the shipping cost ... Use when ..."]}}
+    ],
+    "details": [
+      "SKILL.md = frontmatter (<code>name</code>, <code>description</code>) between <code>---</code> lines + instructions.",
+      "The <b>description</b> decides when the skill gets used: say what it does AND \"Use when ...\".",
+      "Progressive disclosure: catalog (always) → instructions (when relevant) → files and tools (when needed).",
+      "<code>text.find(\"\\n---\", 4)</code> returns -1 if there's no closing line; raise a <code>ValueError</code> then."
+    ]
+  },
+
+  "module2_load_on_demand": {
+    "title": "How the agent loads a skill only when needed",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 0, "term": true},
+      {"id": "agent", "label": "agent", "sub": "catalog in system", "col": 1, "row": 0},
+      {"id": "tools", "label": "tools", "sub": "load_skill(name)", "col": 2, "row": 0},
+      {"id": "END", "label": "END", "col": 1, "row": 1, "term": true}
+    ],
+    "edges": [
+      {"from": "START", "to": "agent"},
+      {"from": "agent", "to": "tools", "label": "tool_use"},
+      {"from": "tools", "to": "agent", "label": "instructions"},
+      {"from": "agent", "to": "END", "dashed": true}
+    ],
+    "keys": ["messages", "loaded"],
+    "steps": [
+      {"at": "agent", "edge": "START>agent", "note": "\"I want to return a bag\". The system prompt holds only the catalog; the description of <code>returns-helper</code> matches, so Claude loads it.", "extra": "system: base + \"You have these skills ...\" + catalog_text\ntools: [load_skill]\nreply: tool_use load_skill(name=\"returns-helper\")", "ret": "[assistant: tool_use load_skill]",
+       "state": {"messages": ["user: I want to return a bag", "assistant: tool_use load_skill(returns-helper)"], "loaded": []}},
+      {"at": "tools", "edge": "agent>tools", "note": "<b>tools</b> answers with the skill's <b>instructions</b> and records the name in <code>loaded</code> (an <code>operator.add</code> list).", "ret": "{\"messages\": [tool_result: \"# Returns helper 1. Read policy.md ...\"], \"loaded\": [\"returns-helper\"]}",
+       "state": {"messages": ["user: I want to return a bag", "assistant: tool_use load_skill(returns-helper)", "user: tool_result <the instructions>"], "loaded": ["returns-helper"]}},
+      {"at": "agent", "edge": "tools>agent", "note": "Claude now follows the instructions, e.g. it asks whether the bag is opened.", "ret": "[assistant: \"Is the bag opened or unopened?\"]",
+       "state": {"messages": ["user: I want to return a bag", "assistant: tool_use load_skill(returns-helper)", "user: tool_result <the instructions>", "assistant: Is the bag opened or unopened?"], "loaded": ["returns-helper"]}},
+      {"at": "tools", "edge": "agent>tools", "note": "Asking to load it again in the same conversation → \"returns-helper is already loaded.\" An unknown name → an error that lists the real skills.", "ret": "tool_result \"returns-helper is already loaded.\"",
+       "state": {"messages": ["…", "assistant: tool_use load_skill(returns-helper)", "user: tool_result already loaded"], "loaded": ["returns-helper"]}},
+      {"at": "END", "edge": "agent>END", "note": "The instructions stay in the conversation, so Claude keeps following them in later turns.", "ret": "final state",
+       "state": {"messages": ["…"], "loaded": ["returns-helper"]}}
+    ],
+    "details": [
+      "The tool result is <b>instructions</b>, not data: loading a skill changes how Claude behaves.",
+      "<code>loaded: Annotated[list, operator.add]</code> records which skills are active.",
+      "Good error messages list what <b>is</b> possible, so Claude can recover by itself.",
+      "Loading happens once per conversation; the checkpointer keeps it."
+    ]
+  },
+
+  "module3_skill_tools": {
+    "title": "How a skill's tools appear after it loads",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 0, "term": true},
+      {"id": "agent", "label": "agent", "sub": "tools_for(state)", "col": 1, "row": 0},
+      {"id": "tools", "label": "tools", "sub": "3 kinds of tool", "col": 2, "row": 0},
+      {"id": "END", "label": "END", "col": 1, "row": 1, "term": true}
+    ],
+    "edges": [
+      {"from": "START", "to": "agent"},
+      {"from": "agent", "to": "tools", "label": "tool_use"},
+      {"from": "tools", "to": "agent", "label": "results"},
+      {"from": "agent", "to": "END", "dashed": true}
+    ],
+    "keys": ["messages", "loaded", "tools offered"],
+    "steps": [
+      {"at": "agent", "edge": "START>agent", "note": "\"How much is shipping for a 30 dollar order?\" Only the 2 base tools are offered; Claude loads the matching skill.", "ret": "[assistant: tool_use load_skill(shipping-calculator)]",
+       "state": {"messages": ["user: Shipping for a 30 dollar order?", "assistant: load_skill(shipping-calculator)"], "loaded": [], "tools offered": "load_skill, read_skill_file"}},
+      {"at": "tools", "edge": "agent>tools", "note": "<b>tools</b> returns the instructions and adds the skill to <code>loaded</code>.", "ret": "{\"loaded\": [\"shipping-calculator\"]}",
+       "state": {"messages": ["user: Shipping for a 30 dollar order?", "assistant: load_skill(shipping-calculator)", "user: tool_result <instructions>"], "loaded": ["shipping-calculator"], "tools offered": "load_skill, read_skill_file"}},
+      {"at": "agent", "edge": "tools>agent", "note": "<code>tools_for(state)</code> runs on <b>every</b> call: <code>loaded</code> changed, so <code>calculate_shipping</code> is offered now, and Claude uses it.", "ret": "[assistant: tool_use calculate_shipping(order_total=30)]",
+       "state": {"messages": ["…", "user: tool_result <instructions>", "assistant: calculate_shipping(30)"], "loaded": ["shipping-calculator"], "tools offered": "load_skill, read_skill_file, calculate_shipping"}},
+      {"at": "tools", "edge": "agent>tools", "note": "<b>tools</b> finds <code>calculate_shipping</code> among the <b>loaded</b> skills' functions and runs it. A tool from an unloaded skill would be refused.", "ret": "tool_result \"Standard: $4.90, arrives in 3 to 5 business days.\"",
+       "state": {"messages": ["…", "assistant: calculate_shipping(30)", "user: tool_result Standard: $4.90 …"], "loaded": ["shipping-calculator"], "tools offered": "load_skill, read_skill_file, calculate_shipping"}},
+      {"at": "END", "edge": "agent>END", "note": "Claude answers. <code>read_skill_file</code> would only return files in the skill's own list: <code>../</code> paths and <code>tools.py</code> are refused.", "ret": "final state",
+       "state": {"messages": ["…", "assistant: Standard shipping is $4.90 …"], "loaded": ["shipping-calculator"], "tools offered": "load_skill, read_skill_file, calculate_shipping"}}
+    ],
+    "details": [
+      "The tool list <b>depends on the state</b>: base tools + tools of every loaded skill.",
+      "A skill's <code>tools.py</code> = a <code>TOOLS</code> list + one function per tool (imported by <code>load_skill_tools</code>).",
+      "Allowlist file access: only names in <code>skill[\"files\"]</code>, never <code>tools.py</code>.",
+      "Skills run code on your computer: only use skills you trust."
+    ]
+  },
+
+  "final_challenge": {
+    "title": "How your new skill joins the agent without code changes",
+    "nodes": [
+      {"id": "folder", "label": "my_skills/brew-ratio/", "sub": "SKILL.md + tools.py", "col": 0, "row": 0},
+      {"id": "catalog", "label": "catalog", "sub": "4 skills now", "col": 1, "row": 0},
+      {"id": "agent", "label": "agent", "col": 2, "row": 0},
+      {"id": "tools", "label": "tools", "col": 3, "row": 0},
+      {"id": "END", "label": "END", "col": 2, "row": 1, "term": true}
+    ],
+    "edges": [
+      {"from": "folder", "to": "catalog", "label": "discovered"},
+      {"from": "catalog", "to": "agent", "label": "system prompt"},
+      {"from": "agent", "to": "tools", "label": "tool_use"},
+      {"from": "tools", "to": "agent"},
+      {"from": "agent", "to": "END", "dashed": true}
+    ],
+    "keys": ["catalog", "loaded", "tools offered", "last result"],
+    "steps": [
+      {"at": "catalog", "edge": "folder>catalog", "note": "The ready-made agent reads <b>both</b> <code>skills/</code> and <code>my_skills/</code>. Your folder appears in the catalog by itself.", "ret": "- brew-ratio: Calculate how many grams of coffee ... Use when ...",
+       "state": {"catalog": ["brand-voice", "brew-ratio", "returns-helper", "shipping-calculator"], "loaded": [], "tools offered": "load_skill, read_skill_file", "last result": "—"}},
+      {"at": "agent", "edge": "catalog>agent", "note": "\"How much coffee for 480 ml of filter?\" Your description's words (coffee, filter) match, so Claude loads <b>brew-ratio</b>.", "ret": "tool_use load_skill(brew-ratio)",
+       "state": {"catalog": ["brand-voice", "brew-ratio", "returns-helper", "shipping-calculator"], "loaded": [], "tools offered": "load_skill, read_skill_file", "last result": "—"}},
+      {"at": "tools", "edge": "agent>tools", "note": "Your <b>instructions</b> come back, and your <code>tools.py</code> adds <code>brew_ratio</code> to the offered tools.", "ret": "tool_result <your numbered steps>",
+       "state": {"catalog": ["brand-voice", "brew-ratio", "returns-helper", "shipping-calculator"], "loaded": ["brew-ratio"], "tools offered": "load_skill, read_skill_file, brew_ratio", "last result": "your instructions"}},
+      {"at": "tools", "edge": "agent>tools", "note": "Claude calls <code>brew_ratio(method=\"filter\", water_ml=480)</code>; <code>\"enum\"</code> limits <code>method</code> to the three allowed values.", "ret": "\"30 g of coffee for 480 ml of water (filter, ratio 1:16)\"",
+       "state": {"catalog": ["brand-voice", "brew-ratio", "returns-helper", "shipping-calculator"], "loaded": ["brew-ratio"], "tools offered": "load_skill, read_skill_file, brew_ratio", "last result": "\"30 g of coffee for 480 ml ...\""}},
+      {"at": "END", "edge": "agent>END", "note": "Claude answers. You added an ability by adding a <b>folder</b>, without touching the graph.", "ret": "\"Use 30 g of coffee for 480 ml of water.\"",
+       "state": {"catalog": ["brand-voice", "brew-ratio", "returns-helper", "shipping-calculator"], "loaded": ["brew-ratio"], "tools offered": "load_skill, read_skill_file, brew_ratio", "last result": "final answer"}}
+    ],
+    "details": [
+      "<code>name</code> must equal the folder name; the description needs a \"Use when ...\" sentence.",
+      "Instructions: at least 3 numbered steps that mention the <code>brew_ratio</code> tool.",
+      "<code>TOOLS</code> is a list of descriptions; the function name must match the tool's <code>name</code>.",
+      "<code>round(water_ml / ratio, 1)</code> and <code>:g</code> formatting: 30.0 prints as 30."
+    ]
+  }
+}

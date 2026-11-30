@@ -368,6 +368,66 @@ button, .btn { font: inherit; cursor: pointer; }
   .timer { margin-left: 0; }
   .task { padding: 16px; }
 }
+
+.where-you-stand { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 14px 0 4px; background: var(--surface); font-size: 0.95rem; }
+.where-you-stand .ws-icon { font-size: 1.4rem; line-height: 1; }
+.where-you-stand.ws-done { border-color: var(--accent); }
+.where-you-stand.ws-progress { border-color: var(--warn); }
+.where-you-stand span { color: var(--muted); }
+.course-map { margin: 8px 0 28px; padding: 18px; border: 2px solid var(--accent); border-radius: 14px; background: var(--surface); }
+.course-map h2 { margin-top: 0 !important; border: none !important; padding: 0 !important; }
+.cm-wrap { overflow-x: auto; }
+table.cm { display: table; }
+.cm td, .cm th { white-space: nowrap; }
+.cm .ws-num { font-variant-numeric: tabular-nums; color: var(--muted); }
+.cm-note { color: var(--muted); font-size: 0.85rem; }
+.flow-peek { margin-top: 2em; }
+.flow-peek > summary { color: var(--accent); }
+.flow-widget { margin-top: 1em; display: grid; gap: 12px; }
+.flow-widget h2 { margin: 0; border: none; padding: 0; }
+.eyebrow-flow { margin: 0; font: 600 12px/1 ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.flow-intro { margin: 0; color: var(--muted); }
+.flow-box { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.flow-graph { padding: 14px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.flow-graph svg { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; min-width: 460px; color: var(--text); }
+.flow-graph text { font: 12.5px system-ui, sans-serif; fill: currentColor; }
+.flow-graph .fl-sub { font: 10.5px ui-monospace, Consolas, monospace; fill: var(--muted); }
+.flow-graph .fl-lbl { font: 11px ui-monospace, Consolas, monospace; fill: var(--muted); }
+.flow-graph .fl-box { fill: var(--surface); stroke: var(--accent); stroke-width: 1.6; transition: fill .2s, stroke-width .2s; }
+.flow-graph .fl-term { fill: var(--text); }
+.flow-graph .fl-term-t { fill: var(--surface); font: 600 10.5px ui-monospace, Consolas, monospace; }
+.flow-graph .fl-edge { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.flow-graph .fl-edge.dashed { stroke-dasharray: 6 5; }
+.flow-graph .fl-edge.on { stroke: var(--warn); stroke-width: 2.6; }
+.flow-graph .fl-ah { fill: var(--muted); }
+.flow-graph .fl-ah.on { fill: var(--warn); }
+.flow-graph g.on .fl-box { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 2.6; }
+.flow-graph g.on .fl-term { fill: var(--warn); }
+.flow-graph g.done .fl-box { fill: var(--bg); }
+.flow-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.flow-count { margin-left: auto; font: 600 13px ui-monospace, Consolas, monospace; color: var(--muted); }
+.flow-note { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); min-height: 3.2em; }
+.flow-note b { color: var(--warn); }
+.flow-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 14px; }
+@media (max-width: 760px) { .flow-panels { grid-template-columns: minmax(0, 1fr); } }
+.flow-label { margin: 0 0 6px; font: 600 11px ui-monospace, Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.flow-ret, .flow-extra { font: 12.5px/1.55 ui-monospace, Consolas, monospace; background: var(--bg); border: 1px dashed var(--line); border-radius: 8px; padding: 9px 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.flow-extra-wrap { margin-top: 12px; }
+.flow-state { border: 2px solid var(--warn); border-radius: 12px; background: var(--warn-soft); padding: 4px; }
+.flow-state table { display: table; width: 100%; margin: 0; border-collapse: collapse; font: 12.5px/1.45 ui-monospace, Consolas, monospace; }
+.flow-state td { padding: 6px 9px; border: none; vertical-align: top; }
+.flow-state td:first-child { color: var(--muted); width: 1%; white-space: nowrap; }
+.flow-state td:last-child { overflow-wrap: anywhere; }
+.flow-state tr.added td { background: var(--accent-soft); }
+.flow-state tr.added td:last-child::after { content: "  new"; color: var(--accent); font-weight: 600; }
+.flow-state tr.changed td { background: var(--surface); }
+.flow-state tr.changed td:last-child::after { content: "  changed"; color: var(--warn); font-weight: 600; }
+.flow-list { display: grid; gap: 4px; }
+.flow-item { padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); }
+.flow-item.new { background: var(--accent-soft); border-color: var(--accent); }
+.flow-details { margin: 0; padding-left: 1.2em; }
+.flow-details li { margin-bottom: .4em; }
+.flow-details-title { margin: 8px 0 0; }
 </style>
 </head>
 <body>
@@ -831,11 +891,14 @@ need to update the router's prompt, <code>SPECIALISTS</code>, a node, and an edg
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] An unexpected router answer crashed the graph: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: the safety net in TODO 1 (if choice not in SPECIALISTS: choice = 'general')"</span><span class="p">)</span>
         <span class="k">return</span>
+    <span class="n">sent</span> <span class="o">=</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">path</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"router"</span><span class="p">,</span> <span class="s2">"general"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">last_text</span><span class="p">(</span><span class="n">state</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"How about Whiskers?"</span> \
-            <span class="ow">and</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"system"</span><span class="p">)</span> <span class="o">==</span> <span class="n">GENERAL_SYSTEM</span><span class="p">:</span>
+            <span class="ow">and</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"system"</span><span class="p">)</span> <span class="o">==</span> <span class="n">GENERAL_SYSTEM</span> \
+            <span class="ow">and</span> <span class="n">sent</span> <span class="o">==</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"What's a good name for a cat?"</span><span class="p">}]:</span>
         <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] an unexpected router answer safely falls back to general"</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] safety net: expected router -&gt; general, got </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"       general should send [</span><span class="se">{{</span><span class="s2">'role': 'user', 'content': &lt;the question&gt;</span><span class="se">}}</span><span class="s2">] with GENERAL_SYSTEM; sent </span><span class="si">{</span><span class="n">sent</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
 
     <span class="c1"># Test 4: memory: the shop subgraph sees the whole conversation of its thread</span>
@@ -1060,11 +1123,14 @@ need to update the router's prompt, <code>SPECIALISTS</code>, a node, and an edg
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] An unexpected router answer crashed the graph: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="s2">"       Hint: the safety net in TODO 1 (if choice not in SPECIALISTS: choice = 'general')"</span><span class="p">)</span>
         <span class="k">return</span>
+    <span class="n">sent</span> <span class="o">=</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">path</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"router"</span><span class="p">,</span> <span class="s2">"general"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">last_text</span><span class="p">(</span><span class="n">state</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"How about Whiskers?"</span> \
-            <span class="ow">and</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"system"</span><span class="p">)</span> <span class="o">==</span> <span class="n">GENERAL_SYSTEM</span><span class="p">:</span>
+            <span class="ow">and</span> <span class="n">fake</span><span class="o">.</span><span class="n">requests</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"system"</span><span class="p">)</span> <span class="o">==</span> <span class="n">GENERAL_SYSTEM</span> \
+            <span class="ow">and</span> <span class="n">sent</span> <span class="o">==</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"What's a good name for a cat?"</span><span class="p">}]:</span>
         <span class="nb">print</span><span class="p">(</span><span class="s2">"[PASS] an unexpected router answer safely falls back to general"</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[FAIL] safety net: expected router -&gt; general, got </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"       general should send [</span><span class="se">{{</span><span class="s2">'role': 'user', 'content': &lt;the question&gt;</span><span class="se">}}</span><span class="s2">] with GENERAL_SYSTEM; sent </span><span class="si">{</span><span class="n">sent</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
 
     <span class="c1"># Test 4: memory: the shop subgraph sees the whole conversation of its thread</span>
@@ -1118,6 +1184,36 @@ need to update the router's prompt, <code>SPECIALISTS</code>, a node, and an edg
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module1_multi_agent">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How the agent team handles a shop question</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one question through the team. For every Claude call and the subgraph's own state, open the full interactive page: <a href="https://claude.ai/artifact/BUWXvQGHNxB8JuWfYgcAVg">Agent team, step by step</a> (also in <code>langgraph-artifacts/</code>).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li><code>state["messages"][-1]["content"]</code>: first pick the last message, <b>then</b> its content (your first bracket-order bug).</li><li><code>call_claude</code> takes a <b>list</b> of message dicts, not a string and not <code>{"messages": [...]}</code> (the <code>general</code> node bug).</li><li>The person's text is always <code>"role": "user"</code>.</li><li>Safety net: <code>if choice not in SPECIALISTS: choice = "general"</code>. Never trust an AI's exact wording blindly.</li><li>Calling the subgraph inside a node + slicing avoids the duplicate messages you'd get from <code>add_node("shop", SHOP_AGENT)</code>.</li><li><code>build_shop_agent(lambda: client)</code>: the lambda lets the subgraph use whatever client is set right now.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How the agent team handles a shop question", "intro": "Press <b>Next<\/b> to follow one question through the team. For every Claude call and the subgraph's own state, open the full interactive page: <a href=\"https://claude.ai/artifact/BUWXvQGHNxB8JuWfYgcAVg\">Agent team, step by step<\/a> (also in <code>langgraph-artifacts/<\/code>).", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 1, "term": true}, {"id": "router", "label": "router", "sub": "Claude picks 1 word", "col": 1, "row": 1}, {"id": "translator", "label": "translator", "sub": "1 Claude call", "col": 2, "row": 0}, {"id": "shop", "label": "shop", "sub": "SHOP_AGENT subgraph", "col": 2, "row": 1}, {"id": "general", "label": "general", "sub": "1 Claude call", "col": 2, "row": 2}, {"id": "END", "label": "END", "col": 3, "row": 1, "term": true}], "edges": [{"from": "START", "to": "router"}, {"from": "router", "to": "translator", "dashed": true}, {"from": "router", "to": "shop", "dashed": true, "label": "\"shop\""}, {"from": "router", "to": "general", "dashed": true}, {"from": "translator", "to": "END"}, {"from": "shop", "to": "END"}, {"from": "general", "to": "END"}], "keys": ["messages", "specialist"], "steps": [{"at": "START", "note": "<code>ask()<\/code> invokes the team with one user message.", "ret": "\u2014", "state": {"messages": ["user: How much do 3 coffees cost?"], "specialist": "\u2014"}}, {"at": "router", "edge": "START>router", "note": "<b>router<\/b> sends ONLY the latest message, as a one-message list, with ROUTER_SYSTEM. Claude answers one word; the safety net replaces anything unexpected with \"general\".", "extra": "Claude call #1 (router)\n  messages: [{\"role\": \"user\", \"content\": \"How much do 3 coffees cost?\"}]\n  reply:    \"shop\"", "ret": "{\"specialist\": \"shop\"}", "state": {"messages": ["user: How much do 3 coffees cost?"], "specialist": "\"shop\""}}, {"at": "shop", "edge": "router>shop", "note": "<code>route_to_specialist<\/code> returns <code>\"shop\"<\/code>. The <b>shop<\/b> node runs the whole shop agent: <code>SHOP_AGENT.invoke({\"messages\": state[\"messages\"]})<\/code>. Inside, agent \u21c4 tools loops 3 times.", "extra": "inside the subgraph (its own state)\n  call #2: tool_use get_price(coffee) \u2192 4.5\n  call #3: tool_use multiply(4.5, 3) \u2192 13.5\n  call #4: \"3 coffees cost $13.50.\"\n  returns 6 messages", "ret": "result[\"messages\"] = 6 messages", "state": {"messages": ["user: How much do 3 coffees cost?"], "specialist": "\"shop\""}}, {"at": "shop", "note": "The node keeps only what the subgraph <b>added<\/b>: <code>result[\"messages\"][len(state[\"messages\"]):]<\/code> = <code>[1:]<\/code>, 5 messages. Returning all 6 would duplicate the question.", "ret": "{\"messages\": result[\"messages\"][1:]}", "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee)", "user: tool_result 4.5", "assistant: tool_use multiply(4.5, 3)", "user: tool_result 13.5", "assistant: 3 coffees cost $13.50."], "specialist": "\"shop\""}}, {"at": "END", "edge": "shop>END", "note": "<b>END<\/b>. <code>ask()<\/code> returns <code>(\"shop\", \"3 coffees cost $13.50.\")<\/code>. Translator and general are single Claude calls with their own system prompts.", "ret": "(\"shop\", \"3 coffees cost $13.50.\")", "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee)", "user: tool_result 4.5", "assistant: tool_use multiply(4.5, 3)", "user: tool_result 13.5", "assistant: 3 coffees cost $13.50."], "specialist": "\"shop\""}}], "details": ["<code>state[\"messages\"][-1][\"content\"]<\/code>: first pick the last message, <b>then<\/b> its content (your first bracket-order bug).", "<code>call_claude<\/code> takes a <b>list<\/b> of message dicts, not a string and not <code>{\"messages\": [...]}<\/code> (the <code>general<\/code> node bug).", "The person's text is always <code>\"role\": \"user\"<\/code>.", "Safety net: <code>if choice not in SPECIALISTS: choice = \"general\"<\/code>. Never trust an AI's exact wording blindly.", "Calling the subgraph inside a node + slicing avoids the duplicate messages you'd get from <code>add_node(\"shop\", SHOP_AGENT)<\/code>.", "<code>build_shop_agent(lambda: client)<\/code>: the lambda lets the subgraph use whatever client is set right now."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -1231,7 +1327,37 @@ with <strong>Ctrl+C</strong> in the terminal.</p>
 <p><strong>Bonus 2a:</strong> add a <code>GET /orders</code> route that returns <code>{"orders": ORDERS}</code>, and open
 <code>http://127.0.0.1:5000/orders</code> in Chrome after placing an order.</p>
 <p><strong>Bonus 2b (bigger):</strong> put your <strong>Module 1 agent team</strong> behind the web page instead of the shop
-agent. Change the page's title and description in <code>chat.html</code> to match.</p></article>
+agent. Change the page's title and description in <code>chat.html</code> to match.</p>
+<h3>Bonus 2b, step by step</h3>
+<p><strong>1. Import your Module 1 file</strong> at the top of <code>exercise.py</code>, right after <code>app = Flask(__name__)</code>:</p>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">module1_multi_agent.exercise</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">team</span>     <span class="c1"># your Module 1 file</span>
+<span class="n">TEAM</span> <span class="o">=</span> <span class="n">team</span><span class="o">.</span><span class="n">build_graph</span><span class="p">()</span>
+<span class="n">USE_TEAM</span> <span class="o">=</span> <span class="kc">False</span>                                <span class="c1"># the "team" run mode switches this on</span>
+</code></pre></div>
+
+<p>This works because the setup line at the top of the file puts the course folder on Python's
+search path, so <code>module1_multi_agent</code> can be found like any other package. Importing a file runs
+its top level (the setup, the definitions, <code>SHOP_AGENT = ...</code>), but <strong>not</strong> the code under
+<code>if __name__ == "__main__":</code>, so Module 1's self-check doesn't start.</p>
+<p><strong>2. Share the client.</strong> Every Python file has its own global variables. Module 1's nodes use
+<em>Module 1's</em> <code>client</code>, which is still <code>None</code>, so give it this file's client before each run:</p>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">current_graph</span><span class="p">():</span>
+    <span class="k">if</span> <span class="n">USE_TEAM</span><span class="p">:</span>
+        <span class="n">team</span><span class="o">.</span><span class="n">client</span> <span class="o">=</span> <span class="n">client</span>          <span class="c1"># "the client variable inside the team module"</span>
+        <span class="k">return</span> <span class="n">TEAM</span>
+    <span class="k">return</span> <span class="n">GRAPH</span>
+</code></pre></div>
+
+<p><strong>3. Use it in both routes:</strong> replace <code>GRAPH.invoke(</code> with <code>current_graph().invoke(</code> in <code>/chat</code>
+and <code>/approve</code>.</p>
+<p><strong>4. Run it:</strong></p>
+<div class="hl"><pre><span></span><code><span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span> <span class="n">module2_web_ui</span><span class="p">\</span><span class="n">exercise</span><span class="p">.</span><span class="n">py</span>              <span class="c"># self-check: still uses the shop agent</span>
+<span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span> <span class="n">module2_web_ui</span><span class="p">\</span><span class="n">exercise</span><span class="p">.</span><span class="n">py</span> <span class="n">team</span> <span class="n">fake</span>    <span class="c"># serve your TEAM, free pretend Claude</span>
+</code></pre></div>
+
+<p>Open http://127.0.0.1:5000 and ask a price, a translation and something else: the router picks a
+different specialist each time. The team never pauses for approval (its shop agent has no
+<code>place_order</code>), so <code>/approve</code> isn't used in team mode.</p></article>
 
   <div class="task">
     <h2>Do the exercise</h2>
@@ -1413,23 +1539,31 @@ agent. Change the page's title and description in <code>chat.html</code> to matc
         <span class="nb">print</span><span class="p">(</span><span class="s2">"then open http://127.0.0.1:5000 in Chrome."</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">serve</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
-    <span class="k">global</span> <span class="n">client</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">PRICES</span><span class="p">,</span> <span class="n">PretendShopClaude</span><span class="p">,</span> <span class="n">real_client</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">serve</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">team_mode</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="k">global</span> <span class="n">client</span><span class="p">,</span> <span class="n">USE_TEAM</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">PRICES</span><span class="p">,</span> <span class="n">PretendShopClaude</span><span class="p">,</span> <span class="n">PretendTeamClaude</span><span class="p">,</span> <span class="n">real_client</span>
+    <span class="k">if</span> <span class="n">team_mode</span><span class="p">:</span>   <span class="c1"># Bonus 2b: your Module 1 team behind the page</span>
+        <span class="k">if</span> <span class="s2">"TEAM"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="nb">globals</span><span class="p">():</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"Bonus 2b: define TEAM at the top of this file first (see LESSON.md, 'Bonus 2b, step by step')."</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">USE_TEAM</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="k">if</span> <span class="n">pretend</span><span class="p">:</span>
-        <span class="n">client</span> <span class="o">=</span> <span class="n">PretendShopClaude</span><span class="p">(</span><span class="n">PRICES</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">"Using the PRETEND Claude: free and rule-based. It only understands simple shop questions."</span><span class="p">)</span>
+        <span class="n">client</span> <span class="o">=</span> <span class="n">PretendTeamClaude</span><span class="p">(</span><span class="n">PRICES</span><span class="p">)</span> <span class="k">if</span> <span class="n">team_mode</span> <span class="k">else</span> <span class="n">PretendShopClaude</span><span class="p">(</span><span class="n">PRICES</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Using the PRETEND Claude: free and rule-based. It only understands simple sentences."</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">client</span> <span class="o">=</span> <span class="n">real_client</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">team_mode</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Serving your Module 1 agent TEAM (router + shop / translator / general)."</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">  Open  http://127.0.0.1:5000  in Chrome.   Stop the server with Ctrl+C.</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
     <span class="n">app</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">5000</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">team_mode</span> <span class="o">=</span> <span class="s2">"team"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>          <span class="c1"># e.g.  exercise.py team fake   or   exercise.py team live</span>
     <span class="k">if</span> <span class="s2">"live"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
-        <span class="n">serve</span><span class="p">()</span>
-    <span class="k">elif</span> <span class="s2">"fake"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
-        <span class="n">serve</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">serve</span><span class="p">(</span><span class="n">team_mode</span><span class="o">=</span><span class="n">team_mode</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="s2">"fake"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="ow">or</span> <span class="n">team_mode</span><span class="p">:</span>
+        <span class="n">serve</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">team_mode</span><span class="o">=</span><span class="n">team_mode</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">check</span><span class="p">()</span>
 </pre></div>
@@ -1586,23 +1720,31 @@ agent. Change the page's title and description in <code>chat.html</code> to matc
         <span class="nb">print</span><span class="p">(</span><span class="s2">"then open http://127.0.0.1:5000 in Chrome."</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">serve</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
-    <span class="k">global</span> <span class="n">client</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">PRICES</span><span class="p">,</span> <span class="n">PretendShopClaude</span><span class="p">,</span> <span class="n">real_client</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">serve</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">team_mode</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="k">global</span> <span class="n">client</span><span class="p">,</span> <span class="n">USE_TEAM</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">course_helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">PRICES</span><span class="p">,</span> <span class="n">PretendShopClaude</span><span class="p">,</span> <span class="n">PretendTeamClaude</span><span class="p">,</span> <span class="n">real_client</span>
+    <span class="k">if</span> <span class="n">team_mode</span><span class="p">:</span>   <span class="c1"># Bonus 2b: your Module 1 team behind the page</span>
+        <span class="k">if</span> <span class="s2">"TEAM"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="nb">globals</span><span class="p">():</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"Bonus 2b: define TEAM at the top of this file first (see LESSON.md, 'Bonus 2b, step by step')."</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="n">USE_TEAM</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="k">if</span> <span class="n">pretend</span><span class="p">:</span>
-        <span class="n">client</span> <span class="o">=</span> <span class="n">PretendShopClaude</span><span class="p">(</span><span class="n">PRICES</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">"Using the PRETEND Claude: free and rule-based. It only understands simple shop questions."</span><span class="p">)</span>
+        <span class="n">client</span> <span class="o">=</span> <span class="n">PretendTeamClaude</span><span class="p">(</span><span class="n">PRICES</span><span class="p">)</span> <span class="k">if</span> <span class="n">team_mode</span> <span class="k">else</span> <span class="n">PretendShopClaude</span><span class="p">(</span><span class="n">PRICES</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Using the PRETEND Claude: free and rule-based. It only understands simple sentences."</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">client</span> <span class="o">=</span> <span class="n">real_client</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">team_mode</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Serving your Module 1 agent TEAM (router + shop / translator / general)."</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">  Open  http://127.0.0.1:5000  in Chrome.   Stop the server with Ctrl+C.</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
     <span class="n">app</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">5000</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">team_mode</span> <span class="o">=</span> <span class="s2">"team"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>          <span class="c1"># e.g.  exercise.py team fake   or   exercise.py team live</span>
     <span class="k">if</span> <span class="s2">"live"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
-        <span class="n">serve</span><span class="p">()</span>
-    <span class="k">elif</span> <span class="s2">"fake"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
-        <span class="n">serve</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">serve</span><span class="p">(</span><span class="n">team_mode</span><span class="o">=</span><span class="n">team_mode</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="s2">"fake"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="ow">or</span> <span class="n">team_mode</span><span class="p">:</span>
+        <span class="n">serve</span><span class="p">(</span><span class="n">pretend</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">team_mode</span><span class="o">=</span><span class="n">team_mode</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">check</span><span class="p">()</span>
 </pre></div>
@@ -1610,6 +1752,36 @@ agent. Change the page's title and description in <code>chat.html</code> to matc
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module2_web_ui">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How a message travels from the page to the graph and back</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li><code>@app.route("/chat", methods=["POST"])</code> connects a URL to your function.</li><li><code>to_json</code> must <b>return</b> its dicts; a dict on its own line is built and thrown away.</li><li>Wrap the text: <code>[{"role": "user", "content": data["message"]}]</code>. The wrong role made the pretend Claude crash (500).</li><li>Restart the server (Ctrl+C, run again) after editing: it keeps running the code it loaded.</li><li><code>exercise.py team fake</code> sets <code>USE_TEAM = True</code>, and <code>current_graph()</code> then serves your Module 1 team.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How a message travels from the page to the graph and back", "nodes": [{"id": "page", "label": "chat.html", "sub": "browser", "col": 0, "row": 0}, {"id": "chat", "label": "/chat", "sub": "chat()", "col": 1, "row": 0}, {"id": "graph", "label": "current_graph()", "sub": "GRAPH or TEAM", "col": 2, "row": 0}, {"id": "to_json", "label": "to_json()", "sub": "reply or question", "col": 3, "row": 0}, {"id": "approve", "label": "/approve", "sub": "approve()", "col": 1, "row": 1}], "edges": [{"from": "page", "to": "chat", "label": "POST"}, {"from": "chat", "to": "graph", "label": "invoke"}, {"from": "graph", "to": "to_json"}, {"from": "to_json", "to": "page", "label": "JSON back"}, {"from": "page", "to": "approve", "dashed": true, "label": "button click"}, {"from": "approve", "to": "graph", "dashed": true, "label": "Command(resume)"}], "keys": ["request", "graph state", "result", "response"], "steps": [{"at": "page", "note": "You type <i>order 2 coffees<\/i>. The page sends JSON with your text and its <code>thread<\/code> id (one per page load).", "ret": "\u2014", "state": {"request": "POST /chat {\"message\": \"order 2 coffees\", \"thread\": \"abc\"}", "graph state": "\u2014", "result": "\u2014", "response": "\u2014"}}, {"at": "chat", "edge": "page>chat", "note": "<b>chat()<\/b> reads the JSON, builds the config from the thread, and wraps the text as a <b>user<\/b> message in a list.", "ret": "GRAPH.invoke({\"messages\": [{\"role\": \"user\", ...}]}, config)", "state": {"request": "POST /chat {\"message\": \"order 2 coffees\", \"thread\": \"abc\"}", "graph state": "thread abc: 1 message", "result": "\u2014", "response": "\u2014"}}, {"at": "graph", "edge": "chat>graph", "note": "<code>current_graph()<\/code> returns GRAPH (or TEAM when started with <code>team<\/code>). The shop agent asks to <code>place_order<\/code> and pauses at <code>interrupt()<\/code>.", "ret": "result has \"__interrupt__\"", "state": {"request": "POST /chat {\"message\": \"order 2 coffees\", \"thread\": \"abc\"}", "graph state": "thread abc: paused, saved", "result": "{\"messages\": [...], \"__interrupt__\": [Interrupt(\"... Approve? (yes/no)\")]}", "response": "\u2014"}}, {"at": "to_json", "edge": "graph>to_json", "note": "<b>to_json()<\/b> sees the interrupt and <b>returns<\/b> a question. Without <code>return<\/code> the page would get <code>null<\/code>.", "ret": "{\"question\": \"Claude wants to order 2 x coffee. Approve? (yes/no)\"}", "state": {"request": "POST /chat ...", "graph state": "thread abc: paused, saved", "result": "{..., \"__interrupt__\": [...]}", "response": "{\"question\": \"Claude wants to order 2 x coffee. Approve? (yes/no)\"}"}}, {"at": "page", "edge": "to_json>page", "note": "The page shows <b>Approve / Decline<\/b> buttons. You click Approve.", "ret": "\u2014", "state": {"request": "POST /approve {\"answer\": \"yes\", \"thread\": \"abc\"}", "graph state": "thread abc: paused, saved", "result": "\u2014", "response": "\u2014"}}, {"at": "approve", "edge": "page>approve", "note": "<b>approve()<\/b> uses the <b>same thread<\/b>, so LangGraph finds the paused conversation.", "ret": "GRAPH.invoke(Command(resume=\"yes\"), config)", "state": {"request": "POST /approve {\"answer\": \"yes\", \"thread\": \"abc\"}", "graph state": "thread abc: resuming", "result": "\u2014", "response": "\u2014"}}, {"at": "to_json", "edge": "approve>graph", "note": "The order is placed, Claude confirms, no interrupt this time, so <b>to_json()<\/b> returns the reply and the page shows a chat bubble.", "ret": "{\"reply\": \"Done! Your 2 coffees are ordered.\"}", "state": {"request": "POST /approve {\"answer\": \"yes\", \"thread\": \"abc\"}", "graph state": "thread abc: 4 messages", "result": "{\"messages\": [...]}", "response": "{\"reply\": \"Done! Your 2 coffees are ordered.\"}"}}], "details": ["<code>@app.route(\"/chat\", methods=[\"POST\"])<\/code> connects a URL to your function.", "<code>to_json<\/code> must <b>return<\/b> its dicts; a dict on its own line is built and thrown away.", "Wrap the text: <code>[{\"role\": \"user\", \"content\": data[\"message\"]}]<\/code>. The wrong role made the pretend Claude crash (500).", "Restart the server (Ctrl+C, run again) after editing: it keeps running the code it loaded.", "<code>exercise.py team fake<\/code> sets <code>USE_TEAM = True<\/code>, and <code>current_graph()<\/code> then serves your Module 1 team."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
   </main>
@@ -1722,6 +1894,140 @@ function toast(msg) {
 }
 
 show();
+</script>
+
+<script>
+(() => {
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const COLW = 200, ROWH = 86, PADX = 40, PADY = 58;
+
+  function geometry(flow) {
+    const nodes = {};
+    let maxC = 0, maxR = 0;
+    for (const n of flow.nodes) {
+      maxC = Math.max(maxC, n.col); maxR = Math.max(maxR, n.row);
+      // box width follows the text (label ~7.2px per character, sub ~6.4px), between 130 and 188 px
+      const fit = Math.max(n.label.length * 7.2, (n.sub || "").length * 6.4) / 2 + 12;
+      nodes[n.id] = { ...n, cx: PADX + 65 + n.col * COLW, cy: PADY + 26 + n.row * ROWH,
+                      hw: n.term ? 34 : Math.min(94, Math.max(65, Math.ceil(fit))), hh: n.term ? 16 : (n.sub ? 24 : 22) };
+    }
+    return { nodes, w: PADX * 2 + 130 + maxC * COLW, h: PADY * 2 + 52 + maxR * ROWH };
+  }
+
+  function edgePath(f, t) {
+    const bez = (p0, p1, p2, p3) => ({ d: `M${p0[0]},${p0[1]} C${p1[0]},${p1[1]} ${p2[0]},${p2[1]} ${p3[0]},${p3[1]}`,
+      m: [0.125 * p0[0] + 0.375 * p1[0] + 0.375 * p2[0] + 0.125 * p3[0], 0.125 * p0[1] + 0.375 * p1[1] + 0.375 * p2[1] + 0.125 * p3[1]] });
+    if (f.id === t.id) {
+      const a = [f.cx - 22, f.cy - f.hh], b = [f.cx + 22, f.cy - f.hh - 2];
+      const r = bez(a, [a[0] - 14, a[1] - 56], [b[0] + 14, b[1] - 56], b); r.m = [f.cx, f.cy - f.hh - 46]; return r;
+    }
+    if (f.row === t.row && t.col > f.col) {
+      const a = [f.cx + f.hw, f.cy], b = [t.cx - t.hw - 3, t.cy];
+      return { d: `M${a[0]},${a[1]} L${b[0]},${b[1]}`, m: [(a[0] + b[0]) / 2, a[1] - 8] };
+    }
+    if (f.row === t.row && t.col < f.col) {             // back edge: arc ABOVE the boxes
+      const a = [f.cx, f.cy - f.hh], b = [t.cx, t.cy - t.hh - 3];
+      const r = bez(a, [a[0], a[1] - 50], [b[0], b[1] - 50], b); r.m[1] -= 6; return r;
+    }
+    if (f.col === t.col) {
+      const down = t.cy > f.cy;
+      const a = [f.cx, down ? f.cy + f.hh : f.cy - f.hh], b = [t.cx, down ? t.cy - t.hh - 3 : t.cy + t.hh + 3];
+      return { d: `M${a[0]},${a[1]} L${b[0]},${b[1]}`, m: [a[0] + 8, (a[1] + b[1]) / 2 + 4], anchor: "start" };
+    }
+    if (t.col > f.col) {
+      const a = [f.cx + f.hw, f.cy + (t.cy > f.cy ? 6 : -6)], b = [t.cx - t.hw - 3, t.cy], mx = (a[0] + b[0]) / 2;
+      const r = bez(a, [mx, a[1]], [mx, b[1]], b);
+      r.anchor = "end"; r.m = [r.m[0] - 7, r.m[1] + 4];    // label beside the curve, not on it
+      return r;
+    }
+    const a = [f.cx - f.hw, f.cy], b = [t.cx + t.hw + 3, t.cy], mx = (a[0] + b[0]) / 2;
+    return bez(a, [mx, a[1]], [mx, b[1]], b);
+  }
+
+  function draw(el, flow, id) {
+    const g = geometry(flow);
+    let s = `<svg viewBox="0 0 ${g.w} ${g.h}" role="img" aria-label="${esc(flow.title || "")}"><defs>`;
+    for (const on of [false, true]) s += `<marker id="${id}-ah${on ? "on" : ""}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fl-ah${on ? " on" : ""}" d="M0,0 L10,5 L0,10 z"/></marker>`;
+    s += "</defs>";
+    for (const e of flow.edges) {
+      const p = edgePath(g.nodes[e.from], g.nodes[e.to]);
+      s += `<path class="fl-edge${e.dashed ? " dashed" : ""}" data-e="${e.from}>${e.to}" d="${p.d}" marker-end="url(#${id}-ah)"/>`;
+      if (e.label) s += `<text class="fl-lbl" x="${p.m[0]}" y="${p.m[1]}" text-anchor="${p.anchor || "middle"}">${esc(e.label)}</text>`;
+    }
+    for (const n of Object.values(g.nodes)) {
+      if (n.term) {
+        s += `<g data-n="${n.id}"><rect class="fl-term" x="${n.cx - n.hw}" y="${n.cy - n.hh}" width="${n.hw * 2}" height="${n.hh * 2}" rx="${n.hh}"/><text class="fl-term-t" x="${n.cx}" y="${n.cy + 4}" text-anchor="middle">${esc(n.label)}</text></g>`;
+      } else {
+        const two = !!n.sub;
+        s += `<g data-n="${n.id}"><rect class="fl-box" x="${n.cx - n.hw}" y="${n.cy - n.hh}" width="${n.hw * 2}" height="${n.hh * 2}" rx="9"/>` +
+             `<text x="${n.cx}" y="${n.cy + (two ? -2 : 4)}" text-anchor="middle" font-weight="600">${esc(n.label)}</text>` +
+             (two ? `<text class="fl-sub" x="${n.cx}" y="${n.cy + 13}" text-anchor="middle">${esc(n.sub)}</text>` : "") + "</g>";
+      }
+    }
+    el.innerHTML = s + "</svg>";
+  }
+
+  function valueHTML(now, was) {
+    if (Array.isArray(now)) {
+      const before = Array.isArray(was) ? was.length : 0;
+      if (!now.length) return "[ ]  (empty list)";
+      return `<div class="flow-list">${now.map((v, k) => `<div class="flow-item${was !== undefined && k >= before ? " new" : ""}">[${k}] ${esc(v)}</div>`).join("")}</div>`;
+    }
+    return esc(now);
+  }
+
+  function setup(widget) {
+    const flow = JSON.parse(widget.querySelector(".flow-data").textContent);
+    const id = "fw-" + widget.dataset.id;
+    const q = (c) => widget.querySelector(c);
+    draw(q(".flow-graph"), flow, id);
+    const keys = flow.keys || Object.keys(flow.steps[0].state || {});
+    let i = 0, timer = null;
+
+    function render() {
+      const st = flow.steps[i], prev = i ? flow.steps[i - 1] : null;
+      const at = [].concat(st.at || []);
+      const seen = new Set(flow.steps.slice(0, i).flatMap((x) => [].concat(x.at || [])));
+      widget.querySelectorAll("g[data-n]").forEach((g) => {
+        g.classList.toggle("on", at.includes(g.dataset.n));
+        g.classList.toggle("done", seen.has(g.dataset.n) && !at.includes(g.dataset.n));
+      });
+      widget.querySelectorAll(".fl-edge").forEach((p) => {
+        const on = p.dataset.e === st.edge;
+        p.classList.toggle("on", on);
+        p.setAttribute("marker-end", `url(#${id}-ah${on ? "on" : ""})`);
+      });
+      q(".flow-note").innerHTML = st.note || "";
+      q(".flow-ret").textContent = st.ret || "—";
+      q(".flow-extra-wrap").hidden = !st.extra;
+      q(".flow-extra").innerHTML = st.extra ? esc(st.extra) : "";
+      const rows = keys.map((k) => {
+        const now = (st.state || {})[k], was = prev ? (prev.state || {})[k] : undefined;
+        if (now === undefined) return "";
+        let cls = "";
+        if (prev && JSON.stringify(now) !== JSON.stringify(was)) cls = (was === undefined || was === "—") ? "added" : "changed";
+        if (Array.isArray(now)) cls = "";
+        return `<tr class="${cls}"><td>${esc(k)}</td><td>${valueHTML(now, prev ? was : undefined)}</td></tr>`;
+      }).join("");
+      q(".flow-state").innerHTML = `<table>${rows}</table>`;
+      q(".flow-count").textContent = `step ${i + 1} / ${flow.steps.length}`;
+      q(".flow-prev").disabled = i === 0;
+      q(".flow-next").disabled = i === flow.steps.length - 1;
+    }
+    const stop = () => { clearInterval(timer); timer = null; q(".flow-play").textContent = "Play"; };
+    q(".flow-next").addEventListener("click", () => { stop(); if (i < flow.steps.length - 1) { i++; render(); } });
+    q(".flow-prev").addEventListener("click", () => { stop(); if (i > 0) { i--; render(); } });
+    q(".flow-reset").addEventListener("click", () => { stop(); i = 0; render(); });
+    q(".flow-play").addEventListener("click", () => {
+      if (timer) return stop();
+      if (i === flow.steps.length - 1) i = 0;
+      render(); q(".flow-play").textContent = "Pause";
+      timer = setInterval(() => { if (i < flow.steps.length - 1) { i++; render(); } else stop(); }, 2200);
+    });
+    render();
+  }
+  document.querySelectorAll(".flow-widget").forEach(setup);
+})();
 </script>
 </body>
 </html>

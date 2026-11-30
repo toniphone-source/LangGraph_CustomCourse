@@ -35,6 +35,11 @@ class State(TypedDict):
 # TODO 1: tools_for(state) -> the list of tool descriptions to offer Claude right now
 #   always LOAD_SKILL_TOOL and READ_FILE_TOOL, plus the descriptions of every LOADED skill's tools
 #   HINT: for name in state.get("loaded", []): offered += [tool for tool, function in SKILL_TOOLS[name]]
+#   EXAMPLE
+#     tools_for({"messages": [...], "loaded": []})
+#     -> [LOAD_SKILL_TOOL, READ_FILE_TOOL]                                  names: load_skill, read_skill_file
+#     tools_for({"messages": [...], "loaded": ["shipping-calculator"]})
+#     -> [LOAD_SKILL_TOOL, READ_FILE_TOOL, {"name": "calculate_shipping", "description": ..., "input_schema": ...}]
 def tools_for(state):
     pass
 
@@ -46,11 +51,25 @@ def tools_for(state):
 #                                                         f"Files: {', '.join(<the skill's files>)}", True)
 #   - otherwise -> (the file's text, False)
 #   HINT: the file is CATALOG[skill_name]["folder"] / filename ; .read_text(encoding="utf-8")
+#   EXAMPLE
+#     read_skill_file(["returns-helper"], "returns-helper", "policy.md")
+#     -> ("# Return policy\n\n- Unopened bags: return within 30 days of delivery for a full refund. ...", False)
+#     read_skill_file([], "returns-helper", "policy.md")
+#     -> ("Load the skill 'returns-helper' first.", True)
+#     read_skill_file(["shipping-calculator"], "shipping-calculator", "tools.py")
+#     -> ("shipping-calculator has no readable file 'tools.py'. Files: rates.md, tools.py", True)
 def read_skill_file(loaded, skill_name, filename):
     pass
 
 
 # TODO 3: agent: like Module 2, but tools=tools_for(state)   (system=SYSTEM)
+#   EXAMPLE
+#     input state:  {"messages": [..., <the tool_result of load_skill("shipping-calculator")>],
+#                    "loaded": ["shipping-calculator"]}
+#     Claude is called with tools=tools_for(state)  (load_skill, read_skill_file AND calculate_shipping) and
+#     returns:      {"messages": [{"role": "assistant", "content": [
+#                       {"type": "tool_use", "id": "toolu_02", "name": "calculate_shipping",
+#                        "input": {"order_total": 25, "express": False}}]}]}
 def agent(state: State) -> dict:
     pass
 
@@ -66,6 +85,15 @@ def agent(state: State) -> dict:
 #   HINT: start with  loaded = list(state.get("loaded", []))  and append to it as skills load, so a
 #         skill loaded earlier in the SAME reply already counts for the tools after it
 #   HINT: functions = {tool["name"]: function for s in loaded for tool, function in SKILL_TOOLS[s]}
+#   EXAMPLE
+#     input: "loaded": ["shipping-calculator"], last message has
+#         {"type": "tool_use", "id": "toolu_02", "name": "calculate_shipping", "input": {"order_total": 25}}
+#     returns:  {"messages": [{"role": "user", "content": [
+#                   {"type": "tool_result", "tool_use_id": "toolu_02",
+#                    "content": "Standard: $4.90, arrives in 3 to 5 business days."}]}],
+#                "loaded": []}                                  (nothing NEWLY loaded in this step)
+#     Same block with "loaded": []  -> content "Tool 'calculate_shipping' is not available. Load its skill first.",
+#                                      "is_error": True
 def tools(state: State) -> dict:
     pass
 

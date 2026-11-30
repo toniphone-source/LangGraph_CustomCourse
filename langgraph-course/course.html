@@ -368,6 +368,66 @@ button, .btn { font: inherit; cursor: pointer; }
   .timer { margin-left: 0; }
   .task { padding: 16px; }
 }
+
+.where-you-stand { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 14px 0 4px; background: var(--surface); font-size: 0.95rem; }
+.where-you-stand .ws-icon { font-size: 1.4rem; line-height: 1; }
+.where-you-stand.ws-done { border-color: var(--accent); }
+.where-you-stand.ws-progress { border-color: var(--warn); }
+.where-you-stand span { color: var(--muted); }
+.course-map { margin: 8px 0 28px; padding: 18px; border: 2px solid var(--accent); border-radius: 14px; background: var(--surface); }
+.course-map h2 { margin-top: 0 !important; border: none !important; padding: 0 !important; }
+.cm-wrap { overflow-x: auto; }
+table.cm { display: table; }
+.cm td, .cm th { white-space: nowrap; }
+.cm .ws-num { font-variant-numeric: tabular-nums; color: var(--muted); }
+.cm-note { color: var(--muted); font-size: 0.85rem; }
+.flow-peek { margin-top: 2em; }
+.flow-peek > summary { color: var(--accent); }
+.flow-widget { margin-top: 1em; display: grid; gap: 12px; }
+.flow-widget h2 { margin: 0; border: none; padding: 0; }
+.eyebrow-flow { margin: 0; font: 600 12px/1 ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.flow-intro { margin: 0; color: var(--muted); }
+.flow-box { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.flow-graph { padding: 14px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.flow-graph svg { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; min-width: 460px; color: var(--text); }
+.flow-graph text { font: 12.5px system-ui, sans-serif; fill: currentColor; }
+.flow-graph .fl-sub { font: 10.5px ui-monospace, Consolas, monospace; fill: var(--muted); }
+.flow-graph .fl-lbl { font: 11px ui-monospace, Consolas, monospace; fill: var(--muted); }
+.flow-graph .fl-box { fill: var(--surface); stroke: var(--accent); stroke-width: 1.6; transition: fill .2s, stroke-width .2s; }
+.flow-graph .fl-term { fill: var(--text); }
+.flow-graph .fl-term-t { fill: var(--surface); font: 600 10.5px ui-monospace, Consolas, monospace; }
+.flow-graph .fl-edge { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.flow-graph .fl-edge.dashed { stroke-dasharray: 6 5; }
+.flow-graph .fl-edge.on { stroke: var(--warn); stroke-width: 2.6; }
+.flow-graph .fl-ah { fill: var(--muted); }
+.flow-graph .fl-ah.on { fill: var(--warn); }
+.flow-graph g.on .fl-box { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 2.6; }
+.flow-graph g.on .fl-term { fill: var(--warn); }
+.flow-graph g.done .fl-box { fill: var(--bg); }
+.flow-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.flow-count { margin-left: auto; font: 600 13px ui-monospace, Consolas, monospace; color: var(--muted); }
+.flow-note { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); min-height: 3.2em; }
+.flow-note b { color: var(--warn); }
+.flow-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 14px; }
+@media (max-width: 760px) { .flow-panels { grid-template-columns: minmax(0, 1fr); } }
+.flow-label { margin: 0 0 6px; font: 600 11px ui-monospace, Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.flow-ret, .flow-extra { font: 12.5px/1.55 ui-monospace, Consolas, monospace; background: var(--bg); border: 1px dashed var(--line); border-radius: 8px; padding: 9px 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.flow-extra-wrap { margin-top: 12px; }
+.flow-state { border: 2px solid var(--warn); border-radius: 12px; background: var(--warn-soft); padding: 4px; }
+.flow-state table { display: table; width: 100%; margin: 0; border-collapse: collapse; font: 12.5px/1.45 ui-monospace, Consolas, monospace; }
+.flow-state td { padding: 6px 9px; border: none; vertical-align: top; }
+.flow-state td:first-child { color: var(--muted); width: 1%; white-space: nowrap; }
+.flow-state td:last-child { overflow-wrap: anywhere; }
+.flow-state tr.added td { background: var(--accent-soft); }
+.flow-state tr.added td:last-child::after { content: "  new"; color: var(--accent); font-weight: 600; }
+.flow-state tr.changed td { background: var(--surface); }
+.flow-state tr.changed td:last-child::after { content: "  changed"; color: var(--warn); font-weight: 600; }
+.flow-list { display: grid; gap: 4px; }
+.flow-item { padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); }
+.flow-item.new { background: var(--accent-soft); border-color: var(--accent); }
+.flow-details { margin: 0; padding-left: 1.2em; }
+.flow-details li { margin-bottom: .4em; }
+.flow-details-title { margin: 8px 0 0; }
 </style>
 </head>
 <body>
@@ -614,9 +674,7 @@ happening.</p>
 <span class="c1">#   - price: float  (price before tax)</span>
 <span class="c1">#   - total: float  (price after tax)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">Order</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
-    <span class="n">item</span><span class="p">:</span>  <span class="nb">str</span>
-    <span class="n">price</span><span class="p">:</span> <span class="nb">float</span>
-    <span class="n">total</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="k">pass</span>  <span class="c1"># &lt;- replace this line with the three keys</span>
 
 
 <span class="c1"># TODO 2: Write the function `add_tax`.</span>
@@ -624,7 +682,7 @@ happening.</p>
 <span class="c1">#   "total" = price * 1.19   (19% tax)</span>
 <span class="c1">#   Do NOT return the whole order, only {"total": ...}</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">add_tax</span><span class="p">(</span><span class="n">order</span><span class="p">:</span> <span class="n">Order</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"total"</span><span class="p">:</span> <span class="n">order</span><span class="p">[</span><span class="s2">"price"</span><span class="p">]</span> <span class="o">*</span> <span class="mf">1.19</span><span class="p">}</span>
+    <span class="k">pass</span>  <span class="c1"># &lt;- replace with your code</span>
 
 
 <span class="c1"># TODO 3: Write the function `merge`.</span>
@@ -632,7 +690,7 @@ happening.</p>
 <span class="c1">#   (everything from `state`, overwritten by everything in `update`).</span>
 <span class="c1">#   Hint: look at section 4 of LESSON.md.</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">merge</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">state</span><span class="p">,</span> <span class="o">**</span><span class="n">update</span><span class="p">}</span>
+    <span class="k">pass</span>  <span class="c1"># &lt;- replace with your code</span>
 
 
 <span class="c1"># ---------------------------------------------------------------------------</span>
@@ -731,6 +789,36 @@ happening.</p>
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module0_warmup">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How a node&#x27;s update is merged into the state</h2>
+    <p class="flow-intro">No graph yet: this is the one operation LangGraph repeats after every node. Press <b>Next</b> to follow it.</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>A <code>TypedDict</code> only describes the keys; at runtime the state is an ordinary <code>dict</code>.</li><li>A node returns <b>only the keys it changed</b>, never the whole state.</li><li><code>{**a, **b}</code> copies <code>a</code>, then <code>b</code> overwrites: the update always wins.</li><li>A function without <code>return</code> gives back <code>None</code> (this bites again in Module 1).</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How a node's update is merged into the state", "intro": "No graph yet: this is the one operation LangGraph repeats after every node. Press <b>Next<\/b> to follow it.", "nodes": [{"id": "order", "label": "order (dict)", "col": 0, "row": 0}, {"id": "add_tax", "label": "add_tax", "sub": "returns only changes", "col": 1, "row": 0}, {"id": "merge", "label": "merge", "sub": "{**state, **update}", "col": 2, "row": 0}, {"id": "END", "label": "result", "col": 3, "row": 0, "term": true}], "edges": [{"from": "order", "to": "add_tax", "label": "state"}, {"from": "add_tax", "to": "merge", "label": "update"}, {"from": "merge", "to": "END"}], "keys": ["item", "price", "total"], "steps": [{"at": "order", "note": "The <b>state<\/b> is a plain dict whose shape is described by the <code>Order<\/code> TypedDict.", "ret": "\u2014", "state": {"item": "\"coffee\"", "price": "100.0", "total": "0.0"}}, {"at": "add_tax", "edge": "order>add_tax", "note": "<b>add_tax<\/b> reads the price and returns a SMALL dict with only the key it changed. The state itself is not touched yet.", "ret": "{\"total\": 119.0}", "state": {"item": "\"coffee\"", "price": "100.0", "total": "0.0"}}, {"at": "merge", "edge": "add_tax>merge", "note": "<b>merge<\/b> copies everything from the state, then overwrites with the update. Later keys win, so <code>total<\/code> becomes 119.0.", "ret": "{**state, **update}", "state": {"item": "\"coffee\"", "price": "100.0", "total": "119.0"}}, {"at": "END", "edge": "merge>END", "note": "This is exactly what LangGraph does after <b>every<\/b> node: state + the node's small update = the new state.", "ret": "{\"item\": \"coffee\", \"price\": 100.0, \"total\": 119.0}", "state": {"item": "\"coffee\"", "price": "100.0", "total": "119.0"}}], "details": ["A <code>TypedDict<\/code> only describes the keys; at runtime the state is an ordinary <code>dict<\/code>.", "A node returns <b>only the keys it changed<\/b>, never the whole state.", "<code>{**a, **b}<\/code> copies <code>a<\/code>, then <code>b<\/code> overwrites: the update always wins.", "A function without <code>return<\/code> gives back <code>None<\/code> (this bites again in Module 1)."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -886,16 +974,15 @@ happening.</p>
 <span class="c1">#   Hint: "toni".capitalize() gives "Toni"</span>
 <span class="c1">#   Hint: f-strings: f"Hello, {some_variable}!"</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">make_greeting</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-   <span class="n">Formated</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span><span class="o">.</span><span class="n">capitalize</span><span class="p">()</span>
-   <span class="k">return</span> <span class="p">{</span><span class="s2">"greeting"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Hello, </span><span class="si">{</span><span class="n">Formated</span><span class="si">}</span><span class="s2">!"</span><span class="p">}</span>
+    <span class="k">pass</span>  <span class="c1"># &lt;- replace with your code</span>
+
 
 <span class="c1"># TODO 2: shout should take the greeting, make it UPPERCASE, and also set loud to True.</span>
 <span class="c1">#   "Hello, Toni!" -&gt; {"greeting": "HELLO, TONI!", "loud": True}</span>
 <span class="c1">#   Hint: "abc".upper() gives "ABC"</span>
 <span class="c1">#   Hint: one return can change two keys: return {"a": 1, "b": 2}</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">shout</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="n">Loud</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"greeting"</span><span class="p">]</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"greeting"</span><span class="p">:</span> <span class="n">Loud</span> <span class="p">,</span> <span class="s2">"loud"</span> <span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+    <span class="k">pass</span>  <span class="c1"># &lt;- replace with your code</span>
 
 
 <span class="c1"># Step 3-5: Build the graph</span>
@@ -903,16 +990,10 @@ happening.</p>
     <span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
 
     <span class="c1"># TODO 3: Add the two nodes. Name them "make_greeting" and "shout".</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"make_greeting"</span><span class="p">,</span> <span class="n">make_greeting</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"shout"</span><span class="p">,</span> <span class="n">shout</span><span class="p">)</span>
 
     <span class="c1"># TODO 4: Add the three edges: START -&gt; make_greeting -&gt; shout -&gt; END</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"make_greeting"</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"make_greeting"</span><span class="p">,</span> <span class="s2">"shout"</span><span class="p">)</span> 
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"shout"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span> 
-    <span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
-    <span class="nb">print</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">get_graph</span><span class="p">()</span><span class="o">.</span><span class="n">draw_mermaid</span><span class="p">())</span>
-    <span class="k">return</span> <span class="n">graph</span>
+
+    <span class="k">return</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
 
 
 <span class="c1"># ---------------------------------------------------------------------------</span>
@@ -1050,6 +1131,36 @@ happening.</p>
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module1_first_graph">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How the greeter graph runs</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>The 5 steps of every graph: State → nodes → <code>StateGraph(State)</code> → <code>add_node</code>/<code>add_edge</code> → <code>compile()</code> + <code>invoke()</code>.</li><li>Without <code>add_edge(START, ...)</code> the graph has no entry point and won't compile.</li><li>Pass the function itself: <code>add_node("shout", shout)</code>, not <code>shout()</code>.</li><li><code>build_graph()</code> must <b>return</b> the compiled graph. Printing it isn't enough (your Module 1 bug).</li><li><code>print(graph.get_graph().draw_mermaid())</code> prints a diagram you can paste into mermaid.live.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How the greeter graph runs", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 0, "term": true}, {"id": "make_greeting", "label": "make_greeting", "col": 1, "row": 0}, {"id": "shout", "label": "shout", "col": 2, "row": 0}, {"id": "END", "label": "END", "col": 3, "row": 0, "term": true}], "edges": [{"from": "START", "to": "make_greeting"}, {"from": "make_greeting", "to": "shout"}, {"from": "shout", "to": "END"}], "keys": ["name", "greeting", "loud"], "steps": [{"at": "START", "note": "<code>graph.invoke({\"name\": \"toni\"})<\/code> creates the state from your input. The other keys don't exist yet.", "ret": "\u2014", "state": {"name": "\"toni\"", "greeting": "\u2014", "loud": "\u2014"}}, {"at": "make_greeting", "edge": "START>make_greeting", "note": "<b>make_greeting<\/b> capitalizes the name and returns only <code>greeting<\/code>.", "ret": "{\"greeting\": \"Hello, Toni!\"}", "state": {"name": "\"toni\"", "greeting": "\"Hello, Toni!\"", "loud": "\u2014"}}, {"at": "shout", "edge": "make_greeting>shout", "note": "<b>shout<\/b> sees the greeting the previous node wrote, and changes two keys in one return.", "ret": "{\"greeting\": \"HELLO, TONI!\", \"loud\": True}", "state": {"name": "\"toni\"", "greeting": "\"HELLO, TONI!\"", "loud": "True"}}, {"at": "END", "edge": "shout>END", "note": "<b>END<\/b>: <code>invoke()<\/code> returns the final state.", "ret": "{\"name\": \"toni\", \"greeting\": \"HELLO, TONI!\", \"loud\": True}", "state": {"name": "\"toni\"", "greeting": "\"HELLO, TONI!\"", "loud": "True"}}], "details": ["The 5 steps of every graph: State \u2192 nodes \u2192 <code>StateGraph(State)<\/code> \u2192 <code>add_node<\/code>/<code>add_edge<\/code> \u2192 <code>compile()<\/code> + <code>invoke()<\/code>.", "Without <code>add_edge(START, ...)<\/code> the graph has no entry point and won't compile.", "Pass the function itself: <code>add_node(\"shout\", shout)<\/code>, not <code>shout()<\/code>.", "<code>build_graph()<\/code> must <b>return<\/b> the compiled graph. Printing it isn't enough (your Module 1 bug).", "<code>print(graph.get_graph().draw_mermaid())<\/code> prints a diagram you can paste into mermaid.live."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -1227,13 +1338,7 @@ START ──► [ classify ] ──┼──► [ tech ]    ──┼──► E
 <span class="c1">#   Hint: `"bug" in "there is a bug here"` is True</span>
 <span class="c1">#   Hint: state["message"].lower() makes "REFUND" become "refund"</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">classify</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="n">Message_lowercase</span><span class="o">=</span><span class="n">state</span><span class="p">[</span><span class="s2">"message"</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-    <span class="k">if</span> <span class="p">(</span><span class="s2">"refund"</span> <span class="ow">in</span> <span class="n">Message_lowercase</span> <span class="ow">or</span> <span class="s2">"invoice"</span> <span class="ow">in</span> <span class="n">Message_lowercase</span> <span class="ow">or</span> <span class="s2">"payment"</span> <span class="ow">in</span> <span class="n">Message_lowercase</span><span class="p">)</span> <span class="p">:</span>
-        <span class="k">return</span> <span class="p">{</span><span class="s2">"department"</span><span class="p">:</span> <span class="s2">"billing"</span><span class="p">}</span>
-    <span class="k">if</span> <span class="p">(</span><span class="s2">"error"</span> <span class="ow">in</span> <span class="n">Message_lowercase</span> <span class="ow">or</span> <span class="s2">"bug"</span> <span class="ow">in</span> <span class="n">Message_lowercase</span> <span class="ow">or</span> <span class="s2">"crash"</span> <span class="ow">in</span> <span class="n">Message_lowercase</span><span class="p">)</span> <span class="p">:</span>
-        <span class="k">return</span> <span class="p">{</span><span class="s2">"department"</span><span class="p">:</span> <span class="s2">"tech"</span><span class="p">}</span>
-    <span class="k">else</span> <span class="p">:</span>
-        <span class="k">return</span> <span class="p">{</span><span class="s2">"department"</span><span class="p">:</span> <span class="s2">"general"</span><span class="p">}</span>
+    <span class="k">pass</span>  <span class="c1"># &lt;- replace with your code</span>
 
 
 <span class="c1"># TODO 2: The three department nodes. Each one returns {"reply": ...}.</span>
@@ -1242,48 +1347,36 @@ START ──► [ classify ] ──┼──► [ tech ]    ──┼──► E
 <span class="c1">#     tech    -&gt; "Tech team:"</span>
 <span class="c1">#     general -&gt; "Support team:"</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">billing</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="n">Formated</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"message"</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"reply"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Billing team: Thannk for your message </span><span class="si">{</span><span class="n">Formated</span><span class="si">}</span><span class="s2">. We are actively reviewing and will reply soon."</span><span class="p">}</span>
+    <span class="k">pass</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">tech</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"reply"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Tech team: Thannk for your message. We are actively reviewing and will reply soon."</span><span class="p">}</span>
-
+    <span class="k">pass</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">general</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"reply"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Support team: Thannk for your message. We are actively reviewing and will reply soon."</span><span class="p">}</span>
-    
+    <span class="k">pass</span>
 
 
 <span class="c1"># TODO 3: The router.</span>
 <span class="c1">#   Return the NAME of the next node, based on state["department"].</span>
 <span class="c1">#   Remember: routers only read the state, they never return a dict.</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">route</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-    <span class="k">return</span> <span class="n">state</span><span class="p">[</span><span class="s2">"department"</span><span class="p">]</span>
+    <span class="k">pass</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">build_graph</span><span class="p">():</span>
     <span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
 
     <span class="c1"># TODO 4: Add the 4 nodes: "classify", "billing", "tech", "general"</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"classify"</span><span class="p">,</span> <span class="n">classify</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"billing"</span><span class="p">,</span> <span class="n">billing</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"tech"</span><span class="p">,</span> <span class="n">tech</span><span class="p">)</span>  
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"general"</span><span class="p">,</span> <span class="n">general</span><span class="p">)</span> 
-
 
     <span class="c1"># TODO 5: Add the edges:</span>
     <span class="c1">#   - START -&gt; classify</span>
     <span class="c1">#   - a CONDITIONAL edge from classify using `route`</span>
     <span class="c1">#   - billing, tech and general each -&gt; END</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"classify"</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span><span class="s2">"classify"</span><span class="p">,</span> <span class="n">route</span><span class="p">)</span>  
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"billing"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"tech"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"general"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
-    <span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
-    <span class="k">return</span> <span class="n">graph</span>
+
+    <span class="k">return</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
 
 <span class="c1"># ---------------------------------------------------------------------------</span>
 <span class="c1"># Self-check: don't edit below this line. Run the file to test your work.</span>
@@ -1454,6 +1547,36 @@ START ──► [ classify ] ──┼──► [ tech ]    ──┼──► E
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module2_decisions">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How the support router decides</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>A router function returns the <b>name</b> of the next node and never changes the state.</li><li><code>add_conditional_edges("classify", route)</code> replaces the normal edge out of classify.</li><li>Lowercase before checking: <code>"refund" in message.lower()</code>.</li><li><code>State</code> (capital S) is the class; <code>state</code> is the real data. Mixing them up was your billing bug.</li><li>Give the router a <code>Literal[...]</code> return type so the Mermaid drawing shows the dashed edges.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How the support router decides", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 1, "term": true}, {"id": "classify", "label": "classify", "col": 1, "row": 1}, {"id": "billing", "label": "billing", "col": 2, "row": 0}, {"id": "tech", "label": "tech", "col": 2, "row": 1}, {"id": "general", "label": "general", "col": 2, "row": 2}, {"id": "END", "label": "END", "col": 3, "row": 1, "term": true}], "edges": [{"from": "START", "to": "classify"}, {"from": "classify", "to": "billing", "dashed": true, "label": "\"billing\""}, {"from": "classify", "to": "tech", "dashed": true}, {"from": "classify", "to": "general", "dashed": true, "label": "\"general\""}, {"from": "billing", "to": "END"}, {"from": "tech", "to": "END"}, {"from": "general", "to": "END"}], "keys": ["message", "department", "reply"], "steps": [{"at": "START", "note": "The input is the customer's message.", "ret": "\u2014", "state": {"message": "\"My invoice is wrong\"", "department": "\u2014", "reply": "\u2014"}}, {"at": "classify", "edge": "START>classify", "note": "<b>classify<\/b> lowercases the message and finds <i>invoice<\/i>, so the department is billing.", "ret": "{\"department\": \"billing\"}", "state": {"message": "\"My invoice is wrong\"", "department": "\"billing\"", "reply": "\u2014"}}, {"at": "billing", "edge": "classify>billing", "note": "The <b>router<\/b> <code>route(state)<\/code> reads <code>department<\/code> and returns the node name <code>\"billing\"<\/code>. Routers only read; the dashed edge it chose lights up.", "ret": "route() \u2192 \"billing\"", "state": {"message": "\"My invoice is wrong\"", "department": "\"billing\"", "reply": "\u2014"}}, {"at": "billing", "note": "<b>billing<\/b> writes the reply.", "ret": "{\"reply\": \"Billing team: ...\"}", "state": {"message": "\"My invoice is wrong\"", "department": "\"billing\"", "reply": "\"Billing team: ...\""}}, {"at": "END", "edge": "billing>END", "note": "<b>END<\/b>. Only one branch ran; tech and general were skipped.", "ret": "final state", "state": {"message": "\"My invoice is wrong\"", "department": "\"billing\"", "reply": "\"Billing team: ...\""}}], "details": ["A router function returns the <b>name<\/b> of the next node and never changes the state.", "<code>add_conditional_edges(\"classify\", route)<\/code> replaces the normal edge out of classify.", "Lowercase before checking: <code>\"refund\" in message.lower()<\/code>.", "<code>State<\/code> (capital S) is the class; <code>state<\/code> is the real data. Mixing them up was your billing bug.", "Give the router a <code>Literal[...]<\/code> return type so the Mermaid drawing shows the dashed edges."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -1617,7 +1740,7 @@ like the <code>log</code> in the countdown example. Print it at the end.</p></ar
 
 <span class="sd">Fill in every TODO, then run this file.</span>
 <span class="sd">"""</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">TypedDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypedDict</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">StateGraph</span><span class="p">,</span> <span class="n">START</span><span class="p">,</span> <span class="n">END</span>
 
 
@@ -1629,7 +1752,6 @@ like the <code>log</code> in the countdown example. Print it at the end.</p></ar
     <span class="n">attempts</span><span class="p">:</span> <span class="nb">int</span>      <span class="c1"># how many guesses so far (input: 0)</span>
     <span class="n">guess</span><span class="p">:</span> <span class="nb">int</span>         <span class="c1"># the latest guess</span>
     <span class="n">result</span><span class="p">:</span> <span class="nb">str</span>        <span class="c1"># final message</span>
-    <span class="n">history</span><span class="p">:</span> <span class="nb">str</span>
 
 
 <span class="c1"># TODO 1: The guess node. It must:</span>
@@ -1641,17 +1763,7 @@ like the <code>log</code> in the countdown example. Print it at the end.</p></ar
 <span class="c1">#   Hint: start with  low = state["low"]  and  high = state["high"],</span>
 <span class="c1">#         change them with if/elif, then return them.</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">guess</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="n">low</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"low"</span><span class="p">]</span>
-    <span class="n">high</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"high"</span><span class="p">]</span>
-    <span class="n">secret</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"secret"</span><span class="p">]</span>
-    <span class="n">middle</span> <span class="o">=</span> <span class="p">(</span><span class="n">low</span> <span class="o">+</span> <span class="n">high</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span>
-    <span class="n">history</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"history"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>   <span class="c1"># "" on the first guess, when history doesn't exist yet</span>
-    <span class="k">if</span> <span class="p">(</span><span class="n">middle</span> <span class="o">&lt;</span> <span class="n">secret</span><span class="p">):</span>
-        <span class="n">low</span> <span class="o">=</span> <span class="n">middle</span> <span class="o">+</span> <span class="mi">1</span>
-    <span class="k">if</span> <span class="p">(</span><span class="n">middle</span> <span class="o">&gt;</span> <span class="n">secret</span><span class="p">):</span>
-        <span class="n">high</span> <span class="o">=</span> <span class="n">middle</span> <span class="o">-</span> <span class="mi">1</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"attempts"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"attempts"</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"guess"</span><span class="p">:</span> <span class="n">middle</span><span class="p">,</span> <span class="s2">"low"</span><span class="p">:</span> <span class="n">low</span><span class="p">,</span> <span class="s2">"high"</span><span class="p">:</span> <span class="n">high</span><span class="p">,</span>
-            <span class="s2">"history"</span><span class="p">:</span> <span class="n">history</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">middle</span><span class="si">}</span><span class="s2">... "</span><span class="p">}</span>
+    <span class="k">pass</span>  <span class="c1"># &lt;- replace with your code</span>
 
 
 <span class="c1"># TODO 2: The two exit nodes.</span>
@@ -1659,16 +1771,11 @@ like the <code>log</code> in the countdown example. Print it at the end.</p></ar
 <span class="c1">#   give_up   -&gt; {"result": "Gave up after &lt;attempts&gt; attempts"}</span>
 <span class="c1">#   Example: "Found 37 in 3 attempts"</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">celebrate</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="n">secret</span>  <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"secret"</span><span class="p">]</span>
-    <span class="n">attempts</span>  <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"attempts"</span><span class="p">]</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"       Guesses: </span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'history'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>    <span class="c1"># Bonus 3</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"result"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Found </span><span class="si">{</span><span class="n">secret</span><span class="si">}</span><span class="s2"> in </span><span class="si">{</span><span class="n">attempts</span><span class="si">}</span><span class="s2"> attempts"</span><span class="p">}</span>
+    <span class="k">pass</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">give_up</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="n">attempts</span>  <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"attempts"</span><span class="p">]</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"       Guesses: </span><span class="si">{</span><span class="n">state</span><span class="p">[</span><span class="s1">'history'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>    <span class="c1"># Bonus 3</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"result"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Gave up after </span><span class="si">{</span><span class="n">attempts</span><span class="si">}</span><span class="s2"> attempts"</span><span class="p">}</span>
+    <span class="k">pass</span>
 
 
 <span class="c1"># TODO 3: The router (your "while" condition). Return:</span>
@@ -1676,13 +1783,9 @@ like the <code>log</code> in the countdown example. Print it at the end.</p></ar
 <span class="c1">#   "give_up"   if attempts has reached max_attempts</span>
 <span class="c1">#   "guess"     otherwise (loop back and try again)</span>
 <span class="c1">#   Think: which check must come FIRST? (What if the last allowed guess is correct?)</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">route</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"celebrate"</span><span class="p">,</span> <span class="s2">"give_up"</span><span class="p">,</span> <span class="s2">"guess"</span><span class="p">]:</span>
-    <span class="k">if</span> <span class="n">state</span><span class="p">[</span><span class="s2">"guess"</span><span class="p">]</span> <span class="o">==</span> <span class="n">state</span><span class="p">[</span><span class="s2">"secret"</span><span class="p">]:</span>
-        <span class="k">return</span> <span class="s2">"celebrate"</span>
-    <span class="k">if</span> <span class="n">state</span><span class="p">[</span><span class="s2">"attempts"</span><span class="p">]</span> <span class="o">==</span> <span class="n">state</span><span class="p">[</span><span class="s2">"max_attempts"</span><span class="p">]:</span>
-        <span class="k">return</span> <span class="s2">"give_up"</span>
-    <span class="k">else</span> <span class="p">:</span>
-        <span class="k">return</span> <span class="s2">"guess"</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">route</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">pass</span>
+
 
 <span class="k">def</span><span class="w"> </span><span class="nf">build_graph</span><span class="p">():</span>
     <span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
@@ -1691,16 +1794,9 @@ like the <code>log</code> in the countdown example. Print it at the end.</p></ar
     <span class="c1">#   - START -&gt; guess</span>
     <span class="c1">#   - conditional edge from guess using route</span>
     <span class="c1">#   - celebrate -&gt; END,  give_up -&gt; END</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"guess"</span><span class="p">,</span> <span class="n">guess</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"celebrate"</span><span class="p">,</span> <span class="n">celebrate</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"give_up"</span><span class="p">,</span> <span class="n">give_up</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"guess"</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span><span class="s2">"guess"</span><span class="p">,</span> <span class="n">route</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"celebrate"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"give_up"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
-    <span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
-    <span class="nb">print</span><span class="p">(</span><span class="n">graph</span><span class="o">.</span><span class="n">get_graph</span><span class="p">()</span><span class="o">.</span><span class="n">draw_mermaid</span><span class="p">())</span>
-    <span class="k">return</span> <span class="n">graph</span>
+
+    <span class="k">return</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
+
 
 <span class="c1"># ---------------------------------------------------------------------------</span>
 <span class="c1"># Self-check: don't edit below this line. Run the file to test your work.</span>
@@ -1876,6 +1972,36 @@ like the <code>log</code> in the countdown example. Print it at the end.</p></ar
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module3_loops">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How the guessing loop runs (secret = 37)</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>The router is the <code>while</code> condition. Check <b>found</b> before <b>out of attempts</b>, or a correct last guess counts as giving up.</li><li>Return only the changed keys. Returning <code>state["result"]</code> before it exists raised your <code>KeyError</code>.</li><li><code>state.get("history", "")</code> safely reads a key that may not exist yet.</li><li>Never write into <code>state[...]</code> inside a node; changes go through <code>return</code>.</li><li>Pass <code>{"recursion_limit": 30}</code> to <code>invoke</code> as a safety net against endless loops.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How the guessing loop runs (secret = 37)", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 1, "term": true}, {"id": "guess", "label": "guess", "col": 1, "row": 1}, {"id": "celebrate", "label": "celebrate", "col": 2, "row": 0}, {"id": "give_up", "label": "give_up", "col": 2, "row": 2}, {"id": "END", "label": "END", "col": 3, "row": 1, "term": true}], "edges": [{"from": "START", "to": "guess"}, {"from": "guess", "to": "guess", "dashed": true, "label": "not found, attempts left"}, {"from": "guess", "to": "celebrate", "dashed": true, "label": "found"}, {"from": "guess", "to": "give_up", "dashed": true, "label": "out of attempts"}, {"from": "celebrate", "to": "END"}, {"from": "give_up", "to": "END"}], "keys": ["secret", "low", "high", "attempts", "guess", "history", "result"], "steps": [{"at": "START", "note": "Start: the range is 1\u2013100, no attempts yet. <code>guess<\/code> and <code>history<\/code> don't exist yet.", "ret": "\u2014", "state": {"secret": "37", "low": "1", "high": "100", "attempts": "0", "guess": "\u2014", "history": "\u2014", "result": "\u2014"}}, {"at": "guess", "edge": "START>guess", "note": "Attempt 1: middle of 1\u2013100 is 50, too high, so <code>high<\/code> becomes 49. Router: not found, attempts left, so <b>loop back<\/b>.", "ret": "{\"guess\": 50, \"attempts\": 1, \"low\": 1, \"high\": 49, \"history\": \"50... \"}", "state": {"secret": "37", "low": "1", "high": "49", "attempts": "1", "guess": "50", "history": "\"50... \"", "result": "\u2014"}}, {"at": "guess", "edge": "guess>guess", "note": "Attempt 2: middle of 1\u201349 is 25, too low, so <code>low<\/code> becomes 26. Loop again.", "ret": "{\"guess\": 25, \"attempts\": 2, \"low\": 26, ...}", "state": {"secret": "37", "low": "26", "high": "49", "attempts": "2", "guess": "25", "history": "\"50... 25... \"", "result": "\u2014"}}, {"at": "guess", "edge": "guess>guess", "note": "Attempt 3: middle of 26\u201349 is 37, which is the secret. The router checks <b>found first<\/b>, so it exits to celebrate.", "ret": "{\"guess\": 37, \"attempts\": 3, ...}", "state": {"secret": "37", "low": "26", "high": "49", "attempts": "3", "guess": "37", "history": "\"50... 25... 37... \"", "result": "\u2014"}}, {"at": "celebrate", "edge": "guess>celebrate", "note": "<b>celebrate<\/b> writes the result.", "ret": "{\"result\": \"Found 37 in 3 attempts\"}", "state": {"secret": "37", "low": "26", "high": "49", "attempts": "3", "guess": "37", "history": "\"50... 25... 37... \"", "result": "\"Found 37 in 3 attempts\""}}, {"at": "END", "edge": "celebrate>END", "note": "<b>END<\/b>. The loop was just a dashed edge pointing back at the same node.", "ret": "final state", "state": {"secret": "37", "low": "26", "high": "49", "attempts": "3", "guess": "37", "history": "\"50... 25... 37... \"", "result": "\"Found 37 in 3 attempts\""}}], "details": ["The router is the <code>while<\/code> condition. Check <b>found<\/b> before <b>out of attempts<\/b>, or a correct last guess counts as giving up.", "Return only the changed keys. Returning <code>state[\"result\"]<\/code> before it exists raised your <code>KeyError<\/code>.", "<code>state.get(\"history\", \"\")<\/code> safely reads a key that may not exist yet.", "Never write into <code>state[...]<\/code> inside a node; changes go through <code>return<\/code>.", "Pass <code>{\"recursion_limit\": 30}<\/code> to <code>invoke<\/code> as a safety net against endless loops."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -2241,6 +2367,36 @@ checkpointer (e.g. SQLite or Postgres). The code is the same, only that one line
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module4_memory">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How the shopping list remembers (two threads)</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li><code>items: Annotated[list[str], operator.add]</code> means a node's update is <b>added</b> to the list, not swapped in.</li><li>Return the new item <b>in a list</b>: <code>{"items": [item]}</code>. A bare string can't be added to a list.</li><li><code>compile(checkpointer=InMemorySaver())</code> + a <code>thread_id</code> in the config = memory between invokes.</li><li>Same thread_id = same memory; a new thread_id starts fresh.</li><li><code>InMemorySaver</code> forgets everything when the program stops; databases keep it.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How the shopping list remembers (two threads)", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 0, "term": true}, {"id": "handle", "label": "handle", "sub": "add / show", "col": 1, "row": 0}, {"id": "END", "label": "END", "col": 2, "row": 0, "term": true}, {"id": "saver", "label": "InMemorySaver", "sub": "one snapshot per thread", "col": 1, "row": 1}], "edges": [{"from": "START", "to": "handle"}, {"from": "handle", "to": "END"}, {"from": "handle", "to": "saver", "dashed": true, "label": "saves"}], "keys": ["thread", "command", "items", "reply"], "steps": [{"at": "handle", "edge": "START>handle", "note": "Thread <b>kitchen<\/b>, first run: nothing saved yet, so <code>items<\/code> starts empty. <code>add milk<\/code> returns <code>[\"milk\"]<\/code> and the reducer adds it.", "ret": "{\"items\": [\"milk\"], \"reply\": \"Added milk\"}", "state": {"thread": "\"kitchen\"", "command": "\"add milk\"", "items": ["milk"], "reply": "\"Added milk\""}}, {"at": "saver", "edge": "handle>saver", "note": "When the run ends, the checkpointer <b>saves<\/b> the state under thread_id <code>kitchen<\/code>.", "ret": "snapshot saved", "state": {"thread": "\"kitchen\"", "command": "\"add milk\"", "items": ["milk"], "reply": "\"Added milk\""}}, {"at": "handle", "edge": "START>handle", "note": "Thread <b>kitchen<\/b>, second run: the saved state is <b>loaded first<\/b>, so <code>add eggs<\/code> is added to the existing list.", "ret": "{\"items\": [\"eggs\"], \"reply\": \"Added eggs\"}", "state": {"thread": "\"kitchen\"", "command": "\"add eggs\"", "items": ["milk", "eggs"], "reply": "\"Added eggs\""}}, {"at": "handle", "edge": "START>handle", "note": "<code>show<\/code> returns no items, only a reply, so the list stays as it is.", "ret": "{\"reply\": \"Your list: milk, eggs\"}", "state": {"thread": "\"kitchen\"", "command": "\"show\"", "items": ["milk", "eggs"], "reply": "\"Your list: milk, eggs\""}}, {"at": "handle", "edge": "START>handle", "note": "A <b>different thread<\/b> (<code>office<\/code>) has its own snapshot: its list starts empty.", "ret": "{\"reply\": \"Your list is empty\"}", "state": {"thread": "\"office\"", "command": "\"show\"", "items": [], "reply": "\"Your list is empty\""}}], "details": ["<code>items: Annotated[list[str], operator.add]<\/code> means a node's update is <b>added<\/b> to the list, not swapped in.", "Return the new item <b>in a list<\/b>: <code>{\"items\": [item]}<\/code>. A bare string can't be added to a list.", "<code>compile(checkpointer=InMemorySaver())<\/code> + a <code>thread_id<\/code> in the config = memory between invokes.", "Same thread_id = same memory; a new thread_id starts fresh.", "<code>InMemorySaver<\/code> forgets everything when the program stops; databases keep it."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -2671,6 +2827,36 @@ You'll also learn <strong>tools</strong> (letting the AI call your Python functi
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="final_challenge">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How the to-do chatbot handles a message</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>Node names don't have to match intents: the router translates (e.g. intent <code>list</code> → node <code>list</code> with function <code>list_todos</code>).</li><li><code>todos</code> uses the <code>operator.add</code> reducer, and the checkpointer keeps it between messages.</li><li><code>quit</code> is handled by plain Python (<code>break</code>), not by the graph.</li><li>This keyword-based classify is brittle. Course 2 replaces it with Claude.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How the to-do chatbot handles a message", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 1, "term": true}, {"id": "classify", "label": "classify", "col": 1, "row": 1}, {"id": "greet", "label": "greet", "col": 2, "row": 0}, {"id": "add_todo", "label": "add_todo", "col": 2, "row": 1}, {"id": "list", "label": "list", "col": 2, "row": 2}, {"id": "help", "label": "help", "col": 2, "row": 3}, {"id": "END", "label": "END", "col": 3, "row": 1, "term": true}], "edges": [{"from": "START", "to": "classify"}, {"from": "classify", "to": "greet", "dashed": true}, {"from": "classify", "to": "add_todo", "dashed": true}, {"from": "classify", "to": "list", "dashed": true}, {"from": "classify", "to": "help", "dashed": true}, {"from": "greet", "to": "END"}, {"from": "add_todo", "to": "END"}, {"from": "list", "to": "END"}, {"from": "help", "to": "END"}], "keys": ["text", "intent", "todos", "reply"], "steps": [{"at": "START", "note": "The <code>while True<\/code> chat loop sends <code>todo buy coffee<\/code>. Same thread as before, so earlier todos are loaded (none yet).", "ret": "\u2014", "state": {"text": "\"todo buy coffee\"", "intent": "\u2014", "todos": [], "reply": "\u2014"}}, {"at": "classify", "edge": "START>classify", "note": "<b>classify<\/b> sees the text starts with <code>todo <\/code>.", "ret": "{\"intent\": \"add_todo\"}", "state": {"text": "\"todo buy coffee\"", "intent": "\"add_todo\"", "todos": [], "reply": "\u2014"}}, {"at": "add_todo", "edge": "classify>add_todo", "note": "The router maps the intent to a node name. <b>add_todo<\/b> returns the new task in a list, and the reducer adds it.", "ret": "{\"todos\": [\"buy coffee\"], \"reply\": \"Saved: buy coffee\"}", "state": {"text": "\"todo buy coffee\"", "intent": "\"add_todo\"", "todos": ["buy coffee"], "reply": "\"Saved: buy coffee\""}}, {"at": "list", "edge": "classify>list", "note": "Next message, <code>list<\/code>: the checkpointer loaded the saved todos, and <b>list<\/b> numbers them with <code>enumerate(..., start=1)<\/code>.", "ret": "{\"reply\": \"Your to-dos:\\n  1. buy coffee\"}", "state": {"text": "\"list\"", "intent": "\"list\"", "todos": ["buy coffee"], "reply": "\"Your to-dos: 1. buy coffee\""}}, {"at": "END", "edge": "list>END", "note": "<b>END<\/b>. The chat loop prints the reply and waits for the next message; <code>quit<\/code> breaks the loop in plain Python.", "ret": "reply printed", "state": {"text": "\"list\"", "intent": "\"list\"", "todos": ["buy coffee"], "reply": "\"Your to-dos: 1. buy coffee\""}}], "details": ["Node names don't have to match intents: the router translates (e.g. intent <code>list<\/code> \u2192 node <code>list<\/code> with function <code>list_todos<\/code>).", "<code>todos<\/code> uses the <code>operator.add<\/code> reducer, and the checkpointer keeps it between messages.", "<code>quit<\/code> is handled by plain Python (<code>break<\/code>), not by the graph.", "This keyword-based classify is brittle. Course 2 replaces it with Claude."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
   </main>
@@ -2783,6 +2969,140 @@ function toast(msg) {
 }
 
 show();
+</script>
+
+<script>
+(() => {
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const COLW = 200, ROWH = 86, PADX = 40, PADY = 58;
+
+  function geometry(flow) {
+    const nodes = {};
+    let maxC = 0, maxR = 0;
+    for (const n of flow.nodes) {
+      maxC = Math.max(maxC, n.col); maxR = Math.max(maxR, n.row);
+      // box width follows the text (label ~7.2px per character, sub ~6.4px), between 130 and 188 px
+      const fit = Math.max(n.label.length * 7.2, (n.sub || "").length * 6.4) / 2 + 12;
+      nodes[n.id] = { ...n, cx: PADX + 65 + n.col * COLW, cy: PADY + 26 + n.row * ROWH,
+                      hw: n.term ? 34 : Math.min(94, Math.max(65, Math.ceil(fit))), hh: n.term ? 16 : (n.sub ? 24 : 22) };
+    }
+    return { nodes, w: PADX * 2 + 130 + maxC * COLW, h: PADY * 2 + 52 + maxR * ROWH };
+  }
+
+  function edgePath(f, t) {
+    const bez = (p0, p1, p2, p3) => ({ d: `M${p0[0]},${p0[1]} C${p1[0]},${p1[1]} ${p2[0]},${p2[1]} ${p3[0]},${p3[1]}`,
+      m: [0.125 * p0[0] + 0.375 * p1[0] + 0.375 * p2[0] + 0.125 * p3[0], 0.125 * p0[1] + 0.375 * p1[1] + 0.375 * p2[1] + 0.125 * p3[1]] });
+    if (f.id === t.id) {
+      const a = [f.cx - 22, f.cy - f.hh], b = [f.cx + 22, f.cy - f.hh - 2];
+      const r = bez(a, [a[0] - 14, a[1] - 56], [b[0] + 14, b[1] - 56], b); r.m = [f.cx, f.cy - f.hh - 46]; return r;
+    }
+    if (f.row === t.row && t.col > f.col) {
+      const a = [f.cx + f.hw, f.cy], b = [t.cx - t.hw - 3, t.cy];
+      return { d: `M${a[0]},${a[1]} L${b[0]},${b[1]}`, m: [(a[0] + b[0]) / 2, a[1] - 8] };
+    }
+    if (f.row === t.row && t.col < f.col) {             // back edge: arc ABOVE the boxes
+      const a = [f.cx, f.cy - f.hh], b = [t.cx, t.cy - t.hh - 3];
+      const r = bez(a, [a[0], a[1] - 50], [b[0], b[1] - 50], b); r.m[1] -= 6; return r;
+    }
+    if (f.col === t.col) {
+      const down = t.cy > f.cy;
+      const a = [f.cx, down ? f.cy + f.hh : f.cy - f.hh], b = [t.cx, down ? t.cy - t.hh - 3 : t.cy + t.hh + 3];
+      return { d: `M${a[0]},${a[1]} L${b[0]},${b[1]}`, m: [a[0] + 8, (a[1] + b[1]) / 2 + 4], anchor: "start" };
+    }
+    if (t.col > f.col) {
+      const a = [f.cx + f.hw, f.cy + (t.cy > f.cy ? 6 : -6)], b = [t.cx - t.hw - 3, t.cy], mx = (a[0] + b[0]) / 2;
+      const r = bez(a, [mx, a[1]], [mx, b[1]], b);
+      r.anchor = "end"; r.m = [r.m[0] - 7, r.m[1] + 4];    // label beside the curve, not on it
+      return r;
+    }
+    const a = [f.cx - f.hw, f.cy], b = [t.cx + t.hw + 3, t.cy], mx = (a[0] + b[0]) / 2;
+    return bez(a, [mx, a[1]], [mx, b[1]], b);
+  }
+
+  function draw(el, flow, id) {
+    const g = geometry(flow);
+    let s = `<svg viewBox="0 0 ${g.w} ${g.h}" role="img" aria-label="${esc(flow.title || "")}"><defs>`;
+    for (const on of [false, true]) s += `<marker id="${id}-ah${on ? "on" : ""}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fl-ah${on ? " on" : ""}" d="M0,0 L10,5 L0,10 z"/></marker>`;
+    s += "</defs>";
+    for (const e of flow.edges) {
+      const p = edgePath(g.nodes[e.from], g.nodes[e.to]);
+      s += `<path class="fl-edge${e.dashed ? " dashed" : ""}" data-e="${e.from}>${e.to}" d="${p.d}" marker-end="url(#${id}-ah)"/>`;
+      if (e.label) s += `<text class="fl-lbl" x="${p.m[0]}" y="${p.m[1]}" text-anchor="${p.anchor || "middle"}">${esc(e.label)}</text>`;
+    }
+    for (const n of Object.values(g.nodes)) {
+      if (n.term) {
+        s += `<g data-n="${n.id}"><rect class="fl-term" x="${n.cx - n.hw}" y="${n.cy - n.hh}" width="${n.hw * 2}" height="${n.hh * 2}" rx="${n.hh}"/><text class="fl-term-t" x="${n.cx}" y="${n.cy + 4}" text-anchor="middle">${esc(n.label)}</text></g>`;
+      } else {
+        const two = !!n.sub;
+        s += `<g data-n="${n.id}"><rect class="fl-box" x="${n.cx - n.hw}" y="${n.cy - n.hh}" width="${n.hw * 2}" height="${n.hh * 2}" rx="9"/>` +
+             `<text x="${n.cx}" y="${n.cy + (two ? -2 : 4)}" text-anchor="middle" font-weight="600">${esc(n.label)}</text>` +
+             (two ? `<text class="fl-sub" x="${n.cx}" y="${n.cy + 13}" text-anchor="middle">${esc(n.sub)}</text>` : "") + "</g>";
+      }
+    }
+    el.innerHTML = s + "</svg>";
+  }
+
+  function valueHTML(now, was) {
+    if (Array.isArray(now)) {
+      const before = Array.isArray(was) ? was.length : 0;
+      if (!now.length) return "[ ]  (empty list)";
+      return `<div class="flow-list">${now.map((v, k) => `<div class="flow-item${was !== undefined && k >= before ? " new" : ""}">[${k}] ${esc(v)}</div>`).join("")}</div>`;
+    }
+    return esc(now);
+  }
+
+  function setup(widget) {
+    const flow = JSON.parse(widget.querySelector(".flow-data").textContent);
+    const id = "fw-" + widget.dataset.id;
+    const q = (c) => widget.querySelector(c);
+    draw(q(".flow-graph"), flow, id);
+    const keys = flow.keys || Object.keys(flow.steps[0].state || {});
+    let i = 0, timer = null;
+
+    function render() {
+      const st = flow.steps[i], prev = i ? flow.steps[i - 1] : null;
+      const at = [].concat(st.at || []);
+      const seen = new Set(flow.steps.slice(0, i).flatMap((x) => [].concat(x.at || [])));
+      widget.querySelectorAll("g[data-n]").forEach((g) => {
+        g.classList.toggle("on", at.includes(g.dataset.n));
+        g.classList.toggle("done", seen.has(g.dataset.n) && !at.includes(g.dataset.n));
+      });
+      widget.querySelectorAll(".fl-edge").forEach((p) => {
+        const on = p.dataset.e === st.edge;
+        p.classList.toggle("on", on);
+        p.setAttribute("marker-end", `url(#${id}-ah${on ? "on" : ""})`);
+      });
+      q(".flow-note").innerHTML = st.note || "";
+      q(".flow-ret").textContent = st.ret || "—";
+      q(".flow-extra-wrap").hidden = !st.extra;
+      q(".flow-extra").innerHTML = st.extra ? esc(st.extra) : "";
+      const rows = keys.map((k) => {
+        const now = (st.state || {})[k], was = prev ? (prev.state || {})[k] : undefined;
+        if (now === undefined) return "";
+        let cls = "";
+        if (prev && JSON.stringify(now) !== JSON.stringify(was)) cls = (was === undefined || was === "—") ? "added" : "changed";
+        if (Array.isArray(now)) cls = "";
+        return `<tr class="${cls}"><td>${esc(k)}</td><td>${valueHTML(now, prev ? was : undefined)}</td></tr>`;
+      }).join("");
+      q(".flow-state").innerHTML = `<table>${rows}</table>`;
+      q(".flow-count").textContent = `step ${i + 1} / ${flow.steps.length}`;
+      q(".flow-prev").disabled = i === 0;
+      q(".flow-next").disabled = i === flow.steps.length - 1;
+    }
+    const stop = () => { clearInterval(timer); timer = null; q(".flow-play").textContent = "Play"; };
+    q(".flow-next").addEventListener("click", () => { stop(); if (i < flow.steps.length - 1) { i++; render(); } });
+    q(".flow-prev").addEventListener("click", () => { stop(); if (i > 0) { i--; render(); } });
+    q(".flow-reset").addEventListener("click", () => { stop(); i = 0; render(); });
+    q(".flow-play").addEventListener("click", () => {
+      if (timer) return stop();
+      if (i === flow.steps.length - 1) i = 0;
+      render(); q(".flow-play").textContent = "Pause";
+      timer = setInterval(() => { if (i < flow.steps.length - 1) { i++; render(); } else stop(); }, 2200);
+    });
+    render();
+  }
+  document.querySelectorAll(".flow-widget").forEach(setup);
+})();
 </script>
 </body>
 </html>

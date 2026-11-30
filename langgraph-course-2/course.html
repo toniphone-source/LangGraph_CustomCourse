@@ -368,6 +368,66 @@ button, .btn { font: inherit; cursor: pointer; }
   .timer { margin-left: 0; }
   .task { padding: 16px; }
 }
+
+.where-you-stand { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 14px 0 4px; background: var(--surface); font-size: 0.95rem; }
+.where-you-stand .ws-icon { font-size: 1.4rem; line-height: 1; }
+.where-you-stand.ws-done { border-color: var(--accent); }
+.where-you-stand.ws-progress { border-color: var(--warn); }
+.where-you-stand span { color: var(--muted); }
+.course-map { margin: 8px 0 28px; padding: 18px; border: 2px solid var(--accent); border-radius: 14px; background: var(--surface); }
+.course-map h2 { margin-top: 0 !important; border: none !important; padding: 0 !important; }
+.cm-wrap { overflow-x: auto; }
+table.cm { display: table; }
+.cm td, .cm th { white-space: nowrap; }
+.cm .ws-num { font-variant-numeric: tabular-nums; color: var(--muted); }
+.cm-note { color: var(--muted); font-size: 0.85rem; }
+.flow-peek { margin-top: 2em; }
+.flow-peek > summary { color: var(--accent); }
+.flow-widget { margin-top: 1em; display: grid; gap: 12px; }
+.flow-widget h2 { margin: 0; border: none; padding: 0; }
+.eyebrow-flow { margin: 0; font: 600 12px/1 ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.flow-intro { margin: 0; color: var(--muted); }
+.flow-box { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.flow-graph { padding: 14px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.flow-graph svg { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; min-width: 460px; color: var(--text); }
+.flow-graph text { font: 12.5px system-ui, sans-serif; fill: currentColor; }
+.flow-graph .fl-sub { font: 10.5px ui-monospace, Consolas, monospace; fill: var(--muted); }
+.flow-graph .fl-lbl { font: 11px ui-monospace, Consolas, monospace; fill: var(--muted); }
+.flow-graph .fl-box { fill: var(--surface); stroke: var(--accent); stroke-width: 1.6; transition: fill .2s, stroke-width .2s; }
+.flow-graph .fl-term { fill: var(--text); }
+.flow-graph .fl-term-t { fill: var(--surface); font: 600 10.5px ui-monospace, Consolas, monospace; }
+.flow-graph .fl-edge { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.flow-graph .fl-edge.dashed { stroke-dasharray: 6 5; }
+.flow-graph .fl-edge.on { stroke: var(--warn); stroke-width: 2.6; }
+.flow-graph .fl-ah { fill: var(--muted); }
+.flow-graph .fl-ah.on { fill: var(--warn); }
+.flow-graph g.on .fl-box { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 2.6; }
+.flow-graph g.on .fl-term { fill: var(--warn); }
+.flow-graph g.done .fl-box { fill: var(--bg); }
+.flow-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.flow-count { margin-left: auto; font: 600 13px ui-monospace, Consolas, monospace; color: var(--muted); }
+.flow-note { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); min-height: 3.2em; }
+.flow-note b { color: var(--warn); }
+.flow-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 14px; }
+@media (max-width: 760px) { .flow-panels { grid-template-columns: minmax(0, 1fr); } }
+.flow-label { margin: 0 0 6px; font: 600 11px ui-monospace, Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.flow-ret, .flow-extra { font: 12.5px/1.55 ui-monospace, Consolas, monospace; background: var(--bg); border: 1px dashed var(--line); border-radius: 8px; padding: 9px 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.flow-extra-wrap { margin-top: 12px; }
+.flow-state { border: 2px solid var(--warn); border-radius: 12px; background: var(--warn-soft); padding: 4px; }
+.flow-state table { display: table; width: 100%; margin: 0; border-collapse: collapse; font: 12.5px/1.45 ui-monospace, Consolas, monospace; }
+.flow-state td { padding: 6px 9px; border: none; vertical-align: top; }
+.flow-state td:first-child { color: var(--muted); width: 1%; white-space: nowrap; }
+.flow-state td:last-child { overflow-wrap: anywhere; }
+.flow-state tr.added td { background: var(--accent-soft); }
+.flow-state tr.added td:last-child::after { content: "  new"; color: var(--accent); font-weight: 600; }
+.flow-state tr.changed td { background: var(--surface); }
+.flow-state tr.changed td:last-child::after { content: "  changed"; color: var(--warn); font-weight: 600; }
+.flow-list { display: grid; gap: 4px; }
+.flow-item { padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); }
+.flow-item.new { background: var(--accent-soft); border-color: var(--accent); }
+.flow-details { margin: 0; padding-left: 1.2em; }
+.flow-details li { margin-bottom: .4em; }
+.flow-details-title { margin: 8px 0 0; }
 </style>
 </head>
 <body>
@@ -740,34 +800,22 @@ explanation and stores it in a new <code>title</code> field.</p></article>
 <span class="c1">#   - pass SYSTEM_PROMPT as the system prompt</span>
 <span class="c1">#   Hint: response = call_claude(client, [...], system=SYSTEM_PROMPT)</span>
 <span class="c1">#   Hint: text_of(response) gives you the text</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">explain</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>   
-    <span class="n">response</span> <span class="o">=</span> <span class="n">call_claude</span><span class="p">(</span>
-        <span class="n">client</span><span class="p">,</span>
-        <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">state</span><span class="p">[</span><span class="s2">"topic"</span><span class="p">]}],</span>
-        <span class="n">system</span><span class="o">=</span><span class="n">SYSTEM_PROMPT</span><span class="p">,</span>
-        <span class="p">)</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"explanation"</span><span class="p">:</span> <span class="n">text_of</span><span class="p">(</span><span class="n">response</span><span class="p">)}</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">explain</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">pass</span>  <span class="c1"># &lt;- replace with your code</span>
 
 
 <span class="c1"># TODO 2: count_words (plain Python, like Course 1)</span>
 <span class="c1">#   Return {"word_count": &lt;number of words in the explanation&gt;}</span>
-<span class="c1">#   Hint: len("a b c".split()) is 3</span>
+<span class="c1">#   Hint: len("a b c".split()) is 3   (len() of a plain string counts CHARACTERS, not words)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">count_words</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="n">Text</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"explanation"</span><span class="p">]</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"word_count"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">Text</span><span class="o">.</span><span class="n">split</span><span class="p">())}</span>
+    <span class="k">pass</span>
 
 
 <span class="c1"># TODO 3: build the graph:  START -&gt; explain -&gt; count_words -&gt; END</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_graph</span><span class="p">():</span>
     <span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"explain"</span><span class="p">,</span> <span class="n">explain</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"count_words"</span><span class="p">,</span> <span class="n">count_words</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"explain"</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"explain"</span><span class="p">,</span> <span class="s2">"count_words"</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"count_words"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
-    <span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>    
-    <span class="k">return</span> <span class="n">graph</span>
 
+    <span class="k">return</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
 
 
 <span class="c1"># ---------------------------------------------------------------------------</span>
@@ -953,6 +1001,36 @@ explanation and stores it in a new <code>title</code> field.</p></article>
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module1_first_llm_call">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How a node calls Claude</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>Claude takes a <b>list of message dicts</b>: <code>[{"role": "user", "content": ...}]</code>, plus an optional system prompt.</li><li>The reply is a response object; <code>response.content</code> is a list of blocks; <code>text_of()</code> joins the text blocks.</li><li>The self-check uses a <b>fake</b> Claude with a fixed answer (that's why it expects 10 words); <code>live</code> uses the real one.</li><li><code>client</code> is set at the bottom of the file: fake for the check, real for live. Your node code is identical either way.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How a node calls Claude", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 0, "term": true}, {"id": "explain", "label": "explain", "sub": "asks Claude", "col": 1, "row": 0}, {"id": "count_words", "label": "count_words", "sub": "plain Python", "col": 2, "row": 0}, {"id": "END", "label": "END", "col": 3, "row": 0, "term": true}], "edges": [{"from": "START", "to": "explain"}, {"from": "explain", "to": "count_words"}, {"from": "count_words", "to": "END"}], "keys": ["topic", "explanation", "word_count"], "steps": [{"at": "START", "note": "<code>graph.invoke({\"topic\": \"volcanoes\"})<\/code>: the state starts with just the topic.", "ret": "\u2014", "state": {"topic": "\"volcanoes\"", "explanation": "\u2014", "word_count": "\u2014"}}, {"at": "explain", "edge": "START>explain", "note": "<b>explain<\/b> sends Claude a <b>list<\/b> with one user message, plus the system prompt. <code>text_of(response)<\/code> pulls the words out of the reply's blocks.", "extra": "Claude call\n  system:   \"Explain the topic like I'm 5 years old, in at most 3 short sentences.\"\n  messages: [{\"role\": \"user\", \"content\": \"volcanoes\"}]\n  reply:    [TextBlock(\"A volcano is a mountain that burps hot melted rock.\")]", "ret": "{\"explanation\": \"A volcano is a mountain that burps hot melted rock.\"}", "state": {"topic": "\"volcanoes\"", "explanation": "\"A volcano is a mountain that burps hot melted rock.\"", "word_count": "\u2014"}}, {"at": "count_words", "edge": "explain>count_words", "note": "<b>count_words<\/b> is plain Python: <code>len(text.split())<\/code> counts <b>words<\/b>. <code>len(text)<\/code> would count 51 characters (your first attempt).", "ret": "{\"word_count\": 10}", "state": {"topic": "\"volcanoes\"", "explanation": "\"A volcano is a mountain that burps hot melted rock.\"", "word_count": "10"}}, {"at": "END", "edge": "count_words>END", "note": "<b>END<\/b>. To LangGraph, a node that calls Claude is still just a node: state in, small dict out.", "ret": "final state", "state": {"topic": "\"volcanoes\"", "explanation": "\"A volcano is a mountain that burps hot melted rock.\"", "word_count": "10"}}], "details": ["Claude takes a <b>list of message dicts<\/b>: <code>[{\"role\": \"user\", \"content\": ...}]<\/code>, plus an optional system prompt.", "The reply is a response object; <code>response.content<\/code> is a list of blocks; <code>text_of()<\/code> joins the text blocks.", "The self-check uses a <b>fake<\/b> Claude with a fixed answer (that's why it expects 10 words); <code>live<\/code> uses the real one.", "<code>client<\/code> is set at the bottom of the file: fake for the check, real for live. Your node code is identical either way."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -1111,7 +1189,7 @@ pirate...) and chat with it live.</p></article>
 <span class="c1"># TODO 1: The state has one field, `messages`: a list that GROWS (new messages get added).</span>
 <span class="c1">#   Hint: Annotated[list, operator.add]</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
-    <span class="n">messages</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="n">operator</span><span class="o">.</span><span class="n">add</span><span class="p">]</span>
+    <span class="k">pass</span>
 
 
 <span class="c1"># TODO 2: chatbot</span>
@@ -1120,19 +1198,14 @@ pirate...) and chat with it live.</p></article>
 <span class="c1">#     where the assistant message is:</span>
 <span class="c1">#       {"role": "assistant", "content": [block.to_dict() for block in response.content]}</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">chatbot</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="n">response</span> <span class="o">=</span> <span class="n">call_claude</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">],</span> <span class="n">system</span><span class="o">=</span><span class="n">SYSTEM_PROMPT</span><span class="p">)</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span>
-                          <span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span><span class="n">b</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="p">]}]}</span>
+    <span class="k">pass</span>
 
 
 <span class="c1"># TODO 3: build the graph START -&gt; chatbot -&gt; END and compile it WITH a checkpointer</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_graph</span><span class="p">():</span>
     <span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"chatbot"</span><span class="p">,</span> <span class="n">chatbot</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"chatbot"</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"chatbot"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
-    <span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">())</span>
-    <span class="k">return</span> <span class="n">graph</span>
+
+    <span class="k">return</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
 
 
 <span class="c1"># TODO 4: ask</span>
@@ -1142,16 +1215,8 @@ pirate...) and chat with it live.</p></article>
 <span class="c1">#   3. take the LAST message in result["messages"] and join the "text" of its text blocks</span>
 <span class="c1">#   Hint: "".join(b["text"] for b in last["content"] if b["type"] == "text")</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">ask</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">thread</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-    <span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">thread</span><span class="p">}}</span>
-    <span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">text</span><span class="p">}]},</span> <span class="n">config</span><span class="p">)</span>
-    <span class="n">response</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">last</span><span class="p">[</span><span class="s2">"content"</span><span class="p">]</span> <span class="k">if</span> <span class="n">b</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"text"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">response</span>
+    <span class="k">pass</span>
 
-<span class="k">def</span><span class="w"> </span><span class="nf">ask</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">thread</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-    <span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">thread</span><span class="p">}}</span>
-    <span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">text</span><span class="p">}]},</span> <span class="n">config</span><span class="p">)</span>
-    <span class="n">last</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-    <span class="k">return</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">last</span><span class="p">[</span><span class="s2">"content"</span><span class="p">]</span> <span class="k">if</span> <span class="n">b</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"text"</span><span class="p">)</span>
 
 <span class="c1"># ---------------------------------------------------------------------------</span>
 <span class="c1"># Running this file: don't edit below this line.</span>
@@ -1377,6 +1442,36 @@ pirate...) and chat with it live.</p></article>
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module2_chat_memory">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How the chatbot remembers your name</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>Claude has no memory: every call must include the <b>whole</b> conversation.</li><li><code>messages: Annotated[list, operator.add]</code> + a checkpointer keep that conversation per thread.</li><li>Save replies with <code>[b.to_dict() for b in response.content]</code>: keep every block, thinking included.</li><li>Return a <b>list</b> with one message: <code>{"messages": [assistant_message]}</code>.</li><li><code>[-1]</code> is the newest message; keep only blocks whose <code>type</code> is <code>"text"</code>.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How the chatbot remembers your name", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 0, "term": true}, {"id": "chatbot", "label": "chatbot", "sub": "sends ALL messages", "col": 1, "row": 0}, {"id": "END", "label": "END", "col": 2, "row": 0, "term": true}, {"id": "saver", "label": "checkpointer", "sub": "thread \"ana\"", "col": 1, "row": 1}], "edges": [{"from": "START", "to": "chatbot"}, {"from": "chatbot", "to": "END"}, {"from": "chatbot", "to": "saver", "dashed": true, "label": "saves"}], "keys": ["messages"], "steps": [{"at": "START", "note": "Turn 1: <code>ask(graph, \"ana\", \"My name is Ana.\")<\/code> invokes with ONE user message. The reducer adds it to the (empty) conversation.", "ret": "\u2014", "state": {"messages": ["user: My name is Ana."]}}, {"at": "chatbot", "edge": "START>chatbot", "note": "<b>chatbot<\/b> sends all messages (1) and saves Claude's reply as one assistant message, every block turned into a dict.", "extra": "Claude call\n  sends:   1 message\n  reply:   \"Nice to meet you, Ana!\"", "ret": "{\"messages\": [{\"role\": \"assistant\", \"content\": [{\"type\": \"text\", ...}]}]}", "state": {"messages": ["user: My name is Ana.", "assistant: Nice to meet you, Ana!"]}}, {"at": "saver", "edge": "chatbot>saver", "note": "The run ends and the checkpointer saves the 2 messages under thread <code>ana<\/code>.", "ret": "snapshot saved", "state": {"messages": ["user: My name is Ana.", "assistant: Nice to meet you, Ana!"]}}, {"at": "chatbot", "edge": "START>chatbot", "note": "Turn 2: the saved conversation is loaded, the new question is added (3 messages), and <b>all 3<\/b> go to Claude. That's how it \"remembers\".", "extra": "Claude call\n  sends:   3 messages (user, assistant, user)\n  reply:   \"Your name is Ana.\"", "ret": "{\"messages\": [assistant: \"Your name is Ana.\"]}", "state": {"messages": ["user: My name is Ana.", "assistant: Nice to meet you, Ana!", "user: What's my name?", "assistant: Your name is Ana."]}}, {"at": "END", "edge": "chatbot>END", "note": "<code>ask()<\/code> takes <code>result[\"messages\"][-1]<\/code> and joins its text blocks. A different thread (e.g. <code>ben<\/code>) would start empty.", "ret": "ask() \u2192 \"Your name is Ana.\"", "state": {"messages": ["user: My name is Ana.", "assistant: Nice to meet you, Ana!", "user: What's my name?", "assistant: Your name is Ana."]}}], "details": ["Claude has no memory: every call must include the <b>whole<\/b> conversation.", "<code>messages: Annotated[list, operator.add]<\/code> + a checkpointer keep that conversation per thread.", "Save replies with <code>[b.to_dict() for b in response.content]<\/code>: keep every block, thinking included.", "Return a <b>list<\/b> with one message: <code>{\"messages\": [assistant_message]}<\/code>.", "<code>[-1]<\/code> is the newest message; keep only blocks whose <code>type<\/code> is <code>\"text\"<\/code>."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -1517,6 +1612,7 @@ live <em>"What do you sell?"</em>.</p></article>
 <span class="sd">                 +--&gt; END   (Claude answered without asking for a tool)</span>
 
 <span class="sd">Self-check (free, fake Claude):  .venv/Scripts/python module3_tools/exercise.py</span>
+<span class="sd">Free chat (pretend Claude):      .venv/Scripts/python module3_tools/exercise.py fake</span>
 <span class="sd">Live (real Claude):              .venv/Scripts/python module3_tools/exercise.py live</span>
 <span class="sd">"""</span>
 <span class="c1"># --- setup (done for you) ---------------------------------------------------</span>
@@ -1545,10 +1641,6 @@ live <em>"What do you sell?"</em>.</p></article>
     <span class="k">return</span> <span class="n">a</span> <span class="o">*</span> <span class="n">b</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">list_products</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>      <span class="c1"># Bonus 3: no inputs, returns the product names</span>
-    <span class="k">return</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">PRICES</span><span class="p">)</span>       <span class="c1"># looping over a dict gives its keys: "coffee, tea, cake"</span>
-
-
 <span class="c1"># --- The tool descriptions Claude reads ---------------------------------------</span>
 <span class="n">GET_PRICE_TOOL</span> <span class="o">=</span> <span class="p">{</span>   <span class="c1"># done for you: use it as your example</span>
     <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"get_price"</span><span class="p">,</span>
@@ -1566,31 +1658,12 @@ live <em>"What do you sell?"</em>.</p></article>
 <span class="c1">#   name: "multiply"</span>
 <span class="c1">#   description: something like "Multiply two numbers."</span>
 <span class="c1">#   inputs: "a" and "b", both {"type": "number"}, both required</span>
-<span class="n">MULTIPLY_TOOL</span> <span class="o">=</span> <span class="p">{</span>   
-    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"multiply"</span><span class="p">,</span>
-    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Multiply the price times the amount of products"</span><span class="p">,</span>
-    <span class="s2">"input_schema"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
-        <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span>
-            <span class="s2">"a"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Units of product"</span><span class="p">},</span>
-            <span class="s2">"b"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"number"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Price of product"</span><span class="p">},</span>
-        <span class="p">},</span>
-        <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"a"</span><span class="p">,</span><span class="s2">"b"</span><span class="p">],</span>
-    <span class="p">},</span>
-<span class="p">}</span>
+<span class="n">MULTIPLY_TOOL</span> <span class="o">=</span> <span class="p">{}</span>
 
-<span class="c1"># Bonus 3: a tool with NO inputs still needs an input_schema, just with empty properties</span>
-<span class="n">LIST_TOOL</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"list_products"</span><span class="p">,</span>
-    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"List the names of all products the shop sells."</span><span class="p">,</span>
-    <span class="s2">"input_schema"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
-        <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{},</span>
-    <span class="p">},</span>
-<span class="p">}</span>
-
-<span class="n">TOOLS</span> <span class="o">=</span> <span class="p">[</span><span class="n">GET_PRICE_TOOL</span><span class="p">,</span> <span class="n">MULTIPLY_TOOL</span><span class="p">,</span> <span class="n">LIST_TOOL</span><span class="p">]</span>
-<span class="n">TOOL_FUNCTIONS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"get_price"</span><span class="p">:</span> <span class="n">get_price</span><span class="p">,</span> <span class="s2">"multiply"</span><span class="p">:</span> <span class="n">multiply</span><span class="p">,</span> <span class="s2">"list_products"</span><span class="p">:</span> <span class="n">list_products</span><span class="p">}</span>
+<span class="c1"># HINT: every tool needs 3 MATCHING parts: a function, a description in TOOLS (its "name"),</span>
+<span class="c1">#       and an entry in TOOL_FUNCTIONS with exactly the same name -&gt; that function.</span>
+<span class="n">TOOLS</span> <span class="o">=</span> <span class="p">[</span><span class="n">GET_PRICE_TOOL</span><span class="p">,</span> <span class="n">MULTIPLY_TOOL</span><span class="p">]</span>
+<span class="n">TOOL_FUNCTIONS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"get_price"</span><span class="p">:</span> <span class="n">get_price</span><span class="p">,</span> <span class="s2">"multiply"</span><span class="p">:</span> <span class="n">multiply</span><span class="p">}</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
@@ -1600,9 +1673,8 @@ live <em>"What do you sell?"</em>.</p></article>
 <span class="c1"># TODO 2: agent</span>
 <span class="c1">#   Same as Module 2's chatbot, but also pass tools=TOOLS to call_claude.</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">agent</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="n">response</span> <span class="o">=</span> <span class="n">call_claude</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">],</span> <span class="n">system</span><span class="o">=</span><span class="n">SYSTEM_PROMPT</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="n">TOOLS</span><span class="p">)</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span>
-                          <span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span><span class="n">b</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="p">]}]}</span>
+    <span class="k">pass</span>
+
 
 <span class="c1"># TODO 3: tools</span>
 <span class="c1">#   Look at the LAST message (Claude's). For every block with type "tool_use":</span>
@@ -1612,35 +1684,22 @@ live <em>"What do you sell?"</em>.</p></article>
 <span class="c1">#   Return ONE user message with ALL the results:</span>
 <span class="c1">#     {"messages": [{"role": "user", "content": results}]}</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">tools</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="n">last</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">last</span><span class="p">[</span><span class="s2">"content"</span><span class="p">]:</span>
-        <span class="k">if</span> <span class="n">block</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"tool_use"</span><span class="p">:</span>
-            <span class="n">result</span> <span class="o">=</span> <span class="n">TOOL_FUNCTIONS</span><span class="p">[</span><span class="n">block</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]](</span><span class="o">**</span><span class="n">block</span><span class="p">[</span><span class="s2">"input"</span><span class="p">])</span>
-            <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tool_result"</span><span class="p">,</span> <span class="s2">"tool_use_id"</span><span class="p">:</span> <span class="n">block</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="s2">"content"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">result</span><span class="p">)})</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">results</span><span class="p">}]}</span>    
+    <span class="k">pass</span>
 
 
 <span class="c1"># TODO 4: route</span>
 <span class="c1">#   If Claude's last message contains a "tool_use" block -&gt; return "tools"</span>
 <span class="c1">#   Otherwise -&gt; return END</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">route</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-    <span class="n">last</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">block</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"tool_use"</span> <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">last</span><span class="p">[</span><span class="s2">"content"</span><span class="p">]):</span>
-        <span class="k">return</span> <span class="s2">"tools"</span>
-    <span class="k">return</span> <span class="n">END</span>
+    <span class="k">pass</span>
+
 
 <span class="c1"># TODO 5: build the graph:</span>
 <span class="c1">#   START -&gt; agent,  conditional edge from agent using route,  tools -&gt; agent</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_graph</span><span class="p">():</span>
     <span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"agent"</span><span class="p">,</span> <span class="n">agent</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"tools"</span><span class="p">,</span> <span class="n">tools</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"agent"</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span><span class="s2">"agent"</span><span class="p">,</span> <span class="n">route</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"tools"</span><span class="p">,</span> <span class="s2">"agent"</span><span class="p">)</span>
-    <span class="n">graph</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
-    <span class="k">return</span> <span class="n">graph</span>
+
+    <span class="k">return</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
 
 
 <span class="c1"># ---------------------------------------------------------------------------</span>
@@ -2024,6 +2083,36 @@ live <em>"What do you sell?"</em>.</p></article>
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module3_tools">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How the agent loop uses tools (&quot;How much do 3 coffees cost?&quot;)</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>Every tool needs 3 <b>matching</b> parts: the function, its description in <code>TOOLS</code>, and a <code>TOOL_FUNCTIONS</code> entry with the same name (your <code>"list": list</code> bug).</li><li>A <code>tool_result</code> must carry the <code>tool_use_id</code> of the request it answers.</li><li>Several <code>tool_use</code> blocks in one reply → run them all → <b>one</b> user message with all results.</li><li>The router only looks at the <b>last</b> message for <code>tool_use</code> blocks.</li><li>Free chat with a pretend Claude: <code>exercise.py fake</code>.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How the agent loop uses tools (\"How much do 3 coffees cost?\")", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 0, "term": true}, {"id": "agent", "label": "agent", "sub": "asks Claude + TOOLS", "col": 1, "row": 0}, {"id": "tools", "label": "tools", "sub": "runs the functions", "col": 2, "row": 0}, {"id": "END", "label": "END", "col": 1, "row": 1, "term": true}], "edges": [{"from": "START", "to": "agent"}, {"from": "agent", "to": "tools", "label": "tool_use"}, {"from": "tools", "to": "agent", "label": "results"}, {"from": "agent", "to": "END", "dashed": true, "label": "no tool_use"}], "keys": ["messages"], "steps": [{"at": "START", "note": "The conversation starts with the question.", "ret": "\u2014", "state": {"messages": ["user: How much do 3 coffees cost?"]}}, {"at": "agent", "edge": "START>agent", "note": "<b>agent<\/b> sends all messages and the tool descriptions. Claude can't know the price, so it asks for a tool.", "extra": "Claude call #1\n  tools offered: get_price, multiply\n  reply: tool_use get_price(product=\"coffee\")   id toolu_1", "ret": "[assistant: tool_use get_price]", "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee) \u00b7 toolu_1"]}}, {"at": "tools", "edge": "agent>tools", "note": "The router sees a <code>tool_use<\/code> block, so <b>tools<\/b> runs <code>TOOL_FUNCTIONS[\"get_price\"](**input)<\/code> and answers with the <b>same id<\/b>.", "ret": "[user: tool_result 4.5 \u00b7 toolu_1]", "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee) \u00b7 toolu_1", "user: tool_result \"4.5\" \u00b7 toolu_1"]}}, {"at": "agent", "edge": "tools>agent", "note": "Back to <b>agent<\/b> with 3 messages. Claude now asks for the math.", "extra": "Claude call #2\n  sends 3 messages\n  reply: tool_use multiply(a=4.5, b=3)   id toolu_2", "ret": "[assistant: tool_use multiply]", "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee) \u00b7 toolu_1", "user: tool_result \"4.5\" \u00b7 toolu_1", "assistant: tool_use multiply(4.5, 3) \u00b7 toolu_2"]}}, {"at": "tools", "edge": "agent>tools", "note": "<b>tools<\/b> runs <code>multiply<\/code>.", "ret": "[user: tool_result 13.5 \u00b7 toolu_2]", "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee) \u00b7 toolu_1", "user: tool_result \"4.5\" \u00b7 toolu_1", "assistant: tool_use multiply(4.5, 3) \u00b7 toolu_2", "user: tool_result \"13.5\" \u00b7 toolu_2"]}}, {"at": "agent", "edge": "tools>agent", "note": "Claude has everything and answers with text.", "extra": "Claude call #3\n  sends 5 messages\n  reply: \"3 coffees cost $13.50.\"", "ret": "[assistant: \"3 coffees cost $13.50.\"]", "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee) \u00b7 toolu_1", "user: tool_result \"4.5\" \u00b7 toolu_1", "assistant: tool_use multiply(4.5, 3) \u00b7 toolu_2", "user: tool_result \"13.5\" \u00b7 toolu_2", "assistant: 3 coffees cost $13.50."]}}, {"at": "END", "edge": "agent>END", "note": "No <code>tool_use<\/code> in the last message, so the router returns <b>END<\/b>. This loop is the core of every AI agent.", "ret": "final state", "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee) \u00b7 toolu_1", "user: tool_result \"4.5\" \u00b7 toolu_1", "assistant: tool_use multiply(4.5, 3) \u00b7 toolu_2", "user: tool_result \"13.5\" \u00b7 toolu_2", "assistant: 3 coffees cost $13.50."]}}], "details": ["Every tool needs 3 <b>matching<\/b> parts: the function, its description in <code>TOOLS<\/code>, and a <code>TOOL_FUNCTIONS<\/code> entry with the same name (your <code>\"list\": list<\/code> bug).", "A <code>tool_result<\/code> must carry the <code>tool_use_id<\/code> of the request it answers.", "Several <code>tool_use<\/code> blocks in one reply \u2192 run them all \u2192 <b>one<\/b> user message with all results.", "The router only looks at the <b>last<\/b> message for <code>tool_use<\/code> blocks.", "Free chat with a pretend Claude: <code>exercise.py fake<\/code>."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -2143,6 +2232,7 @@ descriptions are done for you. Your job, in <a href="vscode-rel:module4_human_ap
 <span class="sd">The shop assistant from Module 3, plus a risky tool (place_order) that needs a human "yes".</span>
 
 <span class="sd">Self-check (free, fake Claude):  .venv/Scripts/python module4_human_approval/exercise.py</span>
+<span class="sd">Free chat (pretend Claude):      .venv/Scripts/python module4_human_approval/exercise.py fake</span>
 <span class="sd">Live (real Claude):              .venv/Scripts/python module4_human_approval/exercise.py live</span>
 <span class="sd">"""</span>
 <span class="c1"># --- setup (done for you) ---------------------------------------------------</span>
@@ -2213,21 +2303,11 @@ descriptions are done for you. Your job, in <a href="vscode-rel:module4_human_ap
 <span class="c1">#       {"type": "tool_result", "tool_use_id": block["id"],</span>
 <span class="c1">#        "content": "The customer declined this order. Do not place it.", "is_error": True}</span>
 <span class="c1">#   Other tools (get_price) run without asking.</span>
+<span class="c1">#   HINT: watch your indentation: the lines that RUN the tool must run for EVERY tool,</span>
+<span class="c1">#         not only inside the `if block["name"] == "place_order":`</span>
+<span class="c1">#   HINT: `continue` skips the rest of this round of the loop (handy after a "no")</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">tools</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="n">last</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">last</span><span class="p">[</span><span class="s2">"content"</span><span class="p">]:</span>
-        <span class="k">if</span> <span class="n">block</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"tool_use"</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">block</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"place_order"</span><span class="p">:</span>
-                <span class="n">quantity</span> <span class="o">=</span> <span class="n">block</span><span class="p">[</span><span class="s2">"input"</span><span class="p">][</span><span class="s2">"quantity"</span><span class="p">]</span>
-                <span class="n">product</span> <span class="o">=</span> <span class="n">block</span><span class="p">[</span><span class="s2">"input"</span><span class="p">][</span><span class="s2">"product"</span><span class="p">]</span>
-                <span class="n">answer</span> <span class="o">=</span> <span class="n">interrupt</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Claude wants to order </span><span class="si">{</span><span class="n">quantity</span><span class="si">}</span><span class="s2"> x </span><span class="si">{</span><span class="n">product</span><span class="si">}</span><span class="s2">. Approve? (yes/no)"</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">answer</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">"yes"</span><span class="p">:</span>
-                    <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tool_result"</span><span class="p">,</span> <span class="s2">"tool_use_id"</span><span class="p">:</span> <span class="n">block</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span><span class="s2">"content"</span><span class="p">:</span> <span class="s2">"The customer declined this order. Do not place it."</span><span class="p">,</span> <span class="s2">"is_error"</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
-                    <span class="k">continue</span>
-            <span class="n">result</span> <span class="o">=</span> <span class="n">TOOL_FUNCTIONS</span><span class="p">[</span><span class="n">block</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]](</span><span class="o">**</span><span class="n">block</span><span class="p">[</span><span class="s2">"input"</span><span class="p">])</span>
-            <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tool_result"</span><span class="p">,</span> <span class="s2">"tool_use_id"</span><span class="p">:</span> <span class="n">block</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="s2">"content"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">result</span><span class="p">)})</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">results</span><span class="p">}]}</span>    
+    <span class="k">pass</span>
 
 
 <span class="c1"># TODO 2: compile WITH a checkpointer (interrupt needs somewhere to save the paused graph)</span>
@@ -2238,7 +2318,7 @@ descriptions are done for you. Your job, in <a href="vscode-rel:module4_human_ap
     <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"agent"</span><span class="p">)</span>
     <span class="n">builder</span><span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span><span class="s2">"agent"</span><span class="p">,</span> <span class="n">route</span><span class="p">)</span>
     <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"tools"</span><span class="p">,</span> <span class="s2">"agent"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">())</span>
+    <span class="k">return</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
 
 
 <span class="c1"># TODO 3: chat_turn</span>
@@ -2251,14 +2331,8 @@ descriptions are done for you. Your job, in <a href="vscode-rel:module4_human_ap
 <span class="c1">#          result = graph.invoke(Command(resume=answer), config)</span>
 <span class="c1">#   4. return the text of the last message (like ask() in Module 2)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">chat_turn</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">thread</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">approve</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-    <span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">thread</span><span class="p">}}</span>
-    <span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">text</span><span class="p">}]},</span> <span class="n">config</span><span class="p">)</span>
-    <span class="k">while</span> <span class="s2">"__interrupt__"</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
-        <span class="n">question</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"__interrupt__"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">value</span>
-        <span class="n">answer</span> <span class="o">=</span> <span class="n">approve</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>        <span class="c1"># approve is a function that asks the person</span>
-        <span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="n">answer</span><span class="p">),</span> <span class="n">config</span><span class="p">)</span>
-    <span class="n">last</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-    <span class="k">return</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">last</span><span class="p">[</span><span class="s2">"content"</span><span class="p">]</span> <span class="k">if</span> <span class="n">b</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"text"</span><span class="p">)</span>
+    <span class="k">pass</span>
+
 
 <span class="c1"># ---------------------------------------------------------------------------</span>
 <span class="c1"># Running this file: don't edit below this line.</span>
@@ -2619,6 +2693,36 @@ descriptions are done for you. Your job, in <a href="vscode-rel:module4_human_ap
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module4_human_approval">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How an order waits for your &quot;yes&quot; (&quot;order 2 coffees&quot;)</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li><code>interrupt()</code> needs a <b>checkpointer</b>: the pause is just a saved state.</li><li>On resume the node re-runs <b>from the top</b>: code above <code>interrupt()</code> runs twice, so keep risky actions after it.</li><li>Every tool must run, not only the one inside the <code>if</code> (your indentation bug made <code>get_price</code> loop forever).</li><li>A declined order still gets a <code>tool_result</code> (with <code>is_error: True</code>), so Claude isn't left waiting.</li><li><code>chat_turn</code>'s <code>while</code> loop handles any number of approvals in one turn.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How an order waits for your \"yes\" (\"order 2 coffees\")", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 0, "term": true}, {"id": "agent", "label": "agent", "col": 1, "row": 0}, {"id": "tools", "label": "tools", "sub": "interrupt() for orders", "col": 2, "row": 0}, {"id": "pause", "label": "paused", "sub": "state saved", "col": 3, "row": 0}, {"id": "END", "label": "END", "col": 1, "row": 1, "term": true}], "edges": [{"from": "START", "to": "agent"}, {"from": "agent", "to": "tools", "label": "tool_use"}, {"from": "tools", "to": "agent", "label": "results"}, {"from": "tools", "to": "pause", "dashed": true, "label": "interrupt"}, {"from": "pause", "to": "tools", "dashed": true, "label": "Command(resume)"}, {"from": "agent", "to": "END", "dashed": true}], "keys": ["messages", "ORDERS", "chat_turn"], "steps": [{"at": "agent", "edge": "START>agent", "note": "<b>agent<\/b> sends the question; Claude asks to place an order.", "extra": "Claude reply: tool_use place_order(product=\"coffee\", quantity=2)", "ret": "[assistant: tool_use place_order]", "state": {"messages": ["user: order 2 coffees", "assistant: tool_use place_order(coffee, 2)"], "ORDERS": "[]", "chat_turn": "graph.invoke(...) running"}}, {"at": "pause", "edge": "tools>pause", "note": "<b>tools<\/b> reaches <code>interrupt(\"... Approve? (yes/no)\")<\/code>. The graph <b>stops<\/b> and the checkpointer saves everything. <code>invoke()<\/code> returns early with <code>\"__interrupt__\"<\/code>.", "ret": "result[\"__interrupt__\"][0].value = \"Claude wants to order 2 x coffee. Approve? (yes/no)\"", "state": {"messages": ["user: order 2 coffees", "assistant: tool_use place_order(coffee, 2)"], "ORDERS": "[]", "chat_turn": "while \"__interrupt__\" in result \u2192 approve(question)"}}, {"at": "tools", "edge": "pause>tools", "note": "The person answers <code>yes<\/code>. <code>Command(resume=\"yes\")<\/code> restarts <b>tools from its first line<\/b>; this time <code>interrupt()<\/code> returns \"yes\" and <code>place_order<\/code> runs.", "ret": "[user: tool_result \"Order #1 placed: 2 x coffee\"]", "state": {"messages": ["user: order 2 coffees", "assistant: tool_use place_order(coffee, 2)", "user: tool_result Order #1 placed"], "ORDERS": "[(\"coffee\", 2)]", "chat_turn": "graph.invoke(Command(resume=\"yes\"), config)"}}, {"at": "agent", "edge": "tools>agent", "note": "<b>agent<\/b> lets Claude confirm.", "extra": "Claude reply: \"Done! Your 2 coffees are ordered.\"", "ret": "[assistant: \"Done! ...\"]", "state": {"messages": ["user: order 2 coffees", "assistant: tool_use place_order(coffee, 2)", "user: tool_result Order #1 placed", "assistant: Done! Your 2 coffees are ordered."], "ORDERS": "[(\"coffee\", 2)]", "chat_turn": "no \"__interrupt__\" \u2192 leave the while loop"}}, {"at": "END", "edge": "agent>END", "note": "<b>END<\/b>. Had the answer been \"no\", tools would add a <code>tool_result<\/code> with <code>is_error: True<\/code> and skip the order with <code>continue<\/code>.", "ret": "chat_turn \u2192 \"Done! Your 2 coffees are ordered.\"", "state": {"messages": ["user: order 2 coffees", "assistant: tool_use place_order(coffee, 2)", "user: tool_result Order #1 placed", "assistant: Done! Your 2 coffees are ordered."], "ORDERS": "[(\"coffee\", 2)]", "chat_turn": "returns the last text"}}], "details": ["<code>interrupt()<\/code> needs a <b>checkpointer<\/b>: the pause is just a saved state.", "On resume the node re-runs <b>from the top<\/b>: code above <code>interrupt()<\/code> runs twice, so keep risky actions after it.", "Every tool must run, not only the one inside the <code>if<\/code> (your indentation bug made <code>get_price<\/code> loop forever).", "A declined order still gets a <code>tool_result<\/code> (with <code>is_error: True<\/code>), so Claude isn't left waiting.", "<code>chat_turn<\/code>'s <code>while<\/code> loop handles any number of approvals in one turn."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -2785,6 +2889,7 @@ checkpointers, LLM nodes, tools and interrupts</strong>. Ideas for Course 3, whe
 <span class="sd">                 +--&gt; END</span>
 
 <span class="sd">Self-check (free, fake Claude):  .venv/Scripts/python final_challenge/exercise.py</span>
+<span class="sd">Free chat (pretend Claude):      .venv/Scripts/python final_challenge/exercise.py fake</span>
 <span class="sd">Live (real Claude):              .venv/Scripts/python final_challenge/exercise.py live</span>
 <span class="sd">"""</span>
 <span class="c1"># --- setup (done for you) ---------------------------------------------------</span>
@@ -2804,7 +2909,7 @@ checkpointers, LLM nodes, tools and interrupts</strong>. Ideas for Course 3, whe
 <span class="n">SYSTEM_PROMPT</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"You are a to-do list assistant. Always use the tools to read or change the list; "</span>
                  <span class="s2">"never make up its contents. Keep replies short."</span><span class="p">)</span>
 
-<span class="c1"># HINTS for the tool functions:</span>
+<span class="c1"># HINTS for the tool functions (you can write add_todo, remove_todo and list_todos up here):</span>
 <span class="c1">#   - The list lives in the STATE, not in a global variable, so the functions can't "find" it.</span>
 <span class="c1">#     Hand it to them as their FIRST parameter:  def add_todo(todos, task): ...</span>
 <span class="c1">#     A list passed to a function is NOT copied: .append() / .pop() / del inside the</span>
@@ -2814,46 +2919,17 @@ checkpointers, LLM nodes, tools and interrupts</strong>. Ideas for Course 3, whe
 <span class="c1">#   - Removing by position:  removed = todos.pop(i)   (removes AND gives it back)</span>
 <span class="c1">#                        or  del todos[i]          (removes, gives nothing back)</span>
 <span class="c1">#   - People count from 1, Python counts from 0: "remove #1" means index 0 -&gt; number - 1</span>
-<span class="c1">#   - list_todos is a TOOL function now, not a node: it takes `todos` and returns text like</span>
+<span class="c1">#   - list_todos is a TOOL function: it takes `todos` and returns text like</span>
 <span class="c1">#     "1. buy milk\n2. call mom"  (enumerate(todos, start=1) gives you 1, 2, 3...)</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">add_todo</span><span class="p">(</span><span class="n">todos</span> <span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">task</span> <span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-    <span class="n">todos</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>                
-    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Added: </span><span class="si">{</span><span class="n">task</span><span class="si">}</span><span class="s2">"</span>   
-
-<span class="k">def</span><span class="w"> </span><span class="nf">remove_todo</span><span class="p">(</span><span class="n">todos</span> <span class="p">:</span> <span class="nb">list</span><span class="p">,</span>  <span class="n">number</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-    <span class="n">item_removed</span> <span class="o">=</span> <span class="n">todos</span><span class="p">[</span><span class="n">number</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-    <span class="k">del</span> <span class="n">todos</span><span class="p">[</span><span class="n">number</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-    <span class="k">return</span> <span class="sa">f</span><span class="s2">"Removed: </span><span class="si">{</span><span class="n">item_removed</span><span class="si">}</span><span class="s2">"</span>
-
-<span class="k">def</span><span class="w"> </span><span class="nf">list_todos</span><span class="p">(</span><span class="n">todos</span> <span class="p">:</span> <span class="nb">list</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-    <span class="k">if</span> <span class="n">todos</span> <span class="o">!=</span><span class="p">[]:</span>
-        <span class="n">lines</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">todo</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">todos</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>   <span class="c1"># enumerate gives you 1, 2, 3...</span>
-           <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">. </span><span class="si">{</span><span class="n">todo</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-        <span class="n">reply</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">reply</span>                 
-    <span class="k">return</span> <span class="s2">"The list is empty."</span>
 
 
 <span class="c1"># TODO 1: describe the three tools (see the table in LESSON.md):</span>
 <span class="c1">#   add_todo (task: string), list_todos (no inputs), remove_todo (number: integer)</span>
 <span class="c1">#   HINT: every tool needs 3 MATCHING parts: a function, a description here (its "name"),</span>
-<span class="c1">#         and an entry in TOOL_FUNCTIONS with exactly the same name -&gt; that function.</span>
+<span class="c1">#         and an entry in a TOOL_FUNCTIONS dict with exactly the same name -&gt; that function.</span>
 <span class="c1">#   HINT: a tool with no inputs still needs:  "input_schema": {"type": "object", "properties": {}}</span>
-<span class="n">TOOLS</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"add_todo"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Add a task to the todo list."</span><span class="p">,</span>
-     <span class="s2">"input_schema"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span> <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"task"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">}},</span>
-                      <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"task"</span><span class="p">]}},</span>
-    <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"remove_todo"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Remove a task from todo list after an approval"</span><span class="p">,</span>
-     <span class="s2">"input_schema"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span>
-                      <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"number"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"integer"</span><span class="p">}},</span>
-                      <span class="s2">"required"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"number"</span><span class="p">]}},</span>
-    <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"list_todos"</span><span class="p">,</span><span class="s2">"description"</span><span class="p">:</span> <span class="s2">"List all the todos."</span><span class="p">,</span>
-    <span class="s2">"input_schema"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span> <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{}},</span>
-<span class="p">}</span>   
-<span class="p">]</span>
+<span class="n">TOOLS</span> <span class="o">=</span> <span class="p">[]</span>
 
-<span class="n">TOOL_FUNCTIONS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"add_todo"</span><span class="p">:</span> <span class="n">add_todo</span><span class="p">,</span> <span class="s2">"remove_todo"</span><span class="p">:</span> <span class="n">remove_todo</span><span class="p">,</span> <span class="s2">"list_todos"</span><span class="p">:</span> <span class="n">list_todos</span><span class="p">}</span>
 
 <span class="k">class</span><span class="w"> </span><span class="nc">State</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
     <span class="n">messages</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="n">operator</span><span class="o">.</span><span class="n">add</span><span class="p">]</span>
@@ -2862,16 +2938,12 @@ checkpointers, LLM nodes, tools and interrupts</strong>. Ideas for Course 3, whe
 
 <span class="c1"># TODO 2: agent (same as Module 4)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">agent</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="n">response</span> <span class="o">=</span> <span class="n">call_claude</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">],</span> <span class="n">system</span><span class="o">=</span><span class="n">SYSTEM_PROMPT</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="n">TOOLS</span><span class="p">)</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"assistant"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="p">[</span><span class="n">b</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="p">]}]}</span>
-    
+    <span class="k">pass</span>
 
 
 <span class="c1"># TODO 3: route (same as Module 4)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">route</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"tool_use"</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="s2">"content"</span><span class="p">]):</span>
-        <span class="k">return</span> <span class="s2">"tools"</span>
-    <span class="k">return</span> <span class="n">END</span>
+    <span class="k">pass</span>
 
 
 <span class="c1"># TODO 4: tools</span>
@@ -2884,50 +2956,25 @@ checkpointers, LLM nodes, tools and interrupts</strong>. Ideas for Course 3, whe
 <span class="c1">#         TOOL_FUNCTIONS[block["name"]](todos, **block["input"])</span>
 <span class="c1">#   HINT: in the approval question, look up the task with number - 1 (see the hints above)</span>
 <span class="c1">#   HINT: check your indentation: EVERY tool must run, not only the one inside the</span>
-<span class="c1">#         `if block["name"] == "remove_todo":` (that was the Module 4 bug)</span>
+<span class="c1">#         `if block["name"] == "remove_todo":` (that was the Module 4 trap)</span>
 <span class="c1">#   HINT: `continue` skips the rest of this round of the loop, so a declined remove</span>
 <span class="c1">#         never reaches the line that runs the tool</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">tools</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="n">todos</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"todos"</span><span class="p">,</span> <span class="p">[]))</span>
-    <span class="n">last</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">last</span><span class="p">[</span><span class="s2">"content"</span><span class="p">]:</span>
-        <span class="k">if</span> <span class="n">block</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"tool_use"</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">block</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"remove_todo"</span><span class="p">:</span>
-                <span class="n">number</span> <span class="o">=</span> <span class="n">block</span><span class="p">[</span><span class="s2">"input"</span><span class="p">][</span><span class="s2">"number"</span><span class="p">]</span>
-                <span class="n">task</span> <span class="o">=</span> <span class="n">todos</span><span class="p">[</span><span class="n">number</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-                <span class="n">answer</span> <span class="o">=</span> <span class="n">interrupt</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Claude wants to remove #</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2"> '</span><span class="si">{</span><span class="n">task</span><span class="si">}</span><span class="s2">'. Approve? (yes/no)"</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">answer</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">"yes"</span><span class="p">:</span>
-                    <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tool_result"</span><span class="p">,</span> <span class="s2">"tool_use_id"</span><span class="p">:</span> <span class="n">block</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span><span class="s2">"content"</span><span class="p">:</span> <span class="s2">"The user declined. Nothing was removed."</span><span class="p">,</span> <span class="s2">"is_error"</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
-                    <span class="k">continue</span>
-            <span class="n">result</span> <span class="o">=</span> <span class="n">TOOL_FUNCTIONS</span><span class="p">[</span><span class="n">block</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]](</span><span class="n">todos</span><span class="p">,</span><span class="o">**</span><span class="n">block</span><span class="p">[</span><span class="s2">"input"</span><span class="p">])</span>
-            <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tool_result"</span><span class="p">,</span> <span class="s2">"tool_use_id"</span><span class="p">:</span> <span class="n">block</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span> <span class="s2">"content"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">result</span><span class="p">)})</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">results</span><span class="p">}],</span><span class="s2">"todos"</span><span class="p">:</span> <span class="n">todos</span><span class="p">}</span>  
+    <span class="k">pass</span>
 
 
 <span class="c1"># TODO 5: build the graph (with a checkpointer!)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_graph</span><span class="p">():</span>
     <span class="n">builder</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">State</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"agent"</span><span class="p">,</span> <span class="n">agent</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"tools"</span><span class="p">,</span> <span class="n">tools</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"agent"</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_conditional_edges</span><span class="p">(</span><span class="s2">"agent"</span><span class="p">,</span> <span class="n">route</span><span class="p">)</span>
-    <span class="n">builder</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"tools"</span><span class="p">,</span> <span class="s2">"agent"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">checkpointer</span><span class="o">=</span><span class="n">InMemorySaver</span><span class="p">())</span>
+
+    <span class="k">return</span> <span class="n">builder</span><span class="o">.</span><span class="n">compile</span><span class="p">()</span>
 
 
 <span class="c1"># TODO 6: chat_turn (same as Module 4)</span>
 <span class="c1">#   HINT: you can copy your Module 4 chat_turn as it is: invoke, then</span>
 <span class="c1">#         `while "__interrupt__" in result:` ask approve(question) and resume with Command(resume=answer)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">chat_turn</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="n">thread</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">approve</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-    <span class="n">config</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"configurable"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"thread_id"</span><span class="p">:</span> <span class="n">thread</span><span class="p">}}</span>
-    <span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">({</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">text</span><span class="p">}]},</span> <span class="n">config</span><span class="p">)</span>
-    <span class="k">while</span> <span class="s2">"__interrupt__"</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
-        <span class="n">question</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"__interrupt__"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">value</span>
-        <span class="n">answer</span> <span class="o">=</span> <span class="n">approve</span><span class="p">(</span><span class="n">question</span><span class="p">)</span>        <span class="c1"># approve is a function that asks the person</span>
-        <span class="n">result</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">Command</span><span class="p">(</span><span class="n">resume</span><span class="o">=</span><span class="n">answer</span><span class="p">),</span> <span class="n">config</span><span class="p">)</span>
-    <span class="n">last</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-    <span class="k">return</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">last</span><span class="p">[</span><span class="s2">"content"</span><span class="p">]</span> <span class="k">if</span> <span class="n">b</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"text"</span><span class="p">)</span>
+    <span class="k">pass</span>
 
 
 <span class="c1"># ---------------------------------------------------------------------------</span>
@@ -3261,6 +3308,36 @@ checkpointers, LLM nodes, tools and interrupts</strong>. Ideas for Course 3, whe
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="final_challenge">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How the Claude to-do assistant changes its list</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>The list lives in the <b>state</b>: pass it into the tool functions as their first parameter.</li><li>Start <code>tools</code> with <code>todos = list(state.get("todos", []))</code>, a copy.</li><li>People count from 1, Python from 0: use <code>number - 1</code>.</li><li><code>todos</code> has no reducer: <code>tools</code> returns the whole new list.</li><li>Result texts must match exactly ("Removed: buy milk", with the space).</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How the Claude to-do assistant changes its list", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 0, "term": true}, {"id": "agent", "label": "agent", "col": 1, "row": 0}, {"id": "tools", "label": "tools", "sub": "works on a COPY of todos", "col": 2, "row": 0}, {"id": "END", "label": "END", "col": 1, "row": 1, "term": true}], "edges": [{"from": "START", "to": "agent"}, {"from": "agent", "to": "tools", "label": "tool_use"}, {"from": "tools", "to": "agent", "label": "results + todos"}, {"from": "agent", "to": "END", "dashed": true}], "keys": ["messages", "todos"], "steps": [{"at": "agent", "edge": "START>agent", "note": "\"remind me to buy milk and call mom\": Claude asks for <b>two<\/b> tools in one reply.", "extra": "reply: tool_use add_todo(\"buy milk\") + tool_use add_todo(\"call mom\")", "ret": "[assistant: 2 \u00d7 tool_use add_todo]", "state": {"messages": ["user: remind me to buy milk and call mom", "assistant: add_todo(buy milk), add_todo(call mom)"], "todos": []}}, {"at": "tools", "edge": "agent>tools", "note": "<b>tools<\/b> copies the list, passes it as the <b>first parameter<\/b> to each function, and returns both the results and the new list.", "ret": "{\"messages\": [2 tool_results], \"todos\": [\"buy milk\", \"call mom\"]}", "state": {"messages": ["user: remind me to buy milk and call mom", "assistant: add_todo(buy milk), add_todo(call mom)", "user: Added: buy milk | Added: call mom"], "todos": ["buy milk", "call mom"]}}, {"at": "agent", "edge": "tools>agent", "note": "Claude confirms. Later turn: \"remove the first one\" \u2192 <code>remove_todo(number=1)<\/code>.", "extra": "reply: tool_use remove_todo(number=1)", "ret": "[assistant: tool_use remove_todo]", "state": {"messages": ["\u2026", "user: remove the first one", "assistant: tool_use remove_todo(1)"], "todos": ["buy milk", "call mom"]}}, {"at": "tools", "edge": "agent>tools", "note": "<code>interrupt(\"Claude wants to remove #1 'buy milk'. Approve?\")<\/code> \u2192 \"yes\" \u2192 <code>todos.pop(1 - 1)<\/code>. Because the node changed a <b>copy<\/b>, re-running after the interrupt is harmless.", "ret": "{\"todos\": [\"call mom\"]} + tool_result \"Removed: buy milk\"", "state": {"messages": ["\u2026", "user: remove the first one", "assistant: tool_use remove_todo(1)", "user: Removed: buy milk"], "todos": ["call mom"]}}, {"at": "END", "edge": "agent>END", "note": "Claude answers; the checkpointer keeps <code>todos<\/code> for the next message in this thread.", "ret": "final state", "state": {"messages": ["\u2026", "user: Removed: buy milk", "assistant: Removed it."], "todos": ["call mom"]}}], "details": ["The list lives in the <b>state<\/b>: pass it into the tool functions as their first parameter.", "Start <code>tools<\/code> with <code>todos = list(state.get(\"todos\", []))<\/code>, a copy.", "People count from 1, Python from 0: use <code>number - 1<\/code>.", "<code>todos<\/code> has no reducer: <code>tools<\/code> returns the whole new list.", "Result texts must match exactly (\"Removed: buy milk\", with the space)."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
   </main>
@@ -3373,6 +3450,140 @@ function toast(msg) {
 }
 
 show();
+</script>
+
+<script>
+(() => {
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const COLW = 200, ROWH = 86, PADX = 40, PADY = 58;
+
+  function geometry(flow) {
+    const nodes = {};
+    let maxC = 0, maxR = 0;
+    for (const n of flow.nodes) {
+      maxC = Math.max(maxC, n.col); maxR = Math.max(maxR, n.row);
+      // box width follows the text (label ~7.2px per character, sub ~6.4px), between 130 and 188 px
+      const fit = Math.max(n.label.length * 7.2, (n.sub || "").length * 6.4) / 2 + 12;
+      nodes[n.id] = { ...n, cx: PADX + 65 + n.col * COLW, cy: PADY + 26 + n.row * ROWH,
+                      hw: n.term ? 34 : Math.min(94, Math.max(65, Math.ceil(fit))), hh: n.term ? 16 : (n.sub ? 24 : 22) };
+    }
+    return { nodes, w: PADX * 2 + 130 + maxC * COLW, h: PADY * 2 + 52 + maxR * ROWH };
+  }
+
+  function edgePath(f, t) {
+    const bez = (p0, p1, p2, p3) => ({ d: `M${p0[0]},${p0[1]} C${p1[0]},${p1[1]} ${p2[0]},${p2[1]} ${p3[0]},${p3[1]}`,
+      m: [0.125 * p0[0] + 0.375 * p1[0] + 0.375 * p2[0] + 0.125 * p3[0], 0.125 * p0[1] + 0.375 * p1[1] + 0.375 * p2[1] + 0.125 * p3[1]] });
+    if (f.id === t.id) {
+      const a = [f.cx - 22, f.cy - f.hh], b = [f.cx + 22, f.cy - f.hh - 2];
+      const r = bez(a, [a[0] - 14, a[1] - 56], [b[0] + 14, b[1] - 56], b); r.m = [f.cx, f.cy - f.hh - 46]; return r;
+    }
+    if (f.row === t.row && t.col > f.col) {
+      const a = [f.cx + f.hw, f.cy], b = [t.cx - t.hw - 3, t.cy];
+      return { d: `M${a[0]},${a[1]} L${b[0]},${b[1]}`, m: [(a[0] + b[0]) / 2, a[1] - 8] };
+    }
+    if (f.row === t.row && t.col < f.col) {             // back edge: arc ABOVE the boxes
+      const a = [f.cx, f.cy - f.hh], b = [t.cx, t.cy - t.hh - 3];
+      const r = bez(a, [a[0], a[1] - 50], [b[0], b[1] - 50], b); r.m[1] -= 6; return r;
+    }
+    if (f.col === t.col) {
+      const down = t.cy > f.cy;
+      const a = [f.cx, down ? f.cy + f.hh : f.cy - f.hh], b = [t.cx, down ? t.cy - t.hh - 3 : t.cy + t.hh + 3];
+      return { d: `M${a[0]},${a[1]} L${b[0]},${b[1]}`, m: [a[0] + 8, (a[1] + b[1]) / 2 + 4], anchor: "start" };
+    }
+    if (t.col > f.col) {
+      const a = [f.cx + f.hw, f.cy + (t.cy > f.cy ? 6 : -6)], b = [t.cx - t.hw - 3, t.cy], mx = (a[0] + b[0]) / 2;
+      const r = bez(a, [mx, a[1]], [mx, b[1]], b);
+      r.anchor = "end"; r.m = [r.m[0] - 7, r.m[1] + 4];    // label beside the curve, not on it
+      return r;
+    }
+    const a = [f.cx - f.hw, f.cy], b = [t.cx + t.hw + 3, t.cy], mx = (a[0] + b[0]) / 2;
+    return bez(a, [mx, a[1]], [mx, b[1]], b);
+  }
+
+  function draw(el, flow, id) {
+    const g = geometry(flow);
+    let s = `<svg viewBox="0 0 ${g.w} ${g.h}" role="img" aria-label="${esc(flow.title || "")}"><defs>`;
+    for (const on of [false, true]) s += `<marker id="${id}-ah${on ? "on" : ""}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fl-ah${on ? " on" : ""}" d="M0,0 L10,5 L0,10 z"/></marker>`;
+    s += "</defs>";
+    for (const e of flow.edges) {
+      const p = edgePath(g.nodes[e.from], g.nodes[e.to]);
+      s += `<path class="fl-edge${e.dashed ? " dashed" : ""}" data-e="${e.from}>${e.to}" d="${p.d}" marker-end="url(#${id}-ah)"/>`;
+      if (e.label) s += `<text class="fl-lbl" x="${p.m[0]}" y="${p.m[1]}" text-anchor="${p.anchor || "middle"}">${esc(e.label)}</text>`;
+    }
+    for (const n of Object.values(g.nodes)) {
+      if (n.term) {
+        s += `<g data-n="${n.id}"><rect class="fl-term" x="${n.cx - n.hw}" y="${n.cy - n.hh}" width="${n.hw * 2}" height="${n.hh * 2}" rx="${n.hh}"/><text class="fl-term-t" x="${n.cx}" y="${n.cy + 4}" text-anchor="middle">${esc(n.label)}</text></g>`;
+      } else {
+        const two = !!n.sub;
+        s += `<g data-n="${n.id}"><rect class="fl-box" x="${n.cx - n.hw}" y="${n.cy - n.hh}" width="${n.hw * 2}" height="${n.hh * 2}" rx="9"/>` +
+             `<text x="${n.cx}" y="${n.cy + (two ? -2 : 4)}" text-anchor="middle" font-weight="600">${esc(n.label)}</text>` +
+             (two ? `<text class="fl-sub" x="${n.cx}" y="${n.cy + 13}" text-anchor="middle">${esc(n.sub)}</text>` : "") + "</g>";
+      }
+    }
+    el.innerHTML = s + "</svg>";
+  }
+
+  function valueHTML(now, was) {
+    if (Array.isArray(now)) {
+      const before = Array.isArray(was) ? was.length : 0;
+      if (!now.length) return "[ ]  (empty list)";
+      return `<div class="flow-list">${now.map((v, k) => `<div class="flow-item${was !== undefined && k >= before ? " new" : ""}">[${k}] ${esc(v)}</div>`).join("")}</div>`;
+    }
+    return esc(now);
+  }
+
+  function setup(widget) {
+    const flow = JSON.parse(widget.querySelector(".flow-data").textContent);
+    const id = "fw-" + widget.dataset.id;
+    const q = (c) => widget.querySelector(c);
+    draw(q(".flow-graph"), flow, id);
+    const keys = flow.keys || Object.keys(flow.steps[0].state || {});
+    let i = 0, timer = null;
+
+    function render() {
+      const st = flow.steps[i], prev = i ? flow.steps[i - 1] : null;
+      const at = [].concat(st.at || []);
+      const seen = new Set(flow.steps.slice(0, i).flatMap((x) => [].concat(x.at || [])));
+      widget.querySelectorAll("g[data-n]").forEach((g) => {
+        g.classList.toggle("on", at.includes(g.dataset.n));
+        g.classList.toggle("done", seen.has(g.dataset.n) && !at.includes(g.dataset.n));
+      });
+      widget.querySelectorAll(".fl-edge").forEach((p) => {
+        const on = p.dataset.e === st.edge;
+        p.classList.toggle("on", on);
+        p.setAttribute("marker-end", `url(#${id}-ah${on ? "on" : ""})`);
+      });
+      q(".flow-note").innerHTML = st.note || "";
+      q(".flow-ret").textContent = st.ret || "—";
+      q(".flow-extra-wrap").hidden = !st.extra;
+      q(".flow-extra").innerHTML = st.extra ? esc(st.extra) : "";
+      const rows = keys.map((k) => {
+        const now = (st.state || {})[k], was = prev ? (prev.state || {})[k] : undefined;
+        if (now === undefined) return "";
+        let cls = "";
+        if (prev && JSON.stringify(now) !== JSON.stringify(was)) cls = (was === undefined || was === "—") ? "added" : "changed";
+        if (Array.isArray(now)) cls = "";
+        return `<tr class="${cls}"><td>${esc(k)}</td><td>${valueHTML(now, prev ? was : undefined)}</td></tr>`;
+      }).join("");
+      q(".flow-state").innerHTML = `<table>${rows}</table>`;
+      q(".flow-count").textContent = `step ${i + 1} / ${flow.steps.length}`;
+      q(".flow-prev").disabled = i === 0;
+      q(".flow-next").disabled = i === flow.steps.length - 1;
+    }
+    const stop = () => { clearInterval(timer); timer = null; q(".flow-play").textContent = "Play"; };
+    q(".flow-next").addEventListener("click", () => { stop(); if (i < flow.steps.length - 1) { i++; render(); } });
+    q(".flow-prev").addEventListener("click", () => { stop(); if (i > 0) { i--; render(); } });
+    q(".flow-reset").addEventListener("click", () => { stop(); i = 0; render(); });
+    q(".flow-play").addEventListener("click", () => {
+      if (timer) return stop();
+      if (i === flow.steps.length - 1) i = 0;
+      render(); q(".flow-play").textContent = "Pause";
+      timer = setInterval(() => { if (i < flow.steps.length - 1) { i++; render(); } else stop(); }, 2200);
+    });
+    render();
+  }
+  document.querySelectorAll(".flow-widget").forEach(setup);
+})();
 </script>
 </body>
 </html>

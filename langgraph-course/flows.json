@@ -1,0 +1,227 @@
+{
+  "module0_warmup": {
+    "title": "How a node's update is merged into the state",
+    "intro": "No graph yet: this is the one operation LangGraph repeats after every node. Press <b>Next</b> to follow it.",
+    "nodes": [
+      {"id": "order", "label": "order (dict)", "col": 0, "row": 0},
+      {"id": "add_tax", "label": "add_tax", "sub": "returns only changes", "col": 1, "row": 0},
+      {"id": "merge", "label": "merge", "sub": "{**state, **update}", "col": 2, "row": 0},
+      {"id": "END", "label": "result", "col": 3, "row": 0, "term": true}
+    ],
+    "edges": [
+      {"from": "order", "to": "add_tax", "label": "state"},
+      {"from": "add_tax", "to": "merge", "label": "update"},
+      {"from": "merge", "to": "END"}
+    ],
+    "keys": ["item", "price", "total"],
+    "steps": [
+      {"at": "order", "note": "The <b>state</b> is a plain dict whose shape is described by the <code>Order</code> TypedDict.", "ret": "—",
+       "state": {"item": "\"coffee\"", "price": "100.0", "total": "0.0"}},
+      {"at": "add_tax", "edge": "order>add_tax", "note": "<b>add_tax</b> reads the price and returns a SMALL dict with only the key it changed. The state itself is not touched yet.", "ret": "{\"total\": 119.0}",
+       "state": {"item": "\"coffee\"", "price": "100.0", "total": "0.0"}},
+      {"at": "merge", "edge": "add_tax>merge", "note": "<b>merge</b> copies everything from the state, then overwrites with the update. Later keys win, so <code>total</code> becomes 119.0.", "ret": "{**state, **update}",
+       "state": {"item": "\"coffee\"", "price": "100.0", "total": "119.0"}},
+      {"at": "END", "edge": "merge>END", "note": "This is exactly what LangGraph does after <b>every</b> node: state + the node's small update = the new state.", "ret": "{\"item\": \"coffee\", \"price\": 100.0, \"total\": 119.0}",
+       "state": {"item": "\"coffee\"", "price": "100.0", "total": "119.0"}}
+    ],
+    "details": [
+      "A <code>TypedDict</code> only describes the keys; at runtime the state is an ordinary <code>dict</code>.",
+      "A node returns <b>only the keys it changed</b>, never the whole state.",
+      "<code>{**a, **b}</code> copies <code>a</code>, then <code>b</code> overwrites: the update always wins.",
+      "A function without <code>return</code> gives back <code>None</code> (this bites again in Module 1)."
+    ]
+  },
+
+  "module1_first_graph": {
+    "title": "How the greeter graph runs",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 0, "term": true},
+      {"id": "make_greeting", "label": "make_greeting", "col": 1, "row": 0},
+      {"id": "shout", "label": "shout", "col": 2, "row": 0},
+      {"id": "END", "label": "END", "col": 3, "row": 0, "term": true}
+    ],
+    "edges": [
+      {"from": "START", "to": "make_greeting"},
+      {"from": "make_greeting", "to": "shout"},
+      {"from": "shout", "to": "END"}
+    ],
+    "keys": ["name", "greeting", "loud"],
+    "steps": [
+      {"at": "START", "note": "<code>graph.invoke({\"name\": \"toni\"})</code> creates the state from your input. The other keys don't exist yet.", "ret": "—",
+       "state": {"name": "\"toni\"", "greeting": "—", "loud": "—"}},
+      {"at": "make_greeting", "edge": "START>make_greeting", "note": "<b>make_greeting</b> capitalizes the name and returns only <code>greeting</code>.", "ret": "{\"greeting\": \"Hello, Toni!\"}",
+       "state": {"name": "\"toni\"", "greeting": "\"Hello, Toni!\"", "loud": "—"}},
+      {"at": "shout", "edge": "make_greeting>shout", "note": "<b>shout</b> sees the greeting the previous node wrote, and changes two keys in one return.", "ret": "{\"greeting\": \"HELLO, TONI!\", \"loud\": True}",
+       "state": {"name": "\"toni\"", "greeting": "\"HELLO, TONI!\"", "loud": "True"}},
+      {"at": "END", "edge": "shout>END", "note": "<b>END</b>: <code>invoke()</code> returns the final state.", "ret": "{\"name\": \"toni\", \"greeting\": \"HELLO, TONI!\", \"loud\": True}",
+       "state": {"name": "\"toni\"", "greeting": "\"HELLO, TONI!\"", "loud": "True"}}
+    ],
+    "details": [
+      "The 5 steps of every graph: State → nodes → <code>StateGraph(State)</code> → <code>add_node</code>/<code>add_edge</code> → <code>compile()</code> + <code>invoke()</code>.",
+      "Without <code>add_edge(START, ...)</code> the graph has no entry point and won't compile.",
+      "Pass the function itself: <code>add_node(\"shout\", shout)</code>, not <code>shout()</code>.",
+      "<code>build_graph()</code> must <b>return</b> the compiled graph. Printing it isn't enough (your Module 1 bug).",
+      "<code>print(graph.get_graph().draw_mermaid())</code> prints a diagram you can paste into mermaid.live."
+    ]
+  },
+
+  "module2_decisions": {
+    "title": "How the support router decides",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 1, "term": true},
+      {"id": "classify", "label": "classify", "col": 1, "row": 1},
+      {"id": "billing", "label": "billing", "col": 2, "row": 0},
+      {"id": "tech", "label": "tech", "col": 2, "row": 1},
+      {"id": "general", "label": "general", "col": 2, "row": 2},
+      {"id": "END", "label": "END", "col": 3, "row": 1, "term": true}
+    ],
+    "edges": [
+      {"from": "START", "to": "classify"},
+      {"from": "classify", "to": "billing", "dashed": true, "label": "\"billing\""},
+      {"from": "classify", "to": "tech", "dashed": true},
+      {"from": "classify", "to": "general", "dashed": true, "label": "\"general\""},
+      {"from": "billing", "to": "END"},
+      {"from": "tech", "to": "END"},
+      {"from": "general", "to": "END"}
+    ],
+    "keys": ["message", "department", "reply"],
+    "steps": [
+      {"at": "START", "note": "The input is the customer's message.", "ret": "—",
+       "state": {"message": "\"My invoice is wrong\"", "department": "—", "reply": "—"}},
+      {"at": "classify", "edge": "START>classify", "note": "<b>classify</b> lowercases the message and finds <i>invoice</i>, so the department is billing.", "ret": "{\"department\": \"billing\"}",
+       "state": {"message": "\"My invoice is wrong\"", "department": "\"billing\"", "reply": "—"}},
+      {"at": "billing", "edge": "classify>billing", "note": "The <b>router</b> <code>route(state)</code> reads <code>department</code> and returns the node name <code>\"billing\"</code>. Routers only read; the dashed edge it chose lights up.", "ret": "route() → \"billing\"",
+       "state": {"message": "\"My invoice is wrong\"", "department": "\"billing\"", "reply": "—"}},
+      {"at": "billing", "note": "<b>billing</b> writes the reply.", "ret": "{\"reply\": \"Billing team: ...\"}",
+       "state": {"message": "\"My invoice is wrong\"", "department": "\"billing\"", "reply": "\"Billing team: ...\""}},
+      {"at": "END", "edge": "billing>END", "note": "<b>END</b>. Only one branch ran; tech and general were skipped.", "ret": "final state",
+       "state": {"message": "\"My invoice is wrong\"", "department": "\"billing\"", "reply": "\"Billing team: ...\""}}
+    ],
+    "details": [
+      "A router function returns the <b>name</b> of the next node and never changes the state.",
+      "<code>add_conditional_edges(\"classify\", route)</code> replaces the normal edge out of classify.",
+      "Lowercase before checking: <code>\"refund\" in message.lower()</code>.",
+      "<code>State</code> (capital S) is the class; <code>state</code> is the real data. Mixing them up was your billing bug.",
+      "Give the router a <code>Literal[...]</code> return type so the Mermaid drawing shows the dashed edges."
+    ]
+  },
+
+  "module3_loops": {
+    "title": "How the guessing loop runs (secret = 37)",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 1, "term": true},
+      {"id": "guess", "label": "guess", "col": 1, "row": 1},
+      {"id": "celebrate", "label": "celebrate", "col": 2, "row": 0},
+      {"id": "give_up", "label": "give_up", "col": 2, "row": 2},
+      {"id": "END", "label": "END", "col": 3, "row": 1, "term": true}
+    ],
+    "edges": [
+      {"from": "START", "to": "guess"},
+      {"from": "guess", "to": "guess", "dashed": true, "label": "not found, attempts left"},
+      {"from": "guess", "to": "celebrate", "dashed": true, "label": "found"},
+      {"from": "guess", "to": "give_up", "dashed": true, "label": "out of attempts"},
+      {"from": "celebrate", "to": "END"},
+      {"from": "give_up", "to": "END"}
+    ],
+    "keys": ["secret", "low", "high", "attempts", "guess", "history", "result"],
+    "steps": [
+      {"at": "START", "note": "Start: the range is 1–100, no attempts yet. <code>guess</code> and <code>history</code> don't exist yet.", "ret": "—",
+       "state": {"secret": "37", "low": "1", "high": "100", "attempts": "0", "guess": "—", "history": "—", "result": "—"}},
+      {"at": "guess", "edge": "START>guess", "note": "Attempt 1: middle of 1–100 is 50, too high, so <code>high</code> becomes 49. Router: not found, attempts left, so <b>loop back</b>.", "ret": "{\"guess\": 50, \"attempts\": 1, \"low\": 1, \"high\": 49, \"history\": \"50... \"}",
+       "state": {"secret": "37", "low": "1", "high": "49", "attempts": "1", "guess": "50", "history": "\"50... \"", "result": "—"}},
+      {"at": "guess", "edge": "guess>guess", "note": "Attempt 2: middle of 1–49 is 25, too low, so <code>low</code> becomes 26. Loop again.", "ret": "{\"guess\": 25, \"attempts\": 2, \"low\": 26, ...}",
+       "state": {"secret": "37", "low": "26", "high": "49", "attempts": "2", "guess": "25", "history": "\"50... 25... \"", "result": "—"}},
+      {"at": "guess", "edge": "guess>guess", "note": "Attempt 3: middle of 26–49 is 37, which is the secret. The router checks <b>found first</b>, so it exits to celebrate.", "ret": "{\"guess\": 37, \"attempts\": 3, ...}",
+       "state": {"secret": "37", "low": "26", "high": "49", "attempts": "3", "guess": "37", "history": "\"50... 25... 37... \"", "result": "—"}},
+      {"at": "celebrate", "edge": "guess>celebrate", "note": "<b>celebrate</b> writes the result.", "ret": "{\"result\": \"Found 37 in 3 attempts\"}",
+       "state": {"secret": "37", "low": "26", "high": "49", "attempts": "3", "guess": "37", "history": "\"50... 25... 37... \"", "result": "\"Found 37 in 3 attempts\""}},
+      {"at": "END", "edge": "celebrate>END", "note": "<b>END</b>. The loop was just a dashed edge pointing back at the same node.", "ret": "final state",
+       "state": {"secret": "37", "low": "26", "high": "49", "attempts": "3", "guess": "37", "history": "\"50... 25... 37... \"", "result": "\"Found 37 in 3 attempts\""}}
+    ],
+    "details": [
+      "The router is the <code>while</code> condition. Check <b>found</b> before <b>out of attempts</b>, or a correct last guess counts as giving up.",
+      "Return only the changed keys. Returning <code>state[\"result\"]</code> before it exists raised your <code>KeyError</code>.",
+      "<code>state.get(\"history\", \"\")</code> safely reads a key that may not exist yet.",
+      "Never write into <code>state[...]</code> inside a node; changes go through <code>return</code>.",
+      "Pass <code>{\"recursion_limit\": 30}</code> to <code>invoke</code> as a safety net against endless loops."
+    ]
+  },
+
+  "module4_memory": {
+    "title": "How the shopping list remembers (two threads)",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 0, "term": true},
+      {"id": "handle", "label": "handle", "sub": "add / show", "col": 1, "row": 0},
+      {"id": "END", "label": "END", "col": 2, "row": 0, "term": true},
+      {"id": "saver", "label": "InMemorySaver", "sub": "one snapshot per thread", "col": 1, "row": 1}
+    ],
+    "edges": [
+      {"from": "START", "to": "handle"},
+      {"from": "handle", "to": "END"},
+      {"from": "handle", "to": "saver", "dashed": true, "label": "saves"}
+    ],
+    "keys": ["thread", "command", "items", "reply"],
+    "steps": [
+      {"at": "handle", "edge": "START>handle", "note": "Thread <b>kitchen</b>, first run: nothing saved yet, so <code>items</code> starts empty. <code>add milk</code> returns <code>[\"milk\"]</code> and the reducer adds it.", "ret": "{\"items\": [\"milk\"], \"reply\": \"Added milk\"}",
+       "state": {"thread": "\"kitchen\"", "command": "\"add milk\"", "items": ["milk"], "reply": "\"Added milk\""}},
+      {"at": "saver", "edge": "handle>saver", "note": "When the run ends, the checkpointer <b>saves</b> the state under thread_id <code>kitchen</code>.", "ret": "snapshot saved",
+       "state": {"thread": "\"kitchen\"", "command": "\"add milk\"", "items": ["milk"], "reply": "\"Added milk\""}},
+      {"at": "handle", "edge": "START>handle", "note": "Thread <b>kitchen</b>, second run: the saved state is <b>loaded first</b>, so <code>add eggs</code> is added to the existing list.", "ret": "{\"items\": [\"eggs\"], \"reply\": \"Added eggs\"}",
+       "state": {"thread": "\"kitchen\"", "command": "\"add eggs\"", "items": ["milk", "eggs"], "reply": "\"Added eggs\""}},
+      {"at": "handle", "edge": "START>handle", "note": "<code>show</code> returns no items, only a reply, so the list stays as it is.", "ret": "{\"reply\": \"Your list: milk, eggs\"}",
+       "state": {"thread": "\"kitchen\"", "command": "\"show\"", "items": ["milk", "eggs"], "reply": "\"Your list: milk, eggs\""}},
+      {"at": "handle", "edge": "START>handle", "note": "A <b>different thread</b> (<code>office</code>) has its own snapshot: its list starts empty.", "ret": "{\"reply\": \"Your list is empty\"}",
+       "state": {"thread": "\"office\"", "command": "\"show\"", "items": [], "reply": "\"Your list is empty\""}}
+    ],
+    "details": [
+      "<code>items: Annotated[list[str], operator.add]</code> means a node's update is <b>added</b> to the list, not swapped in.",
+      "Return the new item <b>in a list</b>: <code>{\"items\": [item]}</code>. A bare string can't be added to a list.",
+      "<code>compile(checkpointer=InMemorySaver())</code> + a <code>thread_id</code> in the config = memory between invokes.",
+      "Same thread_id = same memory; a new thread_id starts fresh.",
+      "<code>InMemorySaver</code> forgets everything when the program stops; databases keep it."
+    ]
+  },
+
+  "final_challenge": {
+    "title": "How the to-do chatbot handles a message",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 1, "term": true},
+      {"id": "classify", "label": "classify", "col": 1, "row": 1},
+      {"id": "greet", "label": "greet", "col": 2, "row": 0},
+      {"id": "add_todo", "label": "add_todo", "col": 2, "row": 1},
+      {"id": "list", "label": "list", "col": 2, "row": 2},
+      {"id": "help", "label": "help", "col": 2, "row": 3},
+      {"id": "END", "label": "END", "col": 3, "row": 1, "term": true}
+    ],
+    "edges": [
+      {"from": "START", "to": "classify"},
+      {"from": "classify", "to": "greet", "dashed": true},
+      {"from": "classify", "to": "add_todo", "dashed": true},
+      {"from": "classify", "to": "list", "dashed": true},
+      {"from": "classify", "to": "help", "dashed": true},
+      {"from": "greet", "to": "END"},
+      {"from": "add_todo", "to": "END"},
+      {"from": "list", "to": "END"},
+      {"from": "help", "to": "END"}
+    ],
+    "keys": ["text", "intent", "todos", "reply"],
+    "steps": [
+      {"at": "START", "note": "The <code>while True</code> chat loop sends <code>todo buy coffee</code>. Same thread as before, so earlier todos are loaded (none yet).", "ret": "—",
+       "state": {"text": "\"todo buy coffee\"", "intent": "—", "todos": [], "reply": "—"}},
+      {"at": "classify", "edge": "START>classify", "note": "<b>classify</b> sees the text starts with <code>todo </code>.", "ret": "{\"intent\": \"add_todo\"}",
+       "state": {"text": "\"todo buy coffee\"", "intent": "\"add_todo\"", "todos": [], "reply": "—"}},
+      {"at": "add_todo", "edge": "classify>add_todo", "note": "The router maps the intent to a node name. <b>add_todo</b> returns the new task in a list, and the reducer adds it.", "ret": "{\"todos\": [\"buy coffee\"], \"reply\": \"Saved: buy coffee\"}",
+       "state": {"text": "\"todo buy coffee\"", "intent": "\"add_todo\"", "todos": ["buy coffee"], "reply": "\"Saved: buy coffee\""}},
+      {"at": "list", "edge": "classify>list", "note": "Next message, <code>list</code>: the checkpointer loaded the saved todos, and <b>list</b> numbers them with <code>enumerate(..., start=1)</code>.", "ret": "{\"reply\": \"Your to-dos:\\n  1. buy coffee\"}",
+       "state": {"text": "\"list\"", "intent": "\"list\"", "todos": ["buy coffee"], "reply": "\"Your to-dos: 1. buy coffee\""}},
+      {"at": "END", "edge": "list>END", "note": "<b>END</b>. The chat loop prints the reply and waits for the next message; <code>quit</code> breaks the loop in plain Python.", "ret": "reply printed",
+       "state": {"text": "\"list\"", "intent": "\"list\"", "todos": ["buy coffee"], "reply": "\"Your to-dos: 1. buy coffee\""}}
+    ],
+    "details": [
+      "Node names don't have to match intents: the router translates (e.g. intent <code>list</code> → node <code>list</code> with function <code>list_todos</code>).",
+      "<code>todos</code> uses the <code>operator.add</code> reducer, and the checkpointer keeps it between messages.",
+      "<code>quit</code> is handled by plain Python (<code>break</code>), not by the graph.",
+      "This keyword-based classify is brittle. Course 2 replaces it with Claude."
+    ]
+  }
+}

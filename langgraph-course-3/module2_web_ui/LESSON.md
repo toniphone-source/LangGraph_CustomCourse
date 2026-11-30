@@ -102,3 +102,43 @@ with **Ctrl+C** in the terminal.
 
 **Bonus 2b (bigger):** put your **Module 1 agent team** behind the web page instead of the shop
 agent. Change the page's title and description in `chat.html` to match.
+
+### Bonus 2b, step by step
+
+**1. Import your Module 1 file** at the top of `exercise.py`, right after `app = Flask(__name__)`:
+
+```python
+import module1_multi_agent.exercise as team     # your Module 1 file
+TEAM = team.build_graph()
+USE_TEAM = False                                # the "team" run mode switches this on
+```
+
+This works because the setup line at the top of the file puts the course folder on Python's
+search path, so `module1_multi_agent` can be found like any other package. Importing a file runs
+its top level (the setup, the definitions, `SHOP_AGENT = ...`), but **not** the code under
+`if __name__ == "__main__":`, so Module 1's self-check doesn't start.
+
+**2. Share the client.** Every Python file has its own global variables. Module 1's nodes use
+*Module 1's* `client`, which is still `None`, so give it this file's client before each run:
+
+```python
+def current_graph():
+    if USE_TEAM:
+        team.client = client          # "the client variable inside the team module"
+        return TEAM
+    return GRAPH
+```
+
+**3. Use it in both routes:** replace `GRAPH.invoke(` with `current_graph().invoke(` in `/chat`
+and `/approve`.
+
+**4. Run it:**
+
+```powershell
+.\.venv\Scripts\python module2_web_ui\exercise.py              # self-check: still uses the shop agent
+.\.venv\Scripts\python module2_web_ui\exercise.py team fake    # serve your TEAM, free pretend Claude
+```
+
+Open http://127.0.0.1:5000 and ask a price, a translation and something else: the router picks a
+different specialist each time. The team never pauses for approval (its shop agent has no
+`place_order`), so `/approve` isn't used in team mode.

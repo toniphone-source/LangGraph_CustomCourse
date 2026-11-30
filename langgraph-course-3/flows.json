@@ -1,0 +1,91 @@
+{
+  "module1_multi_agent": {
+    "title": "How the agent team handles a shop question",
+    "intro": "Press <b>Next</b> to follow one question through the team. For every Claude call and the subgraph's own state, open the full interactive page: <a href=\"https://claude.ai/artifact/BUWXvQGHNxB8JuWfYgcAVg\">Agent team, step by step</a> (also in <code>langgraph-artifacts/</code>).",
+    "nodes": [
+      {"id": "START", "label": "START", "col": 0, "row": 1, "term": true},
+      {"id": "router", "label": "router", "sub": "Claude picks 1 word", "col": 1, "row": 1},
+      {"id": "translator", "label": "translator", "sub": "1 Claude call", "col": 2, "row": 0},
+      {"id": "shop", "label": "shop", "sub": "SHOP_AGENT subgraph", "col": 2, "row": 1},
+      {"id": "general", "label": "general", "sub": "1 Claude call", "col": 2, "row": 2},
+      {"id": "END", "label": "END", "col": 3, "row": 1, "term": true}
+    ],
+    "edges": [
+      {"from": "START", "to": "router"},
+      {"from": "router", "to": "translator", "dashed": true},
+      {"from": "router", "to": "shop", "dashed": true, "label": "\"shop\""},
+      {"from": "router", "to": "general", "dashed": true},
+      {"from": "translator", "to": "END"},
+      {"from": "shop", "to": "END"},
+      {"from": "general", "to": "END"}
+    ],
+    "keys": ["messages", "specialist"],
+    "steps": [
+      {"at": "START", "note": "<code>ask()</code> invokes the team with one user message.", "ret": "—",
+       "state": {"messages": ["user: How much do 3 coffees cost?"], "specialist": "—"}},
+      {"at": "router", "edge": "START>router", "note": "<b>router</b> sends ONLY the latest message, as a one-message list, with ROUTER_SYSTEM. Claude answers one word; the safety net replaces anything unexpected with \"general\".",
+       "extra": "Claude call #1 (router)\n  messages: [{\"role\": \"user\", \"content\": \"How much do 3 coffees cost?\"}]\n  reply:    \"shop\"",
+       "ret": "{\"specialist\": \"shop\"}",
+       "state": {"messages": ["user: How much do 3 coffees cost?"], "specialist": "\"shop\""}},
+      {"at": "shop", "edge": "router>shop", "note": "<code>route_to_specialist</code> returns <code>\"shop\"</code>. The <b>shop</b> node runs the whole shop agent: <code>SHOP_AGENT.invoke({\"messages\": state[\"messages\"]})</code>. Inside, agent ⇄ tools loops 3 times.",
+       "extra": "inside the subgraph (its own state)\n  call #2: tool_use get_price(coffee) → 4.5\n  call #3: tool_use multiply(4.5, 3) → 13.5\n  call #4: \"3 coffees cost $13.50.\"\n  returns 6 messages",
+       "ret": "result[\"messages\"] = 6 messages",
+       "state": {"messages": ["user: How much do 3 coffees cost?"], "specialist": "\"shop\""}},
+      {"at": "shop", "note": "The node keeps only what the subgraph <b>added</b>: <code>result[\"messages\"][len(state[\"messages\"]):]</code> = <code>[1:]</code>, 5 messages. Returning all 6 would duplicate the question.", "ret": "{\"messages\": result[\"messages\"][1:]}",
+       "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee)", "user: tool_result 4.5", "assistant: tool_use multiply(4.5, 3)", "user: tool_result 13.5", "assistant: 3 coffees cost $13.50."], "specialist": "\"shop\""}},
+      {"at": "END", "edge": "shop>END", "note": "<b>END</b>. <code>ask()</code> returns <code>(\"shop\", \"3 coffees cost $13.50.\")</code>. Translator and general are single Claude calls with their own system prompts.", "ret": "(\"shop\", \"3 coffees cost $13.50.\")",
+       "state": {"messages": ["user: How much do 3 coffees cost?", "assistant: tool_use get_price(coffee)", "user: tool_result 4.5", "assistant: tool_use multiply(4.5, 3)", "user: tool_result 13.5", "assistant: 3 coffees cost $13.50."], "specialist": "\"shop\""}}
+    ],
+    "details": [
+      "<code>state[\"messages\"][-1][\"content\"]</code>: first pick the last message, <b>then</b> its content (your first bracket-order bug).",
+      "<code>call_claude</code> takes a <b>list</b> of message dicts, not a string and not <code>{\"messages\": [...]}</code> (the <code>general</code> node bug).",
+      "The person's text is always <code>\"role\": \"user\"</code>.",
+      "Safety net: <code>if choice not in SPECIALISTS: choice = \"general\"</code>. Never trust an AI's exact wording blindly.",
+      "Calling the subgraph inside a node + slicing avoids the duplicate messages you'd get from <code>add_node(\"shop\", SHOP_AGENT)</code>.",
+      "<code>build_shop_agent(lambda: client)</code>: the lambda lets the subgraph use whatever client is set right now."
+    ]
+  },
+
+  "module2_web_ui": {
+    "title": "How a message travels from the page to the graph and back",
+    "nodes": [
+      {"id": "page", "label": "chat.html", "sub": "browser", "col": 0, "row": 0},
+      {"id": "chat", "label": "/chat", "sub": "chat()", "col": 1, "row": 0},
+      {"id": "graph", "label": "current_graph()", "sub": "GRAPH or TEAM", "col": 2, "row": 0},
+      {"id": "to_json", "label": "to_json()", "sub": "reply or question", "col": 3, "row": 0},
+      {"id": "approve", "label": "/approve", "sub": "approve()", "col": 1, "row": 1}
+    ],
+    "edges": [
+      {"from": "page", "to": "chat", "label": "POST"},
+      {"from": "chat", "to": "graph", "label": "invoke"},
+      {"from": "graph", "to": "to_json"},
+      {"from": "to_json", "to": "page", "label": "JSON back"},
+      {"from": "page", "to": "approve", "dashed": true, "label": "button click"},
+      {"from": "approve", "to": "graph", "dashed": true, "label": "Command(resume)"}
+    ],
+    "keys": ["request", "graph state", "result", "response"],
+    "steps": [
+      {"at": "page", "note": "You type <i>order 2 coffees</i>. The page sends JSON with your text and its <code>thread</code> id (one per page load).", "ret": "—",
+       "state": {"request": "POST /chat {\"message\": \"order 2 coffees\", \"thread\": \"abc\"}", "graph state": "—", "result": "—", "response": "—"}},
+      {"at": "chat", "edge": "page>chat", "note": "<b>chat()</b> reads the JSON, builds the config from the thread, and wraps the text as a <b>user</b> message in a list.", "ret": "GRAPH.invoke({\"messages\": [{\"role\": \"user\", ...}]}, config)",
+       "state": {"request": "POST /chat {\"message\": \"order 2 coffees\", \"thread\": \"abc\"}", "graph state": "thread abc: 1 message", "result": "—", "response": "—"}},
+      {"at": "graph", "edge": "chat>graph", "note": "<code>current_graph()</code> returns GRAPH (or TEAM when started with <code>team</code>). The shop agent asks to <code>place_order</code> and pauses at <code>interrupt()</code>.", "ret": "result has \"__interrupt__\"",
+       "state": {"request": "POST /chat {\"message\": \"order 2 coffees\", \"thread\": \"abc\"}", "graph state": "thread abc: paused, saved", "result": "{\"messages\": [...], \"__interrupt__\": [Interrupt(\"... Approve? (yes/no)\")]}", "response": "—"}},
+      {"at": "to_json", "edge": "graph>to_json", "note": "<b>to_json()</b> sees the interrupt and <b>returns</b> a question. Without <code>return</code> the page would get <code>null</code>.", "ret": "{\"question\": \"Claude wants to order 2 x coffee. Approve? (yes/no)\"}",
+       "state": {"request": "POST /chat ...", "graph state": "thread abc: paused, saved", "result": "{..., \"__interrupt__\": [...]}", "response": "{\"question\": \"Claude wants to order 2 x coffee. Approve? (yes/no)\"}"}},
+      {"at": "page", "edge": "to_json>page", "note": "The page shows <b>Approve / Decline</b> buttons. You click Approve.", "ret": "—",
+       "state": {"request": "POST /approve {\"answer\": \"yes\", \"thread\": \"abc\"}", "graph state": "thread abc: paused, saved", "result": "—", "response": "—"}},
+      {"at": "approve", "edge": "page>approve", "note": "<b>approve()</b> uses the <b>same thread</b>, so LangGraph finds the paused conversation.", "ret": "GRAPH.invoke(Command(resume=\"yes\"), config)",
+       "state": {"request": "POST /approve {\"answer\": \"yes\", \"thread\": \"abc\"}", "graph state": "thread abc: resuming", "result": "—", "response": "—"}},
+      {"at": "to_json", "edge": "approve>graph", "note": "The order is placed, Claude confirms, no interrupt this time, so <b>to_json()</b> returns the reply and the page shows a chat bubble.", "ret": "{\"reply\": \"Done! Your 2 coffees are ordered.\"}",
+       "state": {"request": "POST /approve {\"answer\": \"yes\", \"thread\": \"abc\"}", "graph state": "thread abc: 4 messages", "result": "{\"messages\": [...]}", "response": "{\"reply\": \"Done! Your 2 coffees are ordered.\"}"}}
+    ],
+    "details": [
+      "<code>@app.route(\"/chat\", methods=[\"POST\"])</code> connects a URL to your function.",
+      "<code>to_json</code> must <b>return</b> its dicts; a dict on its own line is built and thrown away.",
+      "Wrap the text: <code>[{\"role\": \"user\", \"content\": data[\"message\"]}]</code>. The wrong role made the pretend Claude crash (500).",
+      "Restart the server (Ctrl+C, run again) after editing: it keeps running the code it loaded.",
+      "<code>exercise.py team fake</code> sets <code>USE_TEAM = True</code>, and <code>current_graph()</code> then serves your Module 1 team."
+    ]
+  }
+}

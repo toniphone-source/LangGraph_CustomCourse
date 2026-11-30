@@ -10,9 +10,7 @@ from typing import TypedDict
 #   - price: float  (price before tax)
 #   - total: float  (price after tax)
 class Order(TypedDict):
-    item:  str
-    price: float
-    total: float
+    pass  # <- replace this line with the three keys
 
 
 # TODO 2: Write the function `add_tax`.
@@ -20,7 +18,7 @@ class Order(TypedDict):
 #   "total" = price * 1.19   (19% tax)
 #   Do NOT return the whole order, only {"total": ...}
 def add_tax(order: Order) -> dict:
-    return {"total": order["price"] * 1.19}
+    pass  # <- replace with your code
 
 
 # TODO 3: Write the function `merge`.
@@ -28,7 +26,7 @@ def add_tax(order: Order) -> dict:
 #   (everything from `state`, overwritten by everything in `update`).
 #   Hint: look at section 4 of LESSON.md.
 def merge(state: dict, update: dict) -> dict:
-    return {**state, **update}
+    pass  # <- replace with your code
 
 
 # ---------------------------------------------------------------------------

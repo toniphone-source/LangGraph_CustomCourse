@@ -368,6 +368,66 @@ button, .btn { font: inherit; cursor: pointer; }
   .timer { margin-left: 0; }
   .task { padding: 16px; }
 }
+
+.where-you-stand { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 14px 0 4px; background: var(--surface); font-size: 0.95rem; }
+.where-you-stand .ws-icon { font-size: 1.4rem; line-height: 1; }
+.where-you-stand.ws-done { border-color: var(--accent); }
+.where-you-stand.ws-progress { border-color: var(--warn); }
+.where-you-stand span { color: var(--muted); }
+.course-map { margin: 8px 0 28px; padding: 18px; border: 2px solid var(--accent); border-radius: 14px; background: var(--surface); }
+.course-map h2 { margin-top: 0 !important; border: none !important; padding: 0 !important; }
+.cm-wrap { overflow-x: auto; }
+table.cm { display: table; }
+.cm td, .cm th { white-space: nowrap; }
+.cm .ws-num { font-variant-numeric: tabular-nums; color: var(--muted); }
+.cm-note { color: var(--muted); font-size: 0.85rem; }
+.flow-peek { margin-top: 2em; }
+.flow-peek > summary { color: var(--accent); }
+.flow-widget { margin-top: 1em; display: grid; gap: 12px; }
+.flow-widget h2 { margin: 0; border: none; padding: 0; }
+.eyebrow-flow { margin: 0; font: 600 12px/1 ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.flow-intro { margin: 0; color: var(--muted); }
+.flow-box { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.flow-graph { padding: 14px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.flow-graph svg { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; min-width: 460px; color: var(--text); }
+.flow-graph text { font: 12.5px system-ui, sans-serif; fill: currentColor; }
+.flow-graph .fl-sub { font: 10.5px ui-monospace, Consolas, monospace; fill: var(--muted); }
+.flow-graph .fl-lbl { font: 11px ui-monospace, Consolas, monospace; fill: var(--muted); }
+.flow-graph .fl-box { fill: var(--surface); stroke: var(--accent); stroke-width: 1.6; transition: fill .2s, stroke-width .2s; }
+.flow-graph .fl-term { fill: var(--text); }
+.flow-graph .fl-term-t { fill: var(--surface); font: 600 10.5px ui-monospace, Consolas, monospace; }
+.flow-graph .fl-edge { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.flow-graph .fl-edge.dashed { stroke-dasharray: 6 5; }
+.flow-graph .fl-edge.on { stroke: var(--warn); stroke-width: 2.6; }
+.flow-graph .fl-ah { fill: var(--muted); }
+.flow-graph .fl-ah.on { fill: var(--warn); }
+.flow-graph g.on .fl-box { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 2.6; }
+.flow-graph g.on .fl-term { fill: var(--warn); }
+.flow-graph g.done .fl-box { fill: var(--bg); }
+.flow-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.flow-count { margin-left: auto; font: 600 13px ui-monospace, Consolas, monospace; color: var(--muted); }
+.flow-note { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); min-height: 3.2em; }
+.flow-note b { color: var(--warn); }
+.flow-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 14px; }
+@media (max-width: 760px) { .flow-panels { grid-template-columns: minmax(0, 1fr); } }
+.flow-label { margin: 0 0 6px; font: 600 11px ui-monospace, Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.flow-ret, .flow-extra { font: 12.5px/1.55 ui-monospace, Consolas, monospace; background: var(--bg); border: 1px dashed var(--line); border-radius: 8px; padding: 9px 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.flow-extra-wrap { margin-top: 12px; }
+.flow-state { border: 2px solid var(--warn); border-radius: 12px; background: var(--warn-soft); padding: 4px; }
+.flow-state table { display: table; width: 100%; margin: 0; border-collapse: collapse; font: 12.5px/1.45 ui-monospace, Consolas, monospace; }
+.flow-state td { padding: 6px 9px; border: none; vertical-align: top; }
+.flow-state td:first-child { color: var(--muted); width: 1%; white-space: nowrap; }
+.flow-state td:last-child { overflow-wrap: anywhere; }
+.flow-state tr.added td { background: var(--accent-soft); }
+.flow-state tr.added td:last-child::after { content: "  new"; color: var(--accent); font-weight: 600; }
+.flow-state tr.changed td { background: var(--surface); }
+.flow-state tr.changed td:last-child::after { content: "  changed"; color: var(--warn); font-weight: 600; }
+.flow-list { display: grid; gap: 4px; }
+.flow-item { padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); }
+.flow-item.new { background: var(--accent-soft); border-color: var(--accent); }
+.flow-details { margin: 0; padding-left: 1.2em; }
+.flow-details li { margin-bottom: .4em; }
+.flow-details-title { margin: 8px 0 0; }
 </style>
 </head>
 <body>
@@ -657,6 +717,10 @@ never be chosen, so it's better to fail loudly.</p></article>
 <span class="c1">#        key, sep, value = line.partition(":")  -&gt; if sep: meta[key.strip()] = value.strip()</span>
 <span class="c1">#   4. body = text[end + 4:].strip()</span>
 <span class="c1">#   5. return meta, body</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     split_frontmatter("---\nname: demo\ndescription: Says hi. Use when greeting.\n---\n# Demo\n\nSay hi.")</span>
+<span class="c1">#     -&gt; ({"name": "demo", "description": "Says hi. Use when greeting."}, "# Demo\n\nSay hi.")</span>
+<span class="c1">#     split_frontmatter("# No frontmatter here")   -&gt; raises ValueError</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">split_frontmatter</span><span class="p">(</span><span class="n">text</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -667,6 +731,13 @@ never be chosen, so it's better to fail loudly.</p></article>
 <span class="c1">#      "folder": folder, "files": &lt;sorted names of the OTHER files in the folder&gt;}</span>
 <span class="c1">#   HINT: folder = pathlib.Path(folder);  folder.iterdir() lists everything in it</span>
 <span class="c1">#   HINT: "other files" = p.is_file() and p.name != "SKILL.md"   (also skip names ending in ".pyc")</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     load_skill(SKILLS / "returns-helper")</span>
+<span class="c1">#     -&gt; {"name": "returns-helper",</span>
+<span class="c1">#         "description": "Explain the return and refund policy and guide a customer through returning a product. ...",</span>
+<span class="c1">#         "instructions": "# Returns helper\n\n1. Read policy.md (with the read_skill_file tool) before answering. ...",</span>
+<span class="c1">#         "folder": WindowsPath(".../skills/returns-helper"),</span>
+<span class="c1">#         "files": ["policy.md"]}</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_skill</span><span class="p">(</span><span class="n">folder</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -675,6 +746,11 @@ never be chosen, so it's better to fail loudly.</p></article>
 <span class="c1">#   For every subfolder of skills_dir (sorted) that contains a SKILL.md, load it.</span>
 <span class="c1">#   Return a dict from skill name to skill, e.g. {"brand-voice": {...}, ...}</span>
 <span class="c1">#   HINT: (folder / "SKILL.md").exists()</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     load_catalog(SKILLS)</span>
+<span class="c1">#     -&gt; {"brand-voice":         {"name": "brand-voice", ..., "files": []},</span>
+<span class="c1">#         "returns-helper":      {"name": "returns-helper", ..., "files": ["policy.md"]},</span>
+<span class="c1">#         "shipping-calculator": {"name": "shipping-calculator", ..., "files": ["rates.md", "tools.py"]}}</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_catalog</span><span class="p">(</span><span class="n">skills_dir</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -682,6 +758,12 @@ never be chosen, so it's better to fail loudly.</p></article>
 <span class="c1"># TODO 4: catalog_text(catalog) -&gt; str</span>
 <span class="c1">#   One line per skill, in the catalog's order:  "- &lt;name&gt;: &lt;description&gt;"</span>
 <span class="c1">#   joined with "\n". This short text is all the agent sees about skills at first.</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     catalog_text(load_catalog(SKILLS))</span>
+<span class="c1">#     -&gt; "- brand-voice: Write replies in Cerro Verde Coffee's friendly brand voice. Use when ...\n"</span>
+<span class="c1">#        "- returns-helper: Explain the return and refund policy and guide a customer ... Use when ...\n"</span>
+<span class="c1">#        "- shipping-calculator: Calculate the shipping cost and delivery time of an order. Use when ..."</span>
+<span class="c1">#     (3 lines, no "\n" at the very end)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">catalog_text</span><span class="p">(</span><span class="n">catalog</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -915,6 +997,36 @@ never be chosen, so it's better to fail loudly.</p></article>
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module1_skill_files">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How skill folders become the catalog</h2>
+    <p class="flow-intro">Plain Python: press <b>Next</b> to watch <code>skills/returns-helper/</code> turn into one catalog line.</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>SKILL.md = frontmatter (<code>name</code>, <code>description</code>) between <code>---</code> lines + instructions.</li><li>The <b>description</b> decides when the skill gets used: say what it does AND "Use when ...".</li><li>Progressive disclosure: catalog (always) → instructions (when relevant) → files and tools (when needed).</li><li><code>text.find("\n---", 4)</code> returns -1 if there's no closing line; raise a <code>ValueError</code> then.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How skill folders become the catalog", "intro": "Plain Python: press <b>Next<\/b> to watch <code>skills/returns-helper/<\/code> turn into one catalog line.", "nodes": [{"id": "dir", "label": "skills/ folder", "sub": "3 skill folders", "col": 0, "row": 0}, {"id": "catalog", "label": "load_catalog", "col": 1, "row": 0}, {"id": "skill", "label": "load_skill", "sub": "one folder", "col": 2, "row": 0}, {"id": "split", "label": "split_frontmatter", "col": 3, "row": 0}, {"id": "text", "label": "catalog_text", "sub": "what the agent sees", "col": 1, "row": 1}], "edges": [{"from": "dir", "to": "catalog"}, {"from": "catalog", "to": "skill", "label": "each folder"}, {"from": "skill", "to": "split", "label": "SKILL.md text"}, {"from": "split", "to": "skill", "label": "(meta, body)"}, {"from": "catalog", "to": "text"}], "keys": ["file", "meta", "body", "skill", "catalog line"], "steps": [{"at": "catalog", "edge": "dir>catalog", "note": "<b>load_catalog<\/b> walks the subfolders (sorted) and keeps those with a <code>SKILL.md<\/code>.", "ret": "\u2192 brand-voice, returns-helper, shipping-calculator", "state": {"file": "skills/returns-helper/SKILL.md", "meta": "\u2014", "body": "\u2014", "skill": "\u2014", "catalog line": "\u2014"}}, {"at": "split", "edge": "skill>split", "note": "<b>split_frontmatter<\/b>: the text starts with <code>---<\/code>; find the closing <code>---<\/code>; each <code>key: value<\/code> line before it goes into <code>meta<\/code> (<code>partition(\":\")<\/code> splits at the first colon only).", "ret": "({\"name\": ..., \"description\": ...}, \"# Returns helper ...\")", "state": {"file": "SKILL.md", "meta": "{name: \"returns-helper\", description: \"Explain the return ... Use when ...\"}", "body": "\"# Returns helper\\n1. Read policy.md ...\"", "skill": "\u2014", "catalog line": "\u2014"}}, {"at": "skill", "edge": "split>skill", "note": "<b>load_skill<\/b> builds the skill dict, including the folder's other files (<code>policy.md<\/code>).", "ret": "{name, description, instructions, folder, files: ['policy.md']}", "state": {"file": "SKILL.md", "meta": "(used)", "body": "(used)", "skill": "{name: \"returns-helper\", files: [\"policy.md\"], instructions: \u2026}", "catalog line": "\u2014"}}, {"at": "text", "edge": "catalog>text", "note": "<b>catalog_text<\/b> makes one line per skill. These short lines are <b>all<\/b> the agent sees about skills until it loads one.", "ret": "3 lines, ~500 characters", "state": {"file": "(all 3 skills)", "meta": "(used)", "body": "(used)", "skill": "(3 skills)", "catalog line": ["- brand-voice: Write replies in ... Use when writing ...", "- returns-helper: Explain the return ... Use when a customer wants to return ...", "- shipping-calculator: Calculate the shipping cost ... Use when ..."]}}], "details": ["SKILL.md = frontmatter (<code>name<\/code>, <code>description<\/code>) between <code>---<\/code> lines + instructions.", "The <b>description<\/b> decides when the skill gets used: say what it does AND \"Use when ...\".", "Progressive disclosure: catalog (always) \u2192 instructions (when relevant) \u2192 files and tools (when needed).", "<code>text.find(\"\\n---\", 4)<\/code> returns -1 if there's no closing line; raise a <code>ValueError<\/code> then."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -1059,6 +1171,14 @@ tells the model what it <em>can</em> do.</p>
 <span class="c1"># TODO 1: build_system_prompt(catalog) -&gt; str, exactly:</span>
 <span class="c1">#   BASE_SYSTEM + "\n\nYou have these skills. When a request matches one, load it with the "</span>
 <span class="c1">#   "load_skill tool first, then follow its instructions.\n" + catalog_text(catalog)</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     build_system_prompt(CATALOG)   prints as:</span>
+<span class="c1">#         You are the assistant of Cerro Verde Coffee, a small coffee shop. Keep answers short.</span>
+<span class="c1">#</span>
+<span class="c1">#         You have these skills. When a request matches one, load it with the load_skill tool first, then follow its instructions.</span>
+<span class="c1">#         - brand-voice: Write replies in Cerro Verde Coffee's friendly brand voice. Use when ...</span>
+<span class="c1">#         - returns-helper: Explain the return and refund policy ... Use when ...</span>
+<span class="c1">#         - shipping-calculator: Calculate the shipping cost and delivery time of an order. Use when ...</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_system_prompt</span><span class="p">(</span><span class="n">catalog</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -1066,6 +1186,9 @@ tells the model what it <em>can</em> do.</p>
 <span class="c1"># TODO 2: describe the load_skill tool</span>
 <span class="c1">#   name "load_skill", a description that says to call it BEFORE doing a task that matches a</span>
 <span class="c1">#   skill's description, and one required string input "name"</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     (not a function, a description) Once Claude has it, Claude asks for a skill with a block like:</span>
+<span class="c1">#         {"type": "tool_use", "id": "toolu_01", "name": "load_skill", "input": {"name": "returns-helper"}}</span>
 <span class="n">LOAD_SKILL_TOOL</span> <span class="o">=</span> <span class="p">{}</span>
 
 
@@ -1076,6 +1199,11 @@ tells the model what it <em>can</em> do.</p>
 
 <span class="c1"># TODO 3: agent: call Claude with ALL messages, system=build_system_prompt(CATALOG) and</span>
 <span class="c1">#   tools=[LOAD_SKILL_TOOL]; return ONE assistant message (as always)</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     input state:  {"messages": [{"role": "user", "content": "Can I return an opened bag?"}], "loaded": []}</span>
+<span class="c1">#     returns:      {"messages": [{"role": "assistant", "content": [</span>
+<span class="c1">#                       {"type": "tool_use", "id": "toolu_01", "name": "load_skill", "input": {"name": "returns-helper"}}]}]}</span>
+<span class="c1">#     (Claude's exact reply varies; content is the list of blocks from response.content, as dicts)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">agent</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
     <span class="k">pass</span>
 
@@ -1086,12 +1214,28 @@ tells the model what it <em>can</em> do.</p>
 <span class="c1">#   - otherwise           -&gt; content CATALOG[name]["instructions"], and remember the name as newly loaded</span>
 <span class="c1">#   Return {"messages": [ &lt;one user message with all tool_results&gt; ], "loaded": &lt;list of NEWLY loaded names&gt;}</span>
 <span class="c1">#   HINT: "already loaded" = in state.get("loaded", []) OR loaded earlier in this same loop</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     input state: last message has {"type": "tool_use", "id": "toolu_01", "name": "load_skill",</span>
+<span class="c1">#                                     "input": {"name": "returns-helper"}},   "loaded": []</span>
+<span class="c1">#     returns:  {"messages": [{"role": "user", "content": [</span>
+<span class="c1">#                   {"type": "tool_result", "tool_use_id": "toolu_01",</span>
+<span class="c1">#                    "content": "# Returns helper\n\n1. Read policy.md (with the read_skill_file tool) ..."}]}],</span>
+<span class="c1">#                "loaded": ["returns-helper"]}</span>
+<span class="c1">#     Same block but "loaded": ["returns-helper"] already  -&gt; content "returns-helper is already loaded.", "loaded": []</span>
+<span class="c1">#     "input": {"name": "pizza"}  -&gt; content "Unknown skill 'pizza'. Skills: brand-voice, returns-helper, shipping-calculator",</span>
+<span class="c1">#                                    "is_error": True,  "loaded": []</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">tools</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
     <span class="k">pass</span>
 
 
 <span class="c1"># TODO 5: route ("tools" if the last message has a tool_use block, else END) and build the graph</span>
 <span class="c1">#   START -&gt; agent, conditional edge from agent, tools -&gt; agent, WITH a checkpointer</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     last message has a {"type": "tool_use", ...} block   -&gt; "tools"</span>
+<span class="c1">#     last message has only text blocks                     -&gt; END</span>
+<span class="c1">#     graph = build_graph()</span>
+<span class="c1">#     graph.invoke({"messages": [{"role": "user", "content": "Can I return an opened bag?"}]},</span>
+<span class="c1">#                  {"configurable": {"thread_id": "t1"}})["loaded"]          -&gt; ["returns-helper"]</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">route</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
     <span class="k">pass</span>
 
@@ -1457,6 +1601,36 @@ tells the model what it <em>can</em> do.</p>
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module2_load_on_demand">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How the agent loads a skill only when needed</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>The tool result is <b>instructions</b>, not data: loading a skill changes how Claude behaves.</li><li><code>loaded: Annotated[list, operator.add]</code> records which skills are active.</li><li>Good error messages list what <b>is</b> possible, so Claude can recover by itself.</li><li>Loading happens once per conversation; the checkpointer keeps it.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How the agent loads a skill only when needed", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 0, "term": true}, {"id": "agent", "label": "agent", "sub": "catalog in system", "col": 1, "row": 0}, {"id": "tools", "label": "tools", "sub": "load_skill(name)", "col": 2, "row": 0}, {"id": "END", "label": "END", "col": 1, "row": 1, "term": true}], "edges": [{"from": "START", "to": "agent"}, {"from": "agent", "to": "tools", "label": "tool_use"}, {"from": "tools", "to": "agent", "label": "instructions"}, {"from": "agent", "to": "END", "dashed": true}], "keys": ["messages", "loaded"], "steps": [{"at": "agent", "edge": "START>agent", "note": "\"I want to return a bag\". The system prompt holds only the catalog; the description of <code>returns-helper<\/code> matches, so Claude loads it.", "extra": "system: base + \"You have these skills ...\" + catalog_text\ntools: [load_skill]\nreply: tool_use load_skill(name=\"returns-helper\")", "ret": "[assistant: tool_use load_skill]", "state": {"messages": ["user: I want to return a bag", "assistant: tool_use load_skill(returns-helper)"], "loaded": []}}, {"at": "tools", "edge": "agent>tools", "note": "<b>tools<\/b> answers with the skill's <b>instructions<\/b> and records the name in <code>loaded<\/code> (an <code>operator.add<\/code> list).", "ret": "{\"messages\": [tool_result: \"# Returns helper 1. Read policy.md ...\"], \"loaded\": [\"returns-helper\"]}", "state": {"messages": ["user: I want to return a bag", "assistant: tool_use load_skill(returns-helper)", "user: tool_result <the instructions>"], "loaded": ["returns-helper"]}}, {"at": "agent", "edge": "tools>agent", "note": "Claude now follows the instructions, e.g. it asks whether the bag is opened.", "ret": "[assistant: \"Is the bag opened or unopened?\"]", "state": {"messages": ["user: I want to return a bag", "assistant: tool_use load_skill(returns-helper)", "user: tool_result <the instructions>", "assistant: Is the bag opened or unopened?"], "loaded": ["returns-helper"]}}, {"at": "tools", "edge": "agent>tools", "note": "Asking to load it again in the same conversation \u2192 \"returns-helper is already loaded.\" An unknown name \u2192 an error that lists the real skills.", "ret": "tool_result \"returns-helper is already loaded.\"", "state": {"messages": ["\u2026", "assistant: tool_use load_skill(returns-helper)", "user: tool_result already loaded"], "loaded": ["returns-helper"]}}, {"at": "END", "edge": "agent>END", "note": "The instructions stay in the conversation, so Claude keeps following them in later turns.", "ret": "final state", "state": {"messages": ["\u2026"], "loaded": ["returns-helper"]}}], "details": ["The tool result is <b>instructions<\/b>, not data: loading a skill changes how Claude behaves.", "<code>loaded: Annotated[list, operator.add]<\/code> records which skills are active.", "Good error messages list what <b>is<\/b> possible, so Claude can recover by itself.", "Loading happens once per conversation; the checkpointer keeps it."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -1626,6 +1800,11 @@ again. (Hint: <code>operator.add</code> can only add, so <code>loaded</code> nee
 <span class="c1"># TODO 1: tools_for(state) -&gt; the list of tool descriptions to offer Claude right now</span>
 <span class="c1">#   always LOAD_SKILL_TOOL and READ_FILE_TOOL, plus the descriptions of every LOADED skill's tools</span>
 <span class="c1">#   HINT: for name in state.get("loaded", []): offered += [tool for tool, function in SKILL_TOOLS[name]]</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     tools_for({"messages": [...], "loaded": []})</span>
+<span class="c1">#     -&gt; [LOAD_SKILL_TOOL, READ_FILE_TOOL]                                  names: load_skill, read_skill_file</span>
+<span class="c1">#     tools_for({"messages": [...], "loaded": ["shipping-calculator"]})</span>
+<span class="c1">#     -&gt; [LOAD_SKILL_TOOL, READ_FILE_TOOL, {"name": "calculate_shipping", "description": ..., "input_schema": ...}]</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">tools_for</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
     <span class="k">pass</span>
 
@@ -1637,11 +1816,25 @@ again. (Hint: <code>operator.add</code> can only add, so <code>loaded</code> nee
 <span class="c1">#                                                         f"Files: {', '.join(&lt;the skill's files&gt;)}", True)</span>
 <span class="c1">#   - otherwise -&gt; (the file's text, False)</span>
 <span class="c1">#   HINT: the file is CATALOG[skill_name]["folder"] / filename ; .read_text(encoding="utf-8")</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     read_skill_file(["returns-helper"], "returns-helper", "policy.md")</span>
+<span class="c1">#     -&gt; ("# Return policy\n\n- Unopened bags: return within 30 days of delivery for a full refund. ...", False)</span>
+<span class="c1">#     read_skill_file([], "returns-helper", "policy.md")</span>
+<span class="c1">#     -&gt; ("Load the skill 'returns-helper' first.", True)</span>
+<span class="c1">#     read_skill_file(["shipping-calculator"], "shipping-calculator", "tools.py")</span>
+<span class="c1">#     -&gt; ("shipping-calculator has no readable file 'tools.py'. Files: rates.md, tools.py", True)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">read_skill_file</span><span class="p">(</span><span class="n">loaded</span><span class="p">,</span> <span class="n">skill_name</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
     <span class="k">pass</span>
 
 
 <span class="c1"># TODO 3: agent: like Module 2, but tools=tools_for(state)   (system=SYSTEM)</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     input state:  {"messages": [..., &lt;the tool_result of load_skill("shipping-calculator")&gt;],</span>
+<span class="c1">#                    "loaded": ["shipping-calculator"]}</span>
+<span class="c1">#     Claude is called with tools=tools_for(state)  (load_skill, read_skill_file AND calculate_shipping) and</span>
+<span class="c1">#     returns:      {"messages": [{"role": "assistant", "content": [</span>
+<span class="c1">#                       {"type": "tool_use", "id": "toolu_02", "name": "calculate_shipping",</span>
+<span class="c1">#                        "input": {"order_total": 25, "express": False}}]}]}</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">agent</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
     <span class="k">pass</span>
 
@@ -1657,6 +1850,15 @@ again. (Hint: <code>operator.add</code> can only add, so <code>loaded</code> nee
 <span class="c1">#   HINT: start with  loaded = list(state.get("loaded", []))  and append to it as skills load, so a</span>
 <span class="c1">#         skill loaded earlier in the SAME reply already counts for the tools after it</span>
 <span class="c1">#   HINT: functions = {tool["name"]: function for s in loaded for tool, function in SKILL_TOOLS[s]}</span>
+<span class="c1">#   EXAMPLE</span>
+<span class="c1">#     input: "loaded": ["shipping-calculator"], last message has</span>
+<span class="c1">#         {"type": "tool_use", "id": "toolu_02", "name": "calculate_shipping", "input": {"order_total": 25}}</span>
+<span class="c1">#     returns:  {"messages": [{"role": "user", "content": [</span>
+<span class="c1">#                   {"type": "tool_result", "tool_use_id": "toolu_02",</span>
+<span class="c1">#                    "content": "Standard: $4.90, arrives in 3 to 5 business days."}]}],</span>
+<span class="c1">#                "loaded": []}                                  (nothing NEWLY loaded in this step)</span>
+<span class="c1">#     Same block with "loaded": []  -&gt; content "Tool 'calculate_shipping' is not available. Load its skill first.",</span>
+<span class="c1">#                                      "is_error": True</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">tools</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">State</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
     <span class="k">pass</span>
 
@@ -2027,6 +2229,36 @@ again. (Hint: <code>operator.add</code> can only add, so <code>loaded</code> nee
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="module3_skill_tools">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How a skill&#x27;s tools appear after it loads</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li>The tool list <b>depends on the state</b>: base tools + tools of every loaded skill.</li><li>A skill's <code>tools.py</code> = a <code>TOOLS</code> list + one function per tool (imported by <code>load_skill_tools</code>).</li><li>Allowlist file access: only names in <code>skill["files"]</code>, never <code>tools.py</code>.</li><li>Skills run code on your computer: only use skills you trust.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How a skill's tools appear after it loads", "nodes": [{"id": "START", "label": "START", "col": 0, "row": 0, "term": true}, {"id": "agent", "label": "agent", "sub": "tools_for(state)", "col": 1, "row": 0}, {"id": "tools", "label": "tools", "sub": "3 kinds of tool", "col": 2, "row": 0}, {"id": "END", "label": "END", "col": 1, "row": 1, "term": true}], "edges": [{"from": "START", "to": "agent"}, {"from": "agent", "to": "tools", "label": "tool_use"}, {"from": "tools", "to": "agent", "label": "results"}, {"from": "agent", "to": "END", "dashed": true}], "keys": ["messages", "loaded", "tools offered"], "steps": [{"at": "agent", "edge": "START>agent", "note": "\"How much is shipping for a 30 dollar order?\" Only the 2 base tools are offered; Claude loads the matching skill.", "ret": "[assistant: tool_use load_skill(shipping-calculator)]", "state": {"messages": ["user: Shipping for a 30 dollar order?", "assistant: load_skill(shipping-calculator)"], "loaded": [], "tools offered": "load_skill, read_skill_file"}}, {"at": "tools", "edge": "agent>tools", "note": "<b>tools<\/b> returns the instructions and adds the skill to <code>loaded<\/code>.", "ret": "{\"loaded\": [\"shipping-calculator\"]}", "state": {"messages": ["user: Shipping for a 30 dollar order?", "assistant: load_skill(shipping-calculator)", "user: tool_result <instructions>"], "loaded": ["shipping-calculator"], "tools offered": "load_skill, read_skill_file"}}, {"at": "agent", "edge": "tools>agent", "note": "<code>tools_for(state)<\/code> runs on <b>every<\/b> call: <code>loaded<\/code> changed, so <code>calculate_shipping<\/code> is offered now, and Claude uses it.", "ret": "[assistant: tool_use calculate_shipping(order_total=30)]", "state": {"messages": ["\u2026", "user: tool_result <instructions>", "assistant: calculate_shipping(30)"], "loaded": ["shipping-calculator"], "tools offered": "load_skill, read_skill_file, calculate_shipping"}}, {"at": "tools", "edge": "agent>tools", "note": "<b>tools<\/b> finds <code>calculate_shipping<\/code> among the <b>loaded<\/b> skills' functions and runs it. A tool from an unloaded skill would be refused.", "ret": "tool_result \"Standard: $4.90, arrives in 3 to 5 business days.\"", "state": {"messages": ["\u2026", "assistant: calculate_shipping(30)", "user: tool_result Standard: $4.90 \u2026"], "loaded": ["shipping-calculator"], "tools offered": "load_skill, read_skill_file, calculate_shipping"}}, {"at": "END", "edge": "agent>END", "note": "Claude answers. <code>read_skill_file<\/code> would only return files in the skill's own list: <code>../<\/code> paths and <code>tools.py<\/code> are refused.", "ret": "final state", "state": {"messages": ["\u2026", "assistant: Standard shipping is $4.90 \u2026"], "loaded": ["shipping-calculator"], "tools offered": "load_skill, read_skill_file, calculate_shipping"}}], "details": ["The tool list <b>depends on the state<\/b>: base tools + tools of every loaded skill.", "A skill's <code>tools.py<\/code> = a <code>TOOLS<\/code> list + one function per tool (imported by <code>load_skill_tools<\/code>).", "Allowlist file access: only names in <code>skill[\"files\"]<\/code>, never <code>tools.py<\/code>.", "Skills run code on your computer: only use skills you trust."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
 
@@ -2226,6 +2458,36 @@ grow with their job.</p></article>
     </details>
   </div>
 
+  
+  <details class="peek flow-peek">
+  <summary>Show how it works: a step-by-step walkthrough of this exercise (spoiler: finish the exercise first!)</summary>
+  <section class="flow-widget" data-id="final_challenge">
+    <p class="eyebrow-flow">How it works</p>
+    <h2>How your new skill joins the agent without code changes</h2>
+    <p class="flow-intro">Press <b>Next</b> to follow one run through the graph. The highlighted step is running; the state card shows every value at that moment (green = new, orange = changed).</p>
+    <div class="flow-box">
+      <div class="flow-graph"></div>
+      <div class="flow-controls">
+        <button class="btn flow-prev">Back</button>
+        <button class="btn primary flow-next">Next</button>
+        <button class="btn flow-play">Play</button>
+        <button class="btn flow-reset">Reset</button>
+        <span class="flow-count"></span>
+      </div>
+      <p class="flow-note"></p>
+      <div class="flow-panels">
+        <div class="flow-left">
+          <p class="flow-label">This step returned</p><div class="flow-ret"></div>
+          <div class="flow-extra-wrap"><p class="flow-label">Detail</p><div class="flow-extra"></div></div>
+        </div>
+        <div><p class="flow-label">State</p><div class="flow-state"></div></div>
+      </div>
+    </div>
+    <h3 class="flow-details-title">Important details</h3>
+    <ul class="flow-details"><li><code>name</code> must equal the folder name; the description needs a "Use when ..." sentence.</li><li>Instructions: at least 3 numbered steps that mention the <code>brew_ratio</code> tool.</li><li><code>TOOLS</code> is a list of descriptions; the function name must match the tool's <code>name</code>.</li><li><code>round(water_ml / ratio, 1)</code> and <code>:g</code> formatting: 30.0 prints as 30.</li></ul>
+    <script type="application/json" class="flow-data">{"title": "How your new skill joins the agent without code changes", "nodes": [{"id": "folder", "label": "my_skills/brew-ratio/", "sub": "SKILL.md + tools.py", "col": 0, "row": 0}, {"id": "catalog", "label": "catalog", "sub": "4 skills now", "col": 1, "row": 0}, {"id": "agent", "label": "agent", "col": 2, "row": 0}, {"id": "tools", "label": "tools", "col": 3, "row": 0}, {"id": "END", "label": "END", "col": 2, "row": 1, "term": true}], "edges": [{"from": "folder", "to": "catalog", "label": "discovered"}, {"from": "catalog", "to": "agent", "label": "system prompt"}, {"from": "agent", "to": "tools", "label": "tool_use"}, {"from": "tools", "to": "agent"}, {"from": "agent", "to": "END", "dashed": true}], "keys": ["catalog", "loaded", "tools offered", "last result"], "steps": [{"at": "catalog", "edge": "folder>catalog", "note": "The ready-made agent reads <b>both<\/b> <code>skills/<\/code> and <code>my_skills/<\/code>. Your folder appears in the catalog by itself.", "ret": "- brew-ratio: Calculate how many grams of coffee ... Use when ...", "state": {"catalog": ["brand-voice", "brew-ratio", "returns-helper", "shipping-calculator"], "loaded": [], "tools offered": "load_skill, read_skill_file", "last result": "\u2014"}}, {"at": "agent", "edge": "catalog>agent", "note": "\"How much coffee for 480 ml of filter?\" Your description's words (coffee, filter) match, so Claude loads <b>brew-ratio<\/b>.", "ret": "tool_use load_skill(brew-ratio)", "state": {"catalog": ["brand-voice", "brew-ratio", "returns-helper", "shipping-calculator"], "loaded": [], "tools offered": "load_skill, read_skill_file", "last result": "\u2014"}}, {"at": "tools", "edge": "agent>tools", "note": "Your <b>instructions<\/b> come back, and your <code>tools.py<\/code> adds <code>brew_ratio<\/code> to the offered tools.", "ret": "tool_result <your numbered steps>", "state": {"catalog": ["brand-voice", "brew-ratio", "returns-helper", "shipping-calculator"], "loaded": ["brew-ratio"], "tools offered": "load_skill, read_skill_file, brew_ratio", "last result": "your instructions"}}, {"at": "tools", "edge": "agent>tools", "note": "Claude calls <code>brew_ratio(method=\"filter\", water_ml=480)<\/code>; <code>\"enum\"<\/code> limits <code>method<\/code> to the three allowed values.", "ret": "\"30 g of coffee for 480 ml of water (filter, ratio 1:16)\"", "state": {"catalog": ["brand-voice", "brew-ratio", "returns-helper", "shipping-calculator"], "loaded": ["brew-ratio"], "tools offered": "load_skill, read_skill_file, brew_ratio", "last result": "\"30 g of coffee for 480 ml ...\""}}, {"at": "END", "edge": "agent>END", "note": "Claude answers. You added an ability by adding a <b>folder<\/b>, without touching the graph.", "ret": "\"Use 30 g of coffee for 480 ml of water.\"", "state": {"catalog": ["brand-voice", "brew-ratio", "returns-helper", "shipping-calculator"], "loaded": ["brew-ratio"], "tools offered": "load_skill, read_skill_file, brew_ratio", "last result": "final answer"}}], "details": ["<code>name<\/code> must equal the folder name; the description needs a \"Use when ...\" sentence.", "Instructions: at least 3 numbered steps that mention the <code>brew_ratio<\/code> tool.", "<code>TOOLS<\/code> is a list of descriptions; the function name must match the tool's <code>name<\/code>.", "<code>round(water_ml / ratio, 1)<\/code> and <code>:g<\/code> formatting: 30.0 prints as 30."]}</script>
+  </section>
+  </details>
   <nav class="pager"></nav>
 </section>
   </main>
@@ -2338,6 +2600,140 @@ function toast(msg) {
 }
 
 show();
+</script>
+
+<script>
+(() => {
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const COLW = 200, ROWH = 86, PADX = 40, PADY = 58;
+
+  function geometry(flow) {
+    const nodes = {};
+    let maxC = 0, maxR = 0;
+    for (const n of flow.nodes) {
+      maxC = Math.max(maxC, n.col); maxR = Math.max(maxR, n.row);
+      // box width follows the text (label ~7.2px per character, sub ~6.4px), between 130 and 188 px
+      const fit = Math.max(n.label.length * 7.2, (n.sub || "").length * 6.4) / 2 + 12;
+      nodes[n.id] = { ...n, cx: PADX + 65 + n.col * COLW, cy: PADY + 26 + n.row * ROWH,
+                      hw: n.term ? 34 : Math.min(94, Math.max(65, Math.ceil(fit))), hh: n.term ? 16 : (n.sub ? 24 : 22) };
+    }
+    return { nodes, w: PADX * 2 + 130 + maxC * COLW, h: PADY * 2 + 52 + maxR * ROWH };
+  }
+
+  function edgePath(f, t) {
+    const bez = (p0, p1, p2, p3) => ({ d: `M${p0[0]},${p0[1]} C${p1[0]},${p1[1]} ${p2[0]},${p2[1]} ${p3[0]},${p3[1]}`,
+      m: [0.125 * p0[0] + 0.375 * p1[0] + 0.375 * p2[0] + 0.125 * p3[0], 0.125 * p0[1] + 0.375 * p1[1] + 0.375 * p2[1] + 0.125 * p3[1]] });
+    if (f.id === t.id) {
+      const a = [f.cx - 22, f.cy - f.hh], b = [f.cx + 22, f.cy - f.hh - 2];
+      const r = bez(a, [a[0] - 14, a[1] - 56], [b[0] + 14, b[1] - 56], b); r.m = [f.cx, f.cy - f.hh - 46]; return r;
+    }
+    if (f.row === t.row && t.col > f.col) {
+      const a = [f.cx + f.hw, f.cy], b = [t.cx - t.hw - 3, t.cy];
+      return { d: `M${a[0]},${a[1]} L${b[0]},${b[1]}`, m: [(a[0] + b[0]) / 2, a[1] - 8] };
+    }
+    if (f.row === t.row && t.col < f.col) {             // back edge: arc ABOVE the boxes
+      const a = [f.cx, f.cy - f.hh], b = [t.cx, t.cy - t.hh - 3];
+      const r = bez(a, [a[0], a[1] - 50], [b[0], b[1] - 50], b); r.m[1] -= 6; return r;
+    }
+    if (f.col === t.col) {
+      const down = t.cy > f.cy;
+      const a = [f.cx, down ? f.cy + f.hh : f.cy - f.hh], b = [t.cx, down ? t.cy - t.hh - 3 : t.cy + t.hh + 3];
+      return { d: `M${a[0]},${a[1]} L${b[0]},${b[1]}`, m: [a[0] + 8, (a[1] + b[1]) / 2 + 4], anchor: "start" };
+    }
+    if (t.col > f.col) {
+      const a = [f.cx + f.hw, f.cy + (t.cy > f.cy ? 6 : -6)], b = [t.cx - t.hw - 3, t.cy], mx = (a[0] + b[0]) / 2;
+      const r = bez(a, [mx, a[1]], [mx, b[1]], b);
+      r.anchor = "end"; r.m = [r.m[0] - 7, r.m[1] + 4];    // label beside the curve, not on it
+      return r;
+    }
+    const a = [f.cx - f.hw, f.cy], b = [t.cx + t.hw + 3, t.cy], mx = (a[0] + b[0]) / 2;
+    return bez(a, [mx, a[1]], [mx, b[1]], b);
+  }
+
+  function draw(el, flow, id) {
+    const g = geometry(flow);
+    let s = `<svg viewBox="0 0 ${g.w} ${g.h}" role="img" aria-label="${esc(flow.title || "")}"><defs>`;
+    for (const on of [false, true]) s += `<marker id="${id}-ah${on ? "on" : ""}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="fl-ah${on ? " on" : ""}" d="M0,0 L10,5 L0,10 z"/></marker>`;
+    s += "</defs>";
+    for (const e of flow.edges) {
+      const p = edgePath(g.nodes[e.from], g.nodes[e.to]);
+      s += `<path class="fl-edge${e.dashed ? " dashed" : ""}" data-e="${e.from}>${e.to}" d="${p.d}" marker-end="url(#${id}-ah)"/>`;
+      if (e.label) s += `<text class="fl-lbl" x="${p.m[0]}" y="${p.m[1]}" text-anchor="${p.anchor || "middle"}">${esc(e.label)}</text>`;
+    }
+    for (const n of Object.values(g.nodes)) {
+      if (n.term) {
+        s += `<g data-n="${n.id}"><rect class="fl-term" x="${n.cx - n.hw}" y="${n.cy - n.hh}" width="${n.hw * 2}" height="${n.hh * 2}" rx="${n.hh}"/><text class="fl-term-t" x="${n.cx}" y="${n.cy + 4}" text-anchor="middle">${esc(n.label)}</text></g>`;
+      } else {
+        const two = !!n.sub;
+        s += `<g data-n="${n.id}"><rect class="fl-box" x="${n.cx - n.hw}" y="${n.cy - n.hh}" width="${n.hw * 2}" height="${n.hh * 2}" rx="9"/>` +
+             `<text x="${n.cx}" y="${n.cy + (two ? -2 : 4)}" text-anchor="middle" font-weight="600">${esc(n.label)}</text>` +
+             (two ? `<text class="fl-sub" x="${n.cx}" y="${n.cy + 13}" text-anchor="middle">${esc(n.sub)}</text>` : "") + "</g>";
+      }
+    }
+    el.innerHTML = s + "</svg>";
+  }
+
+  function valueHTML(now, was) {
+    if (Array.isArray(now)) {
+      const before = Array.isArray(was) ? was.length : 0;
+      if (!now.length) return "[ ]  (empty list)";
+      return `<div class="flow-list">${now.map((v, k) => `<div class="flow-item${was !== undefined && k >= before ? " new" : ""}">[${k}] ${esc(v)}</div>`).join("")}</div>`;
+    }
+    return esc(now);
+  }
+
+  function setup(widget) {
+    const flow = JSON.parse(widget.querySelector(".flow-data").textContent);
+    const id = "fw-" + widget.dataset.id;
+    const q = (c) => widget.querySelector(c);
+    draw(q(".flow-graph"), flow, id);
+    const keys = flow.keys || Object.keys(flow.steps[0].state || {});
+    let i = 0, timer = null;
+
+    function render() {
+      const st = flow.steps[i], prev = i ? flow.steps[i - 1] : null;
+      const at = [].concat(st.at || []);
+      const seen = new Set(flow.steps.slice(0, i).flatMap((x) => [].concat(x.at || [])));
+      widget.querySelectorAll("g[data-n]").forEach((g) => {
+        g.classList.toggle("on", at.includes(g.dataset.n));
+        g.classList.toggle("done", seen.has(g.dataset.n) && !at.includes(g.dataset.n));
+      });
+      widget.querySelectorAll(".fl-edge").forEach((p) => {
+        const on = p.dataset.e === st.edge;
+        p.classList.toggle("on", on);
+        p.setAttribute("marker-end", `url(#${id}-ah${on ? "on" : ""})`);
+      });
+      q(".flow-note").innerHTML = st.note || "";
+      q(".flow-ret").textContent = st.ret || "—";
+      q(".flow-extra-wrap").hidden = !st.extra;
+      q(".flow-extra").innerHTML = st.extra ? esc(st.extra) : "";
+      const rows = keys.map((k) => {
+        const now = (st.state || {})[k], was = prev ? (prev.state || {})[k] : undefined;
+        if (now === undefined) return "";
+        let cls = "";
+        if (prev && JSON.stringify(now) !== JSON.stringify(was)) cls = (was === undefined || was === "—") ? "added" : "changed";
+        if (Array.isArray(now)) cls = "";
+        return `<tr class="${cls}"><td>${esc(k)}</td><td>${valueHTML(now, prev ? was : undefined)}</td></tr>`;
+      }).join("");
+      q(".flow-state").innerHTML = `<table>${rows}</table>`;
+      q(".flow-count").textContent = `step ${i + 1} / ${flow.steps.length}`;
+      q(".flow-prev").disabled = i === 0;
+      q(".flow-next").disabled = i === flow.steps.length - 1;
+    }
+    const stop = () => { clearInterval(timer); timer = null; q(".flow-play").textContent = "Play"; };
+    q(".flow-next").addEventListener("click", () => { stop(); if (i < flow.steps.length - 1) { i++; render(); } });
+    q(".flow-prev").addEventListener("click", () => { stop(); if (i > 0) { i--; render(); } });
+    q(".flow-reset").addEventListener("click", () => { stop(); i = 0; render(); });
+    q(".flow-play").addEventListener("click", () => {
+      if (timer) return stop();
+      if (i === flow.steps.length - 1) i = 0;
+      render(); q(".flow-play").textContent = "Pause";
+      timer = setInterval(() => { if (i < flow.steps.length - 1) { i++; render(); } else stop(); }, 2200);
+    });
+    render();
+  }
+  document.querySelectorAll(".flow-widget").forEach(setup);
+})();
 </script>
 </body>
 </html>
