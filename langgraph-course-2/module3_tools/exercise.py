@@ -8,7 +8,6 @@ Build:
                  +--> END   (Claude answered without asking for a tool)
 
 Self-check (free, fake Claude):  .venv/Scripts/python module3_tools/exercise.py
-Free chat (pretend Claude):      .venv/Scripts/python module3_tools/exercise.py fake
 Live (real Claude):              .venv/Scripts/python module3_tools/exercise.py live
 """
 # --- setup (done for you) ---------------------------------------------------
@@ -37,6 +36,10 @@ def multiply(a: float, b: float) -> float:
     return a * b
 
 
+def list_products() -> str:      # Bonus 3: no inputs, returns the product names
+    return ", ".join(PRICES)       # looping over a dict gives its keys: "coffee, tea, cake"
+
+
 # --- The tool descriptions Claude reads ---------------------------------------
 GET_PRICE_TOOL = {   # done for you: use it as your example
     "name": "get_price",
@@ -54,12 +57,31 @@ GET_PRICE_TOOL = {   # done for you: use it as your example
 #   name: "multiply"
 #   description: something like "Multiply two numbers."
 #   inputs: "a" and "b", both {"type": "number"}, both required
-MULTIPLY_TOOL = {}
+MULTIPLY_TOOL = {   
+    "name": "multiply",
+    "description": "Multiply the price times the amount of products",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "a": {"type": "number", "description": "Units of product"},
+            "b": {"type": "number", "description": "Price of product"},
+        },
+        "required": ["a","b"],
+    },
+}
 
-# HINT: every tool needs 3 MATCHING parts: a function, a description in TOOLS (its "name"),
-#       and an entry in TOOL_FUNCTIONS with exactly the same name -> that function.
-TOOLS = [GET_PRICE_TOOL, MULTIPLY_TOOL]
-TOOL_FUNCTIONS = {"get_price": get_price, "multiply": multiply}
+# Bonus 3: a tool with NO inputs still needs an input_schema, just with empty properties
+LIST_TOOL = {
+    "name": "list_products",
+    "description": "List the names of all products the shop sells.",
+    "input_schema": {
+        "type": "object",
+        "properties": {},
+    },
+}
+
+TOOLS = [GET_PRICE_TOOL, MULTIPLY_TOOL, LIST_TOOL]
+TOOL_FUNCTIONS = {"get_price": get_price, "multiply": multiply, "list_products": list_products}
 
 
 class State(TypedDict):
@@ -69,8 +91,9 @@ class State(TypedDict):
 # TODO 2: agent
 #   Same as Module 2's chatbot, but also pass tools=TOOLS to call_claude.
 def agent(state: State) -> dict:
-    pass
-
+    response = call_claude(client, state["messages"], system=SYSTEM_PROMPT, tools=TOOLS)
+    return {"messages": [{"role": "assistant",
+                          "content": [b.to_dict() for b in response.content]}]}
 
 # TODO 3: tools
 #   Look at the LAST message (Claude's). For every block with type "tool_use":
@@ -80,22 +103,35 @@ def agent(state: State) -> dict:
 #   Return ONE user message with ALL the results:
 #     {"messages": [{"role": "user", "content": results}]}
 def tools(state: State) -> dict:
-    pass
+    last = state["messages"][-1]
+    results = []
+    for block in last["content"]:
+        if block["type"] == "tool_use":
+            result = TOOL_FUNCTIONS[block["name"]](**block["input"])
+            results.append({"type": "tool_result", "tool_use_id": block["id"], "content": str(result)})
+    return {"messages": [{"role": "user", "content": results}]}    
 
 
 # TODO 4: route
 #   If Claude's last message contains a "tool_use" block -> return "tools"
 #   Otherwise -> return END
 def route(state: State) -> str:
-    pass
-
+    last = state["messages"][-1]
+    if any(block["type"] == "tool_use" for block in last["content"]):
+        return "tools"
+    return END
 
 # TODO 5: build the graph:
 #   START -> agent,  conditional edge from agent using route,  tools -> agent
 def build_graph():
     builder = StateGraph(State)
-
-    return builder.compile()
+    builder.add_node("agent", agent)
+    builder.add_node("tools", tools)
+    builder.add_edge(START, "agent")
+    builder.add_conditional_edges("agent", route)
+    builder.add_edge("tools", "agent")
+    graph = builder.compile()
+    return graph
 
 
 # ---------------------------------------------------------------------------

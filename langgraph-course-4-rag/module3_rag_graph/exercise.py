@@ -35,7 +35,10 @@ class State(TypedDict):
 #     returns:      {"chunks": [{"id": "shipping-2", "source": "shipping.md", "text": "Standard shipping...", "score": 0.485},
 #                               {"id": "shipping-3", "source": "shipping.md", "text": "Express shipping...", "score": 0.298}]}
 def retrieve(state: State) -> dict:
-    pass
+    chunks=load_chunks()
+    searched = search(state["question"],chunks,3)
+    return {"chunks": searched}
+
 
 
 # TODO 2: build_prompt(question, chunks) -> str
@@ -51,7 +54,8 @@ def retrieve(state: State) -> dict:
 #
 #         Question: How much is shipping?
 def build_prompt(question, chunks):
-    pass
+    sources = "\n".join(f"[{c['id']}] {c['text']}" for c in chunks)
+    return f"Sources:\n{sources}\n\nQuestion: {question}"
 
 
 # TODO 3: generate
@@ -63,15 +67,15 @@ def build_prompt(question, chunks):
 #     returns:      {"answer": "Standard shipping takes 3 to 5 business days [shipping-2]."}
 #     (Claude's exact words vary)
 def generate(state: State) -> dict:
-    pass
-
+    response = call_claude(client, [{"role": "user", "content": build_prompt(state["question"], state["chunks"])}], system=RAG_SYSTEM)
+    return {"answer": text_of(response)}
 
 # TODO 4: no_answer: no Claude call at all, just  {"answer": NO_ANSWER}
 #   EXAMPLE
 #     input state:  {"question": "Do you sell tea?", "chunks": []}
 #     returns:      {"answer": "I don't know based on the documents."}         (that's NO_ANSWER)
 def no_answer(state: State) -> dict:
-    pass
+    return {"answer": NO_ANSWER}
 
 
 # TODO 5: route_after_retrieve: "generate" if any chunks were found, otherwise "no_answer"
@@ -79,7 +83,10 @@ def no_answer(state: State) -> dict:
 #     {"question": "...", "chunks": [{"id": "shipping-2", ...}]}   -> "generate"
 #     {"question": "Do you sell tea?", "chunks": []}            -> "no_answer"
 def route_after_retrieve(state: State) -> Literal["generate", "no_answer"]:
-    pass
+    if state["chunks"] == [] :
+        return "no_answer"
+    return "generate"
+
 
 
 # TODO 6: build the graph
@@ -94,7 +101,13 @@ def route_after_retrieve(state: State) -> Literal["generate", "no_answer"]:
 #         "answer": "Standard shipping takes 3 to 5 business days [shipping-2]."}
 def build_graph():
     builder = StateGraph(State)
-
+    builder.add_node("no_answer", no_answer)
+    builder.add_node("generate", generate)
+    builder.add_node("retrieve", retrieve)
+    builder.add_edge(START, "retrieve")
+    builder.add_conditional_edges("retrieve", route_after_retrieve)
+    builder.add_edge("no_answer", END)
+    builder.add_edge("generate", END)
     return builder.compile()
 
 

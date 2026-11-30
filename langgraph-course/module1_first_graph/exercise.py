@@ -20,15 +20,16 @@ class State(TypedDict):
 #   Hint: "toni".capitalize() gives "Toni"
 #   Hint: f-strings: f"Hello, {some_variable}!"
 def make_greeting(state: State) -> dict:
-    pass  # <- replace with your code
-
+   Formated = state["name"].capitalize()
+   return {"greeting": f"Hello, {Formated}!"}
 
 # TODO 2: shout should take the greeting, make it UPPERCASE, and also set loud to True.
 #   "Hello, Toni!" -> {"greeting": "HELLO, TONI!", "loud": True}
 #   Hint: "abc".upper() gives "ABC"
 #   Hint: one return can change two keys: return {"a": 1, "b": 2}
 def shout(state: State) -> dict:
-    pass  # <- replace with your code
+    Loud = state["greeting"].upper()
+    return {"greeting": Loud , "loud" : True}
 
 
 # Step 3-5: Build the graph
@@ -36,10 +37,16 @@ def build_graph():
     builder = StateGraph(State)
 
     # TODO 3: Add the two nodes. Name them "make_greeting" and "shout".
+    builder.add_node("make_greeting", make_greeting)
+    builder.add_node("shout", shout)
 
     # TODO 4: Add the three edges: START -> make_greeting -> shout -> END
-
-    return builder.compile()
+    builder.add_edge(START, "make_greeting")
+    builder.add_edge("make_greeting", "shout") 
+    builder.add_edge("shout", END) 
+    graph = builder.compile()
+    print(graph.get_graph().draw_mermaid())
+    return graph
 
 
 # ---------------------------------------------------------------------------

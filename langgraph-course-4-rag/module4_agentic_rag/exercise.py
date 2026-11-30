@@ -36,7 +36,20 @@ AGENT_SYSTEM = ("You are the coffee shop's assistant. Before answering a questio
 #   name: "search_docs"
 #   description: what's in the documents and how to search (see LESSON.md)
 #   one required input: "query", a string
-SEARCH_TOOL = {}
+#   EXAMPLE
+#     (not a function, a description) Once Claude has it, Claude asks for a search with a block like:
+#         {"type": "tool_use", "id": "toolu_01", "name": "search_docs", "input": {"query": "express shipping price"}}
+#     and your tools node runs  search_docs(**block["input"])  =  search_docs(query="express shipping price")
+SEARCH_TOOL = {
+    "name": "search_docs",
+    "description": ("Search the coffee shop's documents (shipping, returns, products, store, loyalty). "
+                    "Use short keyword queries, e.g. 'express shipping price'."),
+    "input_schema": {
+        "type": "object",
+        "properties": {"query": {"type": "string", "description": "A few keywords to search for"}},
+        "required": ["query"],
+    },
+}
 
 
 # TODO 2: search_docs(query) -> str
@@ -50,7 +63,10 @@ SEARCH_TOOL = {}
 #        "[returns-2] Opened bags can be returned within 14 days if you are not happy with the taste. ..."
 #     search_docs("tea")   -> "No matching documents."
 def search_docs(query):
-    pass
+    results = search(query, CHUNKS, k=3)
+    if results :
+        return format_sources(results)
+    return "No matching documents."
 
 
 class State(TypedDict):
@@ -67,7 +83,9 @@ class State(TypedDict):
 #                        "input": {"query": "express shipping price"}}]}]}
 #     (Claude's exact words vary; content is the list of blocks from response.content, as dicts)
 def agent(state: State) -> dict:
-    pass
+    response = call_claude(client, state["messages"], system=AGENT_SYSTEM, tools=[SEARCH_TOOL])
+    return {"messages": [{"role": "assistant", "content": [b.to_dict() for b in response.content]}]}
+
 
 
 # TODO 4: tools: for every "tool_use" block in the last message, run search_docs(**block["input"])
@@ -81,7 +99,13 @@ def agent(state: State) -> dict:
 #                       {"type": "tool_result", "tool_use_id": "toolu_01",
 #                        "content": "[shipping-3] Express shipping takes 1 to 2 business days...\n[shipping-2] ..."}]}]}
 def tools(state: State) -> dict:
-    pass
+    results = []
+    for block in state["messages"][-1]["content"]:
+        if block["type"] == "tool_use":
+            results.append({"type": "tool_result", "tool_use_id": block["id"],
+                            "content": search_docs(**block["input"])})
+    return {"messages": [{"role": "user", "content": results}]}
+
 
 
 # TODO 5: route: "tools" if the last message has a "tool_use" block, otherwise END
@@ -89,7 +113,9 @@ def tools(state: State) -> dict:
 #     last message {"role": "assistant", "content": [{"type": "tool_use", ...}]}         -> "tools"
 #     last message {"role": "assistant", "content": [{"type": "text", "text": "It costs..."}]} -> END
 def route(state: State) -> str:
-    pass
+    if any(b["type"] == "tool_use" for b in state["messages"][-1]["content"]):
+        return "tools"
+    return END
 
 
 # TODO 6: build the graph: START -> agent, conditional edge from agent, tools -> agent,
@@ -101,8 +127,12 @@ def route(state: State) -> str:
 #     (the 2nd question only makes sense because the checkpointer remembers thread "t1")
 def build_graph():
     builder = StateGraph(State)
-
-    return builder.compile()
+    builder.add_node("agent", agent)
+    builder.add_node("tools", tools)
+    builder.add_edge(START, "agent")
+    builder.add_conditional_edges("agent", route)
+    builder.add_edge("tools", "agent")
+    return builder.compile(checkpointer=InMemorySaver())
 
 
 # Done for you: send one message in a thread, get Claude's final text

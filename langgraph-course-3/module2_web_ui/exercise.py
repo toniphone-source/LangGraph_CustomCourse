@@ -15,6 +15,12 @@ from flask import Flask, jsonify, request, send_file
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 from course_helpers import build_shop_agent, last_text
+import module1_multi_agent.exercise as team     # your Module 1 file
+TEAM = team.build_graph()
+USE_TEAM = False    
+
+
+
 
 client = None  # filled in at the bottom: a fake, pretend or real Claude
 
@@ -24,6 +30,12 @@ PAGE = pathlib.Path(__file__).with_name("chat.html")
 
 app = Flask(__name__)
 # -----------------------------------------------------------------------------
+
+def current_graph():
+    if USE_TEAM:
+        team.client = client          # set the client variable INSIDE the team module
+        return TEAM
+    return GRAPH
 
 
 # Done for you, as an example: when the browser opens "/", send it the chat page.
@@ -37,7 +49,9 @@ def home():
 #   - if the graph paused:  "__interrupt__" in result  ->  {"question": result["__interrupt__"][0].value}
 #   - otherwise                                        ->  {"reply": last_text(result)}
 def to_json(result) -> dict:
-    pass
+    if "__interrupt__" in result:
+        return {"question": result["__interrupt__"][0].value}
+    return {"reply": last_text(result)}
 
 
 # TODO 2: the /chat route
@@ -46,9 +60,12 @@ def to_json(result) -> dict:
 #   3. config = {"configurable": {"thread_id": data["thread"]}}
 #   4. result = GRAPH.invoke({"messages": [ <one user message with data["message"]> ]}, config)
 #   5. return jsonify(to_json(result))
+@app.route("/chat", methods=["POST"])
 def chat():
-    pass
-
+    data = request.get_json()
+    config = {"configurable": {"thread_id": data["thread"]}}
+    result = current_graph().invoke({"messages": [{"role": "user", "content": data["message"]}]}, config)
+    return jsonify(to_json(result))
 
 # TODO 3: the /approve route (the person clicked Approve or Decline)
 #   1. decorator:  @app.route("/approve", methods=["POST"])
@@ -56,8 +73,17 @@ def chat():
 #   3. resume the paused graph:  GRAPH.invoke(Command(resume=data["answer"]), config)
 #   4. return jsonify(to_json(result))
 #   HINT: same config as /chat (same thread), so LangGraph finds the paused conversation
+@app.route("/approve", methods=["POST"])
 def approve():
-    pass
+    data = request.get_json()
+    config = {"configurable": {"thread_id": data["thread"]}}
+    result = current_graph().invoke(Command(resume=data["answer"]), config)
+    return jsonify(to_json(result))
+
+@app.route("/orders")          # Bonus 2a
+def orders():
+    from course_helpers import ORDERS
+    return jsonify({"orders": ORDERS})
 
 
 # ---------------------------------------------------------------------------

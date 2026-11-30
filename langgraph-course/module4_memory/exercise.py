@@ -16,7 +16,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 #   Hint: Annotated[list[str], operator.add]
 class State(TypedDict):
     command: str       # what the user typed, e.g. "add milk" or "show"
-    items: list[str]   # <- change this line
+    items: Annotated[list[str], operator.add]   # <- change this line
     reply: str         # the bot's answer
 
 
@@ -33,17 +33,29 @@ class State(TypedDict):
 #     ", ".join(["milk", "eggs"])    -> "milk, eggs"
 #     state.get("items", [])         -> the list, or [] if there is none yet
 def handle(state: State) -> dict:
-    pass  # <- replace with your code
-
-
+    command = state["command"]
+    item = command[4:]
+    if command.startswith("add "):
+        return {"items": [item], "reply": f"Added {item}"}
+    if command == "show" and state.get("items", [])==[] :
+            return  {"reply": "Your list is empty"}
+    if command == "show" and not(state.get("items", [])==[]):
+            list  = state["items"]
+            list2 = ", ".join(list)
+            return  {"reply": f"Your list: {list2}"}
+    return {"reply": "Sorry, I only understand 'add <item>' and 'show'"}
+    
 def build_graph():
     builder = StateGraph(State)
     builder.add_node("handle", handle)
     builder.add_edge(START, "handle")
     builder.add_edge("handle", END)
-
+    graph = builder.compile(checkpointer=InMemorySaver())
+    print("===== Copy everything below this line into https://mermaid.live =====")
+    print(graph.get_graph().draw_mermaid())
+    print("===== Copy everything above this line =====")
+    return graph
     # TODO 3: Compile WITH a checkpointer so the graph remembers between invokes.
-    return builder.compile()
 
 
 # ---------------------------------------------------------------------------

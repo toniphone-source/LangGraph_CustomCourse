@@ -27,7 +27,14 @@ DOCS = pathlib.Path(__file__).resolve().parents[1] / "docs"   # the folder with 
 #         {"source": "shipping.md", "text": "..."},
 #         {"source": "store.md",    "text": "..."}]
 def load_documents(folder):
-    pass
+    carpeta = pathlib.Path(folder)
+    List = []
+    for path in sorted(carpeta.iterdir()):
+        if path.suffix in (".md", ".txt"):        # every file in the folder, sorted by name
+            text = path.read_text(encoding="utf-8")
+            Value = {"source": path.name, "text": text}
+            List.append(Value)
+    return List
 
 
 # TODO 2: split_paragraphs(text)
@@ -40,7 +47,14 @@ def load_documents(folder):
 #     -> ["First line still first.", "Second."]
 #     (the "# Title" heading is skipped, the empty block is skipped, the extra spaces and \n are tidied)
 def split_paragraphs(text):
-    pass
+    paragraphs = []
+    for block in text.split("\n\n"):
+        block = block.strip()
+        if block and not block.startswith("#"):
+            paragraphs.append(" ".join(block.split()))
+    return paragraphs
+
+
 
 
 # TODO 3: chunk_document(doc, max_words=50)
@@ -61,7 +75,14 @@ def split_paragraphs(text):
 
 
 def chunk_document(doc, max_words=50):
-    pass
+    stem = pathlib.Path(doc["source"]).stem
+    chunks = []
+    for paragraph in split_paragraphs(doc["text"]):
+        words = paragraph.split()
+        for start in range(0, len(words), max_words):
+            piece = " ".join(words[start:start + max_words])
+            chunks.append({"id": f"{stem}-{len(chunks) + 1}", "source": doc["source"], "text": piece})
+    return chunks
 
 
 # TODO 4: load_chunks(folder, max_words=50)
@@ -75,8 +96,10 @@ def chunk_document(doc, max_words=50):
 #         {"id": "store-3", ...}]                                  19 chunks in total
 
 def load_chunks(folder, max_words=50):
-    pass
-
+    chunks = []
+    for doc in load_documents(folder):
+        chunks.extend(chunk_document(doc, max_words))
+    return chunks
 
 # ---------------------------------------------------------------------------
 # Running this file: don't edit below this line.

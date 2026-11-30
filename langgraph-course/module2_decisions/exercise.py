@@ -26,7 +26,13 @@ class State(TypedDict):
 #   Hint: `"bug" in "there is a bug here"` is True
 #   Hint: state["message"].lower() makes "REFUND" become "refund"
 def classify(state: State) -> dict:
-    pass  # <- replace with your code
+    Message_lowercase=state["message"].lower()
+    if ("refund" in Message_lowercase or "invoice" in Message_lowercase or "payment" in Message_lowercase) :
+        return {"department": "billing"}
+    if ("error" in Message_lowercase or "bug" in Message_lowercase or "crash" in Message_lowercase) :
+        return {"department": "tech"}
+    else :
+        return {"department": "general"}
 
 
 # TODO 2: The three department nodes. Each one returns {"reply": ...}.
@@ -35,36 +41,48 @@ def classify(state: State) -> dict:
 #     tech    -> "Tech team:"
 #     general -> "Support team:"
 def billing(state: State) -> dict:
-    pass
+    Formated = state["message"].lower()
+    return {"reply": f"Billing team: Thannk for your message {Formated}. We are actively reviewing and will reply soon."}
 
 
 def tech(state: State) -> dict:
-    pass
+    return {"reply": f"Tech team: Thannk for your message. We are actively reviewing and will reply soon."}
+
 
 
 def general(state: State) -> dict:
-    pass
+    return {"reply": f"Support team: Thannk for your message. We are actively reviewing and will reply soon."}
+    
 
 
 # TODO 3: The router.
 #   Return the NAME of the next node, based on state["department"].
 #   Remember: routers only read the state, they never return a dict.
 def route(state: State) -> str:
-    pass
+    return state["department"]
 
 
 def build_graph():
     builder = StateGraph(State)
 
     # TODO 4: Add the 4 nodes: "classify", "billing", "tech", "general"
+    builder.add_node("classify", classify)
+    builder.add_node("billing", billing)
+    builder.add_node("tech", tech)  
+    builder.add_node("general", general) 
+
 
     # TODO 5: Add the edges:
     #   - START -> classify
     #   - a CONDITIONAL edge from classify using `route`
     #   - billing, tech and general each -> END
-
-    return builder.compile()
-
+    builder.add_edge(START, "classify")
+    builder.add_conditional_edges("classify", route)  
+    builder.add_edge("billing", END)
+    builder.add_edge("tech", END)
+    builder.add_edge("general", END)
+    graph = builder.compile()
+    return graph
 
 # ---------------------------------------------------------------------------
 # Self-check: don't edit below this line. Run the file to test your work.

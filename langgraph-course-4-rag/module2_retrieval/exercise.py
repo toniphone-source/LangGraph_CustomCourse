@@ -34,7 +34,15 @@ STOPWORDS = {
 #     -> ["ship", "coffee", "canada"]
 #     ("do", "you", "to" are stopwords; "coffees" -> "coffee"; "ship" stays: it doesn't end with "s")
 def tokenize(text):
-    pass
+    tokens = []
+    for word in re.findall(r"[a-z0-9]+", text.lower()):
+        if word in STOPWORDS:
+            continue
+        if len(word) > 3 and word.endswith("s"):
+            word = word[:-1]
+        tokens.append(word)
+    return tokens
+
 
 
 # TODO 2: vectorize(text) -> Counter of word counts
@@ -43,7 +51,7 @@ def tokenize(text):
 #     vectorize("coffee bag coffee")
 #     -> Counter({"coffee": 2, "bag": 1})
 def vectorize(text):
-    pass
+    return Counter(tokenize(text)) 
 
 
 # TODO 3: cosine(a, b) -> number between 0.0 and 1.0
@@ -60,7 +68,14 @@ def vectorize(text):
 #     cosine(Counter({"coffee": 1}), Counter({"tea": 1}))   -> 0.0   (no word in common)
 #     cosine(Counter(), Counter({"tea": 1}))                -> 0.0   (empty vector)
 def cosine(a, b):
-    pass
+    dot = sum(a[w] * b[w] for w in a if w in b)
+    length_a = math.sqrt(sum(v * v for v in a.values()))
+    length_b = math.sqrt(sum(v * v for v in b.values()))
+    if length_a == 0 or length_b == 0:
+        return 0.0
+    return dot / (length_a * length_b)
+
+    
 
 
 # TODO 4: search(question, chunks, k=3) -> the k best chunks, best first
@@ -78,7 +93,13 @@ def cosine(a, b):
 #     (only 2 results although k=3: every other chunk scored 0)
 #     search("Do you sell tea?", load_chunks())   -> []
 def search(question, chunks, k=3):
-    pass
+    scored = []
+    for chunk in chunks:
+        score= cosine(vectorize(question), vectorize(chunk["text"]))
+        if score > 0:
+            scored.append({**chunk, "score": round(score, 3)})
+    scored.sort(key=lambda c: c["score"], reverse=True)          # best first
+    return scored[:k] 
 
 
 # ---------------------------------------------------------------------------

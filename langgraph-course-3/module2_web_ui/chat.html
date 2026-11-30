@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shop Assistant</title>
+<title>Shop Assistant/Translator/General Assitant</title>
 <!--
   The chat page (done for you). It talks to YOUR Python server with two requests:
     POST /chat     {"message": "...", "thread": "..."}  ->  {"reply": "..."}  or  {"question": "..."}
@@ -51,12 +51,12 @@
 </head>
 <body>
 <header>
-  <h1>Shop Assistant</h1>
-  <p>We sell coffee, tea and cake. Ask for prices or place an order.</p>
+  <h1>Shop/Translator/General Assistant</h1>
+  <p>We sell coffee, tea and cake. Ask for prices or place an order. Also we translate, or we reply to general questions.</p>
 </header>
 <div id="messages"></div>
 <form id="form">
-  <input id="input" placeholder="e.g. How much do 3 coffees cost?" autocomplete="off" autofocus>
+  <input id="input" placeholder="e.g. How much do 3 coffees cost?/ how to say coffee in Spanish?" autocomplete="off" autofocus>
   <button id="send">Send</button>
 </form>
 
@@ -121,7 +121,7 @@ function show(data) {
   }
 }
 
-add("claude", "Hi! Ask me for prices, or ask me to order something.");
+add("claude", "Hi! Ask me for prices, translations or anithing else. I can also ask you questions if needed.");
 
 document.getElementById("form").addEventListener("submit", e => {
   e.preventDefault();

@@ -32,22 +32,34 @@ SYSTEM_PROMPT = "Explain the topic like I'm 5 years old, in at most 3 short sent
 #   - pass SYSTEM_PROMPT as the system prompt
 #   Hint: response = call_claude(client, [...], system=SYSTEM_PROMPT)
 #   Hint: text_of(response) gives you the text
-def explain(state: State) -> dict:
-    pass  # <- replace with your code
+def explain(state: State) -> dict:   
+    response = call_claude(
+        client,
+        [{"role": "user", "content": state["topic"]}],
+        system=SYSTEM_PROMPT,
+        )
+    return {"explanation": text_of(response)}
 
 
 # TODO 2: count_words (plain Python, like Course 1)
 #   Return {"word_count": <number of words in the explanation>}
-#   Hint: len("a b c".split()) is 3   (len() of a plain string counts CHARACTERS, not words)
+#   Hint: len("a b c".split()) is 3
 def count_words(state: State) -> dict:
-    pass
+    Text = state["explanation"]
+    return {"word_count": len(Text.split())}
 
 
 # TODO 3: build the graph:  START -> explain -> count_words -> END
 def build_graph():
     builder = StateGraph(State)
+    builder.add_node("explain", explain)
+    builder.add_node("count_words", count_words)
+    builder.add_edge(START, "explain")
+    builder.add_edge("explain", "count_words")
+    builder.add_edge("count_words", END)
+    graph = builder.compile()    
+    return graph
 
-    return builder.compile()
 
 
 # ---------------------------------------------------------------------------

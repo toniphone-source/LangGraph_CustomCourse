@@ -23,7 +23,7 @@ from course_helpers import call_claude, last_text
 from rag_library import NO_ANSWER, format_sources, load_chunks, search
 
 client = None                                          # a fake, pretend or real Claude (set at the bottom)
-MY_DOCS = pathlib.Path(__file__).resolve().parent / "my_docs"
+MY_DOCS = pathlib.Path(r"C:\LocalRepo\Toni\Notes")   # your nigiri notes (was: final_challenge/my_docs)
 CHUNKS = load_chunks(MY_DOCS)                          # your notes, cut into chunks
 CHUNK_IDS = {c["id"] for c in CHUNKS}                  # every id that really exists, e.g. {"plants-1", ...}
 # -----------------------------------------------------------------------------
@@ -39,7 +39,17 @@ AGENT_SYSTEM = ("You are a helpful assistant for the user's personal notes. Befo
 #   EXAMPLE
 #     (not a function, a description) With the sample notes in my_docs/, Claude asks for a search with:
 #         {"type": "tool_use", "id": "toolu_01", "name": "search_docs", "input": {"query": "cactus water"}}
-SEARCH_TOOL = {}
+SEARCH_TOOL = {
+    "name": "search_docs",
+    "description": ("With the sample notes in MY_DOCS (for example cookware, process and techniques or peruvian twist)  "
+                    "Use short keyword queries, e.g. 'how to prepare nigiri'."),
+    "input_schema": {
+        "type": "object",
+        "properties": {"query": {"type": "string", "description": "A few keywords to search for"}},
+        "required": ["query"],
+    },
+}
+
 
 
 # TODO 2: search_docs(query) -> str   (same as Module 4, but it searches CHUNKS from my_docs)
@@ -51,7 +61,10 @@ SEARCH_TOOL = {}
 #        "[plants-1] The Boston fern in the living room needs water twice a week. ..."
 #     search_docs("pizza recipe")   -> "No matching documents."
 def search_docs(query):
-    pass
+    results = search(query, CHUNKS, k=3)
+    if not results:
+        return "No matching documents."
+    return format_sources(results)
 
 
 class State(TypedDict):
@@ -65,7 +78,8 @@ class State(TypedDict):
 #     returns:      {"messages": [{"role": "assistant", "content": [
 #                       {"type": "tool_use", "id": "toolu_01", "name": "search_docs", "input": {"query": "cactus water"}}]}]}
 def agent(state: State) -> dict:
-    pass
+    response = call_claude(client, state["messages"], system=AGENT_SYSTEM, tools=[SEARCH_TOOL])
+    return {"messages": [{"role": "assistant", "content": [b.to_dict() for b in response.content]}]}
 
 
 # TODO 4: tools (Module 4)
@@ -76,7 +90,12 @@ def agent(state: State) -> dict:
 #                       {"type": "tool_result", "tool_use_id": "toolu_01",
 #                        "content": "[plants-2] The cactus on the balcony only needs water once every three weeks. ..."}]}]}
 def tools(state: State) -> dict:
-    pass
+    results = []
+    for block in state["messages"][-1]["content"]:
+        if block["type"] == "tool_use":
+            results.append({"type": "tool_result", "tool_use_id": block["id"],
+                            "content": search_docs(**block["input"])})
+    return {"messages": [{"role": "user", "content": results}]}
 
 
 # TODO 5: route: "tools" if the last message has a tool_use block, otherwise "check_citations"
@@ -85,7 +104,9 @@ def tools(state: State) -> dict:
 #     last message has a {"type": "tool_use", ...} block   -> "tools"
 #     last message has only text blocks                     -> "check_citations"
 def route(state: State) -> Literal["tools", "check_citations"]:
-    pass
+    if any(b["type"] == "tool_use" for b in state["messages"][-1]["content"]):
+        return "tools"
+    return "check_citations"
 
 
 # TODO 6: check_citations
@@ -100,8 +121,12 @@ def route(state: State) -> Literal["tools", "check_citations"]:
 #     last message text: "Water it once every three weeks [plants-2] [plants-9] [cactus-1]."
 #     -> {"warning": "Unknown sources: plants-9, cactus-1"}
 def check_citations(state: State) -> dict:
-    pass
-
+    answer = last_text(state)
+    cited = re.findall(r"\[([\w.-]+)\]", answer)
+    unknown = [i for i in cited if i not in CHUNK_IDS]
+    if unknown:
+        return {"warning": "Unknown sources: " + ", ".join(unknown)}
+    return {"warning": ""} 
 
 # TODO 7: build the graph (see the drawing at the top), compiled WITH a checkpointer
 #   EXAMPLE
@@ -110,8 +135,14 @@ def check_citations(state: State) -> dict:
 #     -> ("Once every three weeks [plants-2].", "")        (answer, warning)
 def build_graph():
     builder = StateGraph(State)
-
-    return builder.compile()
+    builder.add_node("agent", agent)
+    builder.add_node("tools", tools)
+    builder.add_node("check_citations", check_citations)
+    builder.add_edge(START, "agent")
+    builder.add_conditional_edges("agent", route)
+    builder.add_edge("tools", "agent")
+    builder.add_edge("check_citations", END)    
+    return builder.compile(checkpointer=InMemorySaver())
 
 
 # Done for you: send one message, get (Claude's answer, the warning)

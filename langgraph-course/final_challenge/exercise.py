@@ -22,7 +22,11 @@ from langgraph.checkpoint.memory import InMemorySaver
 #   - todos:  a list of strings that GROWS (use a reducer!)
 #   - reply:  the bot's answer
 class State(TypedDict):
-    pass
+    text: str       # what the user typed, e.g. "add milk" or "show"
+    intent : str
+    todos: Annotated[list[str], operator.add]   # <- change this line
+    reply: str         # the bot's answer
+    
 
 
 # TODO 2: classify node. Look at state["text"] and return {"intent": ...}
@@ -32,7 +36,14 @@ class State(TypedDict):
 #   anything else        -> "help"
 #   Tip: clean the text first with .strip().lower()
 def classify(state: State) -> dict:
-    pass
+    text = state["text"].strip().lower()
+    if text.startswith("hi") or text.startswith("hello"):
+        return {"intent": "greet"}
+    if text.startswith("todo"):
+        return {"intent": "add_todo"}
+    if text.startswith("list"):
+        return {"intent": "list"}
+    return {"intent": "help"}
 
 
 # TODO 3: one node per intent. Each returns at least {"reply": ...}
@@ -43,34 +54,61 @@ def classify(state: State) -> dict:
 #           lines.append(f"  {i}. {todo}")
 #       reply = "\n".join(lines)                    # "\n" = new line
 def greet(state: State) -> dict:
-    pass
-
+    return {"reply": "Hi! I'm your to-do assistant. Type 'help' to see what I can do."}
+    
 
 def add_todo(state: State) -> dict:
-    pass
+    text = state["text"]
+    item = text[5:]
+    return {"todos": [item], "reply": f"Saved: {item}"}
 
 
 def list_todos(state: State) -> dict:
-    pass
-
+    todos =state.get("todos", [])
+    if todos !=[]:
+        lines = ["Your to-dos:"]
+        for i, todo in enumerate(todos, start=1):   # enumerate gives you 1, 2, 3...
+           lines.append(f"  {i}. {todo}")
+        reply = "\n".join(lines)
+        return {"reply": reply}                 # "\n" = new line
+    return {"reply": "You have no to-dos yet."}
+        
 
 def help_node(state: State) -> dict:
-    pass
+    return {"reply":"Commands: hi, todo <task>, list, quit"}
 
 
 # TODO 4: the router. Return the node name for state["intent"].
 #   Careful: your node names don't have to match the intent names exactly!
 def route(state: State) -> str:
-    pass
+    return state["intent"] 
 
 
 # TODO 5: build and compile the graph WITH a checkpointer.
 #   Name the nodes: "classify", "greet", "add_todo", "list", "help"
 def build_graph():
     builder = StateGraph(State)
+    builder.add_node("classify", classify)
+    builder.add_node("greet", greet)
+    builder.add_node("add_todo", add_todo)
+    builder.add_node("list", list_todos)
+    builder.add_node("help", help_node)
 
-    return builder.compile()
+    builder.add_edge(START, "classify")
+    builder.add_conditional_edges("classify", route)
+    builder.add_edge("greet", END)
+    builder.add_edge("add_todo", END)
+    builder.add_edge("list", END)
+    builder.add_edge("help", END)
 
+    graph = builder.compile(checkpointer=InMemorySaver())
+    
+    return graph
+
+
+#print("===== Copy everything below this line into https://mermaid.live =====")
+ #   print(graph.get_graph().draw_mermaid())
+  #  print("===== Copy everything above this line =====")
 
 # ---------------------------------------------------------------------------
 # The chat loop: already written for you. Read it, it's plain Python!

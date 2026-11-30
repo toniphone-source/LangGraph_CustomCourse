@@ -3,7 +3,6 @@ Module 4: Human in the loop
 The shop assistant from Module 3, plus a risky tool (place_order) that needs a human "yes".
 
 Self-check (free, fake Claude):  .venv/Scripts/python module4_human_approval/exercise.py
-Free chat (pretend Claude):      .venv/Scripts/python module4_human_approval/exercise.py fake
 Live (real Claude):              .venv/Scripts/python module4_human_approval/exercise.py live
 """
 # --- setup (done for you) ---------------------------------------------------
@@ -74,11 +73,21 @@ def route(state: State) -> str:
 #       {"type": "tool_result", "tool_use_id": block["id"],
 #        "content": "The customer declined this order. Do not place it.", "is_error": True}
 #   Other tools (get_price) run without asking.
-#   HINT: watch your indentation: the lines that RUN the tool must run for EVERY tool,
-#         not only inside the `if block["name"] == "place_order":`
-#   HINT: `continue` skips the rest of this round of the loop (handy after a "no")
 def tools(state: State) -> dict:
-    pass
+    last = state["messages"][-1]
+    results = []
+    for block in last["content"]:
+        if block["type"] == "tool_use":
+            if block["name"] == "place_order":
+                quantity = block["input"]["quantity"]
+                product = block["input"]["product"]
+                answer = interrupt(f"Claude wants to order {quantity} x {product}. Approve? (yes/no)")
+                if answer.lower() != "yes":
+                    results.append({"type": "tool_result", "tool_use_id": block["id"],"content": "The customer declined this order. Do not place it.", "is_error": True})
+                    continue
+            result = TOOL_FUNCTIONS[block["name"]](**block["input"])
+            results.append({"type": "tool_result", "tool_use_id": block["id"], "content": str(result)})
+    return {"messages": [{"role": "user", "content": results}]}    
 
 
 # TODO 2: compile WITH a checkpointer (interrupt needs somewhere to save the paused graph)
@@ -89,7 +98,7 @@ def build_graph():
     builder.add_edge(START, "agent")
     builder.add_conditional_edges("agent", route)
     builder.add_edge("tools", "agent")
-    return builder.compile()
+    return builder.compile(checkpointer=InMemorySaver())
 
 
 # TODO 3: chat_turn
@@ -102,8 +111,14 @@ def build_graph():
 #          result = graph.invoke(Command(resume=answer), config)
 #   4. return the text of the last message (like ask() in Module 2)
 def chat_turn(graph, thread: str, text: str, approve) -> str:
-    pass
-
+    config = {"configurable": {"thread_id": thread}}
+    result = graph.invoke({"messages": [{"role": "user", "content": text}]}, config)
+    while "__interrupt__" in result:
+        question = result["__interrupt__"][0].value
+        answer = approve(question)        # approve is a function that asks the person
+        result = graph.invoke(Command(resume=answer), config)
+    last = result["messages"][-1]
+    return "".join(b["text"] for b in last["content"] if b["type"] == "text")
 
 # ---------------------------------------------------------------------------
 # Running this file: don't edit below this line.
