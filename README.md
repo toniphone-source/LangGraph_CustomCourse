@@ -14,6 +14,7 @@ Every exercise has a self-check, and everything runs **for free without an API k
 | [langgraph-course-6-harness](langgraph-course-6-harness/) | 6 · Agent harness | step budgets and cost, a robust tool runner, permission rules, hooks, approvals, an audit log, context compaction, a mini Claude Code |
 | [langgraph-course-7-evals](langgraph-course-7-evals/) | 7 · Evals | test cases and graders, trajectory checks, Claude as a judge and its calibration, comparing versions with a map-reduce graph and a release gate |
 | [langgraph-course-8-agent-sdk](langgraph-course-8-agent-sdk/) | 8 · Claude Agent SDK | `query()`, custom tools as an in-process MCP server, `can_use_tool`, hooks, subagents, sessions and budgets (no LangGraph: the ready-made harness) |
+| [langgraph-course-9-observability](langgraph-course-9-observability/) | 9 · Cost, speed and debugging | cost per call and per task, tracing, latency, debugging with checkpoint history and replay, caching and other cost levers measured on an eval, monitoring and alerts (about 4 hours) |
 | [langgraph-artifacts](langgraph-artifacts/) | Visual explainers | interactive pages: state and graphs, inside an agent turn, the agent team step by step |
 
 ## Getting started

@@ -1,0 +1,1152 @@
+{
+ "module1_call_cost": {
+  "title": "How one call's usage becomes dollars",
+  "intro": "A pipeline, not a graph. Press <b>Next</b> to price one Claude call.",
+  "nodes": [
+   {
+    "id": "response.usage",
+    "label": "response.usage",
+    "col": 0,
+    "row": 0,
+    "sub": "4 meters"
+   },
+   {
+    "id": "meters()",
+    "label": "meters()",
+    "col": 1,
+    "row": 0
+   },
+   {
+    "id": "x PRICES",
+    "label": "x PRICES",
+    "col": 2,
+    "row": 0,
+    "sub": "per million"
+   },
+   {
+    "id": "cost_of()",
+    "label": "cost_of()",
+    "col": 2,
+    "row": 1,
+    "sub": "$"
+   },
+   {
+    "id": "cost_by_meter()",
+    "label": "cost_by_meter()",
+    "col": 1,
+    "row": 1,
+    "sub": "where it went"
+   }
+  ],
+  "edges": [
+   {
+    "from": "response.usage",
+    "to": "meters()"
+   },
+   {
+    "from": "meters()",
+    "to": "x PRICES"
+   },
+   {
+    "from": "x PRICES",
+    "to": "cost_of()"
+   },
+   {
+    "from": "cost_of()",
+    "to": "cost_by_meter()",
+    "label": "many calls"
+   }
+  ],
+  "keys": [
+   "meters",
+   "price",
+   "cost"
+  ],
+  "steps": [
+   {
+    "at": "response.usage",
+    "note": "One call of the support agent at effort high. The API reports four meters.",
+    "ret": "usage(input_tokens=701, output_tokens=405, cache_read_input_tokens=0, cache_creation_input_tokens=0)",
+    "state": {
+     "meters": "-",
+     "price": "-",
+     "cost": "-"
+    }
+   },
+   {
+    "at": "meters()",
+    "edge": "response.usage>meters()",
+    "note": "Normalize: missing or None cache fields count as 0.",
+    "ret": "{input_tokens: 701, output_tokens: 405, cache_read: 0, cache_write: 0}",
+    "state": {
+     "meters": "701 in · 405 out (thinking included) · 0 · 0",
+     "price": "-",
+     "cost": "-"
+    }
+   },
+   {
+    "at": "x PRICES",
+    "edge": "meters()>x PRICES",
+    "note": "Opus 5.5: $4 per million input, $20 per million output.",
+    "ret": "701 x 4 + 405 x 20 = 2804 + 8100 (millionths of a dollar)",
+    "state": {
+     "meters": "701 · 405 · 0 · 0",
+     "price": "input $4 · output $20 · write $5 · read $0.20",
+     "cost": "-"
+    }
+   },
+   {
+    "at": "cost_of()",
+    "edge": "x PRICES>cost_of()",
+    "note": "Divide by a million. Output is 74% of this call: mostly thinking.",
+    "ret": "$0.010904",
+    "state": {
+     "meters": "701 · 405 · 0 · 0",
+     "price": "Opus 5.5",
+     "cost": "$0.010904"
+    }
+   },
+   {
+    "at": "cost_by_meter()",
+    "edge": "cost_of()>cost_by_meter()",
+    "note": "Over all the calls of a run: which meter the money went to. At effort low, input is the bigger share.",
+    "ret": "{input: 25%, output: 75%, cache_write: 0%, cache_read: 0%}",
+    "state": {
+     "meters": "6 calls",
+     "price": "Opus 5.5",
+     "cost": "$0.0733 total"
+    }
+   }
+  ],
+  "details": [
+   "Output costs 5x input; thinking is billed as output.",
+   "Cache writes 1.25x input (5 min), cache reads 5% on Opus 5.5.",
+   "Batch: half price on every token.",
+   "Prices change: measure, and check the pricing page before quoting."
+  ]
+ },
+ "module2_tracing": {
+  "title": "How the spans build a tree by themselves",
+  "nodes": [
+   {
+    "id": "run",
+    "label": "run",
+    "col": 0,
+    "row": 0,
+    "sub": "start_span"
+   },
+   {
+    "id": "node:agent",
+    "label": "node:agent",
+    "col": 1,
+    "row": 0,
+    "sub": "traced_node"
+   },
+   {
+    "id": "llm",
+    "label": "llm",
+    "col": 2,
+    "row": 0,
+    "sub": "TracedClient"
+   },
+   {
+    "id": "node:tools",
+    "label": "node:tools",
+    "col": 1,
+    "row": 1,
+    "sub": "traced_node"
+   },
+   {
+    "id": "tool",
+    "label": "tool",
+    "col": 2,
+    "row": 1,
+    "sub": "traced_tool"
+   }
+  ],
+  "edges": [
+   {
+    "from": "run",
+    "to": "node:agent",
+    "label": "parent"
+   },
+   {
+    "from": "node:agent",
+    "to": "llm",
+    "label": "parent"
+   },
+   {
+    "from": "run",
+    "to": "node:tools",
+    "label": "parent"
+   },
+   {
+    "from": "node:tools",
+    "to": "tool",
+    "label": "parent"
+   }
+  ],
+  "keys": [
+   "STACK",
+   "TRACE"
+  ],
+  "steps": [
+   {
+    "at": "run",
+    "note": "<code>start_span(\"run\", \"run\")</code>: no span is open, so its parent is None. It goes on the STACK.",
+    "ret": "{id: 1, parent: None, kind: run}",
+    "state": {
+     "STACK": [
+      "run#1"
+     ],
+     "TRACE": [
+      "#1 run"
+     ]
+    }
+   },
+   {
+    "at": "node:agent",
+    "edge": "run>node:agent",
+    "note": "The wrapped agent node starts: the top of the STACK (#1) becomes its parent.",
+    "ret": "{id: 2, parent: 1, kind: node}",
+    "state": {
+     "STACK": [
+      "run#1",
+      "agent#2"
+     ],
+     "TRACE": [
+      "#1 run",
+      "#2 agent (parent 1)"
+     ]
+    }
+   },
+   {
+    "at": "llm",
+    "edge": "node:agent>llm",
+    "note": "Inside it, the TracedClient call: parent #2. When it returns, the span ends with the tokens and the cost, and leaves the STACK.",
+    "ret": "{id: 3, parent: 2, kind: llm, attrs: {input_tokens: 701, cost: 0.0037, stop_reason: tool_use}}",
+    "state": {
+     "STACK": [
+      "run#1",
+      "agent#2"
+     ],
+     "TRACE": [
+      "#1 run",
+      "#2 agent",
+      "#3 llm (parent 2) $0.0037"
+     ]
+    }
+   },
+   {
+    "at": "node:tools",
+    "edge": "run>node:tools",
+    "note": "The agent node ended (finally: end_span). Next node: tools, parent #1 again.",
+    "ret": "{id: 4, parent: 1, kind: node}",
+    "state": {
+     "STACK": [
+      "run#1",
+      "tools#4"
+     ],
+     "TRACE": [
+      "#1",
+      "#2",
+      "#3",
+      "#4 tools (parent 1)"
+     ]
+    }
+   },
+   {
+    "at": "tool",
+    "edge": "node:tools>tool",
+    "note": "Each wrapped tool: args in, ok or error out. A failing tool still ends its span, then raises again.",
+    "ret": "{id: 5, parent: 4, kind: tool, attrs: {args: {order_id: 1043}, ok: True, chars: 74}}",
+    "state": {
+     "STACK": [
+      "run#1",
+      "tools#4"
+     ],
+     "TRACE": [
+      "#1",
+      "#2",
+      "#3",
+      "#4",
+      "#5 lookup_order (parent 4)"
+     ]
+    }
+   }
+  ],
+  "details": [
+   "A span: id, parent, name, kind, start, end, attrs.",
+   "Parent = the top of the STACK when it starts.",
+   "Wrap the boundaries (nodes, Claude, tools); the agent's code doesn't change.",
+   "Always end the span (try/finally) and re-raise: tracing never changes behavior."
+  ]
+ },
+ "module3_cost_per_task": {
+  "title": "How ten traces become a cost report",
+  "nodes": [
+   {
+    "id": "traces",
+    "label": "traces",
+    "col": 0,
+    "row": 0,
+    "sub": "10 runs"
+   },
+   {
+    "id": "summarize_run",
+    "label": "summarize_run",
+    "col": 1,
+    "row": 0,
+    "sub": "1 row each"
+   },
+   {
+    "id": "runs.jsonl",
+    "label": "runs.jsonl",
+    "col": 2,
+    "row": 0
+   },
+   {
+    "id": "cost_report",
+    "label": "cost_report",
+    "col": 2,
+    "row": 1,
+    "sub": "per type"
+   },
+   {
+    "id": "cost_per_completed",
+    "label": "cost_per_completed",
+    "col": 1,
+    "row": 1
+   }
+  ],
+  "edges": [
+   {
+    "from": "traces",
+    "to": "summarize_run"
+   },
+   {
+    "from": "summarize_run",
+    "to": "runs.jsonl"
+   },
+   {
+    "from": "runs.jsonl",
+    "to": "cost_report"
+   },
+   {
+    "from": "cost_report",
+    "to": "cost_per_completed"
+   }
+  ],
+  "keys": [
+   "row",
+   "report"
+  ],
+  "steps": [
+   {
+    "at": "traces",
+    "note": "The eval's 10 questions, each traced (Module 2).",
+    "ret": "10 traces",
+    "state": {
+     "row": "-",
+     "report": "-"
+    }
+   },
+   {
+    "at": "summarize_run",
+    "edge": "traces>summarize_run",
+    "note": "One row per TASK: add up the llm spans, count tools and errors, grade the answer.",
+    "ret": "{task_id: two-parts-1, type: complex, ok: True, cost: 0.0107, llm_calls: 2, tool_calls: 2, seconds: 5.51}",
+    "state": {
+     "row": "two-parts-1 · complex · ok · $0.0107 · 5.51s",
+     "report": "-"
+    }
+   },
+   {
+    "at": "runs.jsonl",
+    "edge": "summarize_run>runs.jsonl",
+    "note": "One JSON line per task: append-only, easy to load later (Module 8 reads a week of them).",
+    "ret": "logs/module3_runs.jsonl",
+    "state": {
+     "row": "10 rows",
+     "report": "-"
+    }
+   },
+   {
+    "at": "cost_report",
+    "edge": "runs.jsonl>cost_report",
+    "note": "Grouped by type: complex questions cost about twice the simple ones. p95 shows the tail.",
+    "ret": "{complex: {tasks: 3, average: $0.0105, p95: $0.0107}, order: {...}, ...}",
+    "state": {
+     "row": "10 rows",
+     "report": "complex is the expensive type"
+    }
+   },
+   {
+    "at": "cost_per_completed",
+    "edge": "cost_report>cost_per_completed",
+    "note": "Total cost of ALL tasks / successes. Failures make every success more expensive.",
+    "ret": "$0.0064 per completed task",
+    "state": {
+     "row": "10 rows",
+     "report": "+ cost per completed task + over budget"
+    }
+   }
+  ],
+  "details": [
+   "Think in tasks, not calls.",
+   "p50 = typical, p95 = the expensive tail (needs ~100 tasks).",
+   "Cost per COMPLETED task is the number that matters.",
+   "Flag over-budget tasks; open their traces first."
+  ]
+ },
+ "module4_latency": {
+  "title": "How one run's time splits into Claude, tools and other",
+  "nodes": [
+   {
+    "id": "run",
+    "label": "run",
+    "col": 0,
+    "row": 0,
+    "sub": "5.31 s"
+   },
+   {
+    "id": "llm spans",
+    "label": "llm spans",
+    "col": 1,
+    "row": 0,
+    "sub": "covered"
+   },
+   {
+    "id": "tool spans",
+    "label": "tool spans",
+    "col": 1,
+    "row": 1,
+    "sub": "covered"
+   },
+   {
+    "id": "breakdown",
+    "label": "breakdown",
+    "col": 2,
+    "row": 0
+   },
+   {
+    "id": "parallel?",
+    "label": "parallel?",
+    "col": 2,
+    "row": 1,
+    "sub": "saving"
+   }
+  ],
+  "edges": [
+   {
+    "from": "run",
+    "to": "llm spans"
+   },
+   {
+    "from": "run",
+    "to": "tool spans"
+   },
+   {
+    "from": "llm spans",
+    "to": "breakdown"
+   },
+   {
+    "from": "tool spans",
+    "to": "breakdown"
+   },
+   {
+    "from": "tool spans",
+    "to": "parallel?"
+   }
+  ],
+  "keys": [
+   "llm",
+   "tools",
+   "other"
+  ],
+  "steps": [
+   {
+    "at": "run",
+    "note": "\"Where is order 1043 and can I return it?\": 5.31 s in total.",
+    "ret": "duration(run) = 5.31",
+    "state": {
+     "llm": "-",
+     "tools": "-",
+     "other": "-"
+    }
+   },
+   {
+    "at": "llm spans",
+    "edge": "run>llm spans",
+    "note": "Two Claude calls: 1.45 s and 3.51 s. Covered time 4.96 s.",
+    "ret": "4.96 s",
+    "state": {
+     "llm": "4.96 s (93%)",
+     "tools": "-",
+     "other": "-"
+    }
+   },
+   {
+    "at": "tool spans",
+    "edge": "run>tool spans",
+    "note": "lookup_order 0.35 s, then get_policy 0.20 s: 0.55 s one after the other. Side by side they'd overlap: covered_seconds counts the overlap once.",
+    "ret": "0.55 s (one after another)  /  0.35 s (side by side)",
+    "state": {
+     "llm": "4.96 s",
+     "tools": "0.55 s",
+     "other": "-"
+    }
+   },
+   {
+    "at": "breakdown",
+    "edge": "llm spans>breakdown",
+    "note": "other = total - llm - tools. In real runs, that's your code and the network.",
+    "ret": "{total: 5.31, llm: 4.96, tools: 0.35, other: 0.0}",
+    "state": {
+     "llm": "4.96 s",
+     "tools": "0.35 s",
+     "other": "0.0 s"
+    }
+   },
+   {
+    "at": "parallel?",
+    "edge": "tool spans>parallel?",
+    "note": "Both tools only read: running them side by side saves sum - max = 0.20 s per run.",
+    "ret": "parallel_saving = 0.20 s",
+    "state": {
+     "llm": "4.96 s",
+     "tools": "0.35 s",
+     "other": "0.0 s"
+    }
+   }
+  ],
+  "details": [
+   "Overlapping spans: count the time once (interval union).",
+   "Fewer calls and fewer output tokens cut time as well as cost.",
+   "p50 and p95 respond to different fixes: find why the slow tasks are slow.",
+   "Only run tools side by side when they have no side effects."
+  ]
+ },
+ "module5_debugging": {
+  "title": "How the broken run is found, fixed and replayed",
+  "nodes": [
+   {
+    "id": "trace",
+    "label": "trace",
+    "col": 0,
+    "row": 0,
+    "sub": "find_loops"
+   },
+   {
+    "id": "first_error",
+    "label": "first_error",
+    "col": 1,
+    "row": 0
+   },
+   {
+    "id": "history",
+    "label": "history",
+    "col": 2,
+    "row": 0,
+    "sub": "story()"
+   },
+   {
+    "id": "fixed tool",
+    "label": "fixed tool",
+    "col": 2,
+    "row": 1,
+    "sub": "lookup_order_fixed"
+   },
+   {
+    "id": "replay",
+    "label": "replay",
+    "col": 1,
+    "row": 1,
+    "sub": "invoke(None, cfg)"
+   }
+  ],
+  "edges": [
+   {
+    "from": "trace",
+    "to": "first_error"
+   },
+   {
+    "from": "first_error",
+    "to": "history"
+   },
+   {
+    "from": "history",
+    "to": "fixed tool"
+   },
+   {
+    "from": "fixed tool",
+    "to": "replay"
+   }
+  ],
+  "keys": [
+   "finding",
+   "claude_calls"
+  ],
+  "steps": [
+   {
+    "at": "trace",
+    "note": "\"Where is my order #1042?\": 6 Claude calls and no answer. <code>find_loops</code>: the same call 5 times.",
+    "ret": "[(\"lookup_order\", {\"order_id\": \"#1042\"}, 5)]",
+    "state": {
+     "finding": "a loop",
+     "claude_calls": "6 (stopped by max_steps)"
+    }
+   },
+   {
+    "at": "first_error",
+    "edge": "trace>first_error",
+    "note": "The first error, 1.36 s in: the tool says only \"Invalid input.\", so Claude can't correct itself and tries again.",
+    "ret": "{span: tool:lookup_order, error: ValueError: Invalid input., at: 1.36}",
+    "state": {
+     "finding": "'#' isn't accepted; the error doesn't say how to fix it",
+     "claude_calls": "6"
+    }
+   },
+   {
+    "at": "history",
+    "edge": "first_error>history",
+    "note": "The checkpoints, oldest first: step 1 is next ['tools'], with the bad tool_use. That's the point to go back to.",
+    "ret": "step 1: next ['tools'] | assistant: tool_use lookup_order({\"order_id\": \"#1042\"})",
+    "state": {
+     "finding": "go back to step 1",
+     "claude_calls": "6"
+    }
+   },
+   {
+    "at": "fixed tool",
+    "edge": "history>fixed tool",
+    "note": "The fix: accept '#1042', and give a helpful error for ids that don't exist.",
+    "ret": "lookup_order_fixed(\"#1042\") -> \"Order 1042: shipped, arrives Thursday...\"",
+    "state": {
+     "finding": "fixed",
+     "claude_calls": "6"
+    }
+   },
+   {
+    "at": "replay",
+    "edge": "fixed tool>replay",
+    "note": "<code>agent.invoke(None, snapshot.config)</code> continues from step 1 with the fixed tool. The first Claude call isn't repeated.",
+    "ret": "answer: \"Order 1042: shipped, arrives Thursday.\"",
+    "state": {
+     "finding": "answered",
+     "claude_calls": "+1 (instead of a fresh run)"
+    }
+   }
+  ],
+  "details": [
+   "Look for repeats and the FIRST error.",
+   "Error messages steer the model: say how to fix the input.",
+   "get_state_history: every checkpoint, newest first.",
+   "invoke(None, checkpoint config) replays from there; the old run stays as a branch.",
+   "A step budget turns a bug into a cheap bug."
+  ]
+ },
+ "module6_caching": {
+  "title": "How the cache misses, and how it starts hitting",
+  "nodes": [
+   {
+    "id": "call 1",
+    "label": "call 1",
+    "col": 0,
+    "row": 0
+   },
+   {
+    "id": "call 2",
+    "label": "call 2",
+    "col": 1,
+    "row": 0
+   },
+   {
+    "id": "call 3",
+    "label": "call 3",
+    "col": 2,
+    "row": 0
+   },
+   {
+    "id": "cache",
+    "label": "cache",
+    "col": 1,
+    "row": 1,
+    "sub": "prefix hash"
+   }
+  ],
+  "edges": [
+   {
+    "from": "call 1",
+    "to": "call 2"
+   },
+   {
+    "from": "call 2",
+    "to": "call 3"
+   },
+   {
+    "from": "call 1",
+    "to": "cache",
+    "label": "write",
+    "dashed": true
+   },
+   {
+    "from": "cache",
+    "to": "call 3",
+    "label": "read",
+    "dashed": true
+   }
+  ],
+  "keys": [
+   "prefix",
+   "usage",
+   "cost"
+  ],
+  "steps": [
+   {
+    "at": "call 1",
+    "note": "Config B: cache on, but the system prompt ends with \"Current time: 1000.000\". The first call writes the prefix (669 tokens).",
+    "ret": "cache_write 669, cache_read 0",
+    "state": {
+     "prefix": "tools + system (time 1000.000)",
+     "usage": "write 669",
+     "cost": "1.25x on the prefix"
+    }
+   },
+   {
+    "at": "call 2",
+    "edge": "call 1>call 2",
+    "note": "Next call: the time changed, so the prefix is different. <code>prefix_changes</code> -> [\"system\"]. Another write, no read.",
+    "ret": "cache_write 669, cache_read 0",
+    "state": {
+     "prefix": "tools + system (time 1001.452)",
+     "usage": "write 669 again",
+     "cost": "worse than no cache"
+    }
+   },
+   {
+    "at": "cache",
+    "note": "Config C: the time is gone. Call 1 writes the prefix once, under its hash, for 5 minutes.",
+    "ret": "cache_write 669",
+    "state": {
+     "prefix": "tools + system (stable)",
+     "usage": "write 669",
+     "cost": "1.25x once"
+    }
+   },
+   {
+    "at": "call 3",
+    "edge": "cache>call 3",
+    "note": "Every later call with the same prefix reads it at 5% of the input price.",
+    "ret": "cache_read 669",
+    "state": {
+     "prefix": "tools + system (stable)",
+     "usage": "read 669",
+     "cost": "$0.20 per million"
+    }
+   }
+  ],
+  "details": [
+   "It's a prefix match: byte-identical tools + system (+ model).",
+   "Under 512 tokens, nothing is cached and nothing tells you.",
+   "Anything that changes per call goes after the cached part.",
+   "Verify from usage: cache_read should dominate on a warm loop.",
+   "Narrow tools keep big results out of every later call."
+  ]
+ },
+ "module7_tradeoffs": {
+  "title": "How the router picks a model for each question",
+  "nodes": [
+   {
+    "id": "question",
+    "label": "question",
+    "col": 0,
+    "row": 0
+   },
+   {
+    "id": "is_complex",
+    "label": "is_complex",
+    "col": 1,
+    "row": 0
+   },
+   {
+    "id": "Haiku",
+    "label": "Haiku",
+    "col": 2,
+    "row": 0,
+    "sub": "simple"
+   },
+   {
+    "id": "Sonnet",
+    "label": "Sonnet",
+    "col": 2,
+    "row": 1,
+    "sub": "several parts"
+   },
+   {
+    "id": "eval",
+    "label": "eval",
+    "col": 1,
+    "row": 1,
+    "sub": "pass + cost"
+   }
+  ],
+  "edges": [
+   {
+    "from": "question",
+    "to": "is_complex"
+   },
+   {
+    "from": "is_complex",
+    "to": "Haiku",
+    "label": "no",
+    "dashed": true
+   },
+   {
+    "from": "is_complex",
+    "to": "Sonnet",
+    "label": "yes",
+    "dashed": true
+   },
+   {
+    "from": "Sonnet",
+    "to": "eval"
+   },
+   {
+    "from": "Haiku",
+    "to": "eval",
+    "dashed": true
+   }
+  ],
+  "keys": [
+   "question",
+   "model",
+   "result"
+  ],
+  "steps": [
+   {
+    "at": "question",
+    "note": "\"Do you sell decaf beans?\"",
+    "ret": "-",
+    "state": {
+     "question": "Do you sell decaf beans?",
+     "model": "-",
+     "result": "-"
+    }
+   },
+   {
+    "at": "Haiku",
+    "edge": "is_complex>Haiku",
+    "note": "One sentence, no \" and \": simple. Haiku handles it at 1/40 of Opus's price.",
+    "ret": "route_model -> claude-haiku-5-5",
+    "state": {
+     "question": "Do you sell decaf beans?",
+     "model": "Haiku",
+     "result": "right, $0.00008"
+    }
+   },
+   {
+    "at": "question",
+    "note": "\"Where is order 1043 and can I return it if I don't like it?\"",
+    "ret": "-",
+    "state": {
+     "question": "Where is order 1043 and can I return it ...?",
+     "model": "-",
+     "result": "-"
+    }
+   },
+   {
+    "at": "Sonnet",
+    "edge": "is_complex>Sonnet",
+    "note": "\" and \": several parts. Haiku alone would answer only the order part; Sonnet answers both.",
+    "ret": "route_model -> claude-sonnet-5-5",
+    "state": {
+     "question": "Where is order 1043 and can I return it ...?",
+     "model": "Sonnet",
+     "result": "both parts answered"
+    }
+   },
+   {
+    "at": "eval",
+    "edge": "Sonnet>eval",
+    "note": "On the whole eval: routed keeps 100% at about 1/25 of 'Opus, effort high'. Haiku for everything: cheaper, but 70%.",
+    "ret": "best(results, 1.0) -> routed, low, short answers",
+    "state": {
+     "question": "all 10",
+     "model": "routed",
+     "result": "100% · $0.00076 per completed task"
+    }
+   }
+  ],
+  "details": [
+   "Measure every trade-off on the eval, one at a time.",
+   "Effort before model; model last.",
+   "Short answers: say the shape in the prompt; max_tokens is not that lever.",
+   "Batch: half price for work nobody waits for.",
+   "Quality bar first, then the price."
+  ]
+ },
+ "module8_monitoring": {
+  "title": "How a day becomes an alert",
+  "nodes": [
+   {
+    "id": "week.jsonl",
+    "label": "week.jsonl",
+    "col": 0,
+    "row": 0,
+    "sub": "202 rows"
+   },
+   {
+    "id": "daily()",
+    "label": "daily()",
+    "col": 1,
+    "row": 0,
+    "sub": "6 metrics"
+   },
+   {
+    "id": "usual",
+    "label": "usual",
+    "col": 2,
+    "row": 0,
+    "sub": "median before"
+   },
+   {
+    "id": "alerts()",
+    "label": "alerts()",
+    "col": 2,
+    "row": 1
+   },
+   {
+    "id": "dashboard",
+    "label": "dashboard",
+    "col": 1,
+    "row": 1,
+    "sub": "HTML"
+   }
+  ],
+  "edges": [
+   {
+    "from": "week.jsonl",
+    "to": "daily()"
+   },
+   {
+    "from": "daily()",
+    "to": "usual"
+   },
+   {
+    "from": "usual",
+    "to": "alerts()"
+   },
+   {
+    "from": "alerts()",
+    "to": "dashboard"
+   }
+  ],
+  "keys": [
+   "day",
+   "metrics",
+   "alerts"
+  ],
+  "steps": [
+   {
+    "at": "week.jsonl",
+    "note": "A week of task rows (the Module 3 format + day).",
+    "ret": "202 rows",
+    "state": {
+     "day": "-",
+     "metrics": "-",
+     "alerts": []
+    }
+   },
+   {
+    "at": "daily()",
+    "edge": "week.jsonl>daily()",
+    "note": "Day 2026-11-22: 24 tasks.",
+    "ret": "{cost_per_task: 0.00916, failure_rate: 0, p95_seconds: 3.9, hit_rate: 0.0}",
+    "state": {
+     "day": "11-22",
+     "metrics": "$0.00916/task · 0% failed · p95 3.9s · cache 0%",
+     "alerts": []
+    }
+   },
+   {
+    "at": "usual",
+    "edge": "daily()>usual",
+    "note": "The usual = the median of the 5 days before: $0.00302 per task, cache 90%.",
+    "ret": "{cost_per_task: 0.00302, p95_seconds: 3.9, hit_rate: 0.90}",
+    "state": {
+     "day": "11-22",
+     "metrics": "vs usual $0.00302 · 90%",
+     "alerts": []
+    }
+   },
+   {
+    "at": "alerts()",
+    "edge": "usual>alerts()",
+    "note": "3.0x the usual cost, and the hit rate fell 90 points: two alerts, and the second names the cause.",
+    "ret": "[\"2026-11-22: cost per task $0.00916 is 3.0x the usual\", \"2026-11-22: cache hit rate fell to 0% (usually 90%)\"]",
+    "state": {
+     "day": "11-22",
+     "metrics": "3.0x",
+     "alerts": [
+      "cost 3.0x",
+      "cache 0%"
+     ]
+    }
+   },
+   {
+    "at": "dashboard",
+    "edge": "alerts()>dashboard",
+    "note": "Day 23 adds p95 5.1x and 18% failures. Everything goes into logs/dashboard.html.",
+    "ret": "logs/dashboard.html",
+    "state": {
+     "day": "11-23",
+     "metrics": "p95 20.1s · 18% failed",
+     "alerts": [
+      "cost 3.0x",
+      "cache 0%",
+      "p95 5.1x",
+      "18% failed"
+     ]
+    }
+   }
+  ],
+  "details": [
+   "Watch per task, not totals.",
+   "Compare with the median of recent days, not a fixed number.",
+   "The cache hit rate warns before the cost does.",
+   "Each alert should point you at a cause (Modules 5 and 6)."
+  ]
+ },
+ "final_challenge": {
+  "title": "How the optimization log is built, one lever at a time",
+  "nodes": [
+   {
+    "id": "baseline",
+    "label": "baseline",
+    "col": 0,
+    "row": 0,
+    "sub": "$0.0267"
+   },
+   {
+    "id": "cache fix",
+    "label": "cache fix",
+    "col": 1,
+    "row": 0,
+    "sub": "1.2x"
+   },
+   {
+    "id": "lean + parallel",
+    "label": "lean + parallel",
+    "col": 2,
+    "row": 0,
+    "sub": "1.4x"
+   },
+   {
+    "id": "short + low",
+    "label": "short + low",
+    "col": 2,
+    "row": 1,
+    "sub": "8.3x"
+   },
+   {
+    "id": "router",
+    "label": "router",
+    "col": 1,
+    "row": 1,
+    "sub": "35x"
+   }
+  ],
+  "edges": [
+   {
+    "from": "baseline",
+    "to": "cache fix"
+   },
+   {
+    "from": "cache fix",
+    "to": "lean + parallel"
+   },
+   {
+    "from": "lean + parallel",
+    "to": "short + low"
+   },
+   {
+    "from": "short + low",
+    "to": "router"
+   }
+  ],
+  "keys": [
+   "pass_rate",
+   "per_completed",
+   "p95",
+   "cache"
+  ],
+  "steps": [
+   {
+    "at": "baseline",
+    "note": "Opus, effort high, the time in the prompt, the fat catalog tool, no cache.",
+    "ret": "100% · $0.02672 · p95 17.9s",
+    "state": {
+     "pass_rate": "100%",
+     "per_completed": "$0.02672",
+     "p95": "17.9s",
+     "cache": "0%"
+    }
+   },
+   {
+    "at": "cache fix",
+    "edge": "baseline>cache fix",
+    "note": "Stable prompt + cache on (2 settings): the cache starts hitting.",
+    "ret": "100% · $0.02217",
+    "state": {
+     "pass_rate": "100%",
+     "per_completed": "$0.02217",
+     "p95": "17.9s",
+     "cache": "53%"
+    }
+   },
+   {
+    "at": "lean + parallel",
+    "edge": "cache fix>lean + parallel",
+    "note": "Lean search tool, tools side by side: smaller context, a bit faster.",
+    "ret": "100% · $0.01878",
+    "state": {
+     "pass_rate": "100%",
+     "per_completed": "$0.01878",
+     "p95": "17.3s",
+     "cache": "87%"
+    }
+   },
+   {
+    "at": "short + low",
+    "edge": "lean + parallel>short + low",
+    "note": "Short answers, then effort low (two steps, each measured): far fewer output tokens.",
+    "ret": "100% · $0.00322",
+    "state": {
+     "pass_rate": "100%",
+     "per_completed": "$0.00322",
+     "p95": "3.7s",
+     "cache": "87%"
+    }
+   },
+   {
+    "at": "router",
+    "edge": "short + low>router",
+    "note": "Last, the model: Haiku for simple questions, Sonnet for the rest. Still every answer right.",
+    "ret": "100% · $0.00076 · 35x cheaper",
+    "state": {
+     "pass_rate": "100%",
+     "per_completed": "$0.00076",
+     "p95": "2.6s",
+     "cache": "82%"
+    }
+   }
+  ],
+  "details": [
+   "Baseline first, then one lever per step.",
+   "Free wins (cache, context, output) before trade-offs (effort, model).",
+   "A step that loses an answer is reverted.",
+   "Report quality, cost per completed task, p95 and cache together."
+  ]
+ }
+}
