@@ -38,17 +38,31 @@ PERMISSIONS = {
 
 
 # TODO 1: rule_matches(rule, name, args) -> True/False
-#   - a plain rule like "read_file" matches when rule == name
-#   - a rule with a pattern like "read_file(secrets/*)" matches when the tool name is the part before "("
-#     AND fnmatch.fnmatch(args.get("path", ""), <the part between the brackets>)
-#   HINT: re.fullmatch(r"(\w+)\((.*)\)", rule) gives you both parts (or None for a plain rule)
+#   Question it answers: "does this ONE rule apply to this tool call?"
+#     rule = one string from the PERMISSIONS lists, name = the tool Claude wants, args = its inputs (a dict)
+#   A rule comes in two shapes:
+#     A) just a tool name, "read_file"          -> applies to EVERY read_file call   (compare rule with name)
+#     B) tool name + path pattern in brackets,
+#        "read_file(secrets/*)"                 -> applies only if BOTH are true:
+#                                                  1. the tool name before "(" equals name
+#                                                  2. args["path"] fits the pattern inside the brackets
+#   Steps:
+#     1. Try to split the rule into (tool, pattern) with re.fullmatch(r"(\w+)\((.*)\)", rule)
+#        -> None means shape A.  Otherwise .group(1) is the tool, .group(2) is the pattern.
+#     2. Shape A: return whether rule equals name.
+#     3. Shape B: check the tool AND fnmatch.fnmatch(path, pattern), where path = args.get("path", "")
+#        (fnmatch is wildcard matching: "secrets/*" fits "secrets/a.txt" but not "menu.md")
 #   EXAMPLE
 #     rule_matches("read_file", "read_file", {"path": "menu.md"})                    -> True
 #     rule_matches("read_file(secrets/*)", "read_file", {"path": "secrets/a.txt"})   -> True
 #     rule_matches("read_file(secrets/*)", "read_file", {"path": "menu.md"})         -> False
 #     rule_matches("write_file(notes/*)", "read_file", {"path": "notes/a.md"})       -> False  (other tool)
 def rule_matches(rule, name, args):
-    pass
+    m = re.fullmatch(r"(\w+)\((.*)\)", rule)
+    if not m:
+        return rule == name
+    tool, pattern = m.groups()
+    return tool == name and fnmatch.fnmatch(str(args.get("path", "")), pattern)     
 
 
 # TODO 2: decide(name, args) -> "deny", "allow" or "ask"
@@ -61,8 +75,11 @@ def rule_matches(rule, name, args):
 #     decide("write_file", {"path": "notes/idea.md", ...})  -> "allow"
 #     decide("write_file", {"path": "menu.md", ...})        -> "ask"
 def decide(name, args):
-    pass
-
+    if any(rule_matches(p,name,args) for p in PERMISSIONS["deny"]):
+        return "deny"
+    if any(rule_matches(p,name,args) for p in PERMISSIONS["allow"]):
+        return "allow"
+    return "ask"
 
 # TODO 3: a PRE-hook. stay_in_workspace(name, args) -> None (fine) or {"block": "Paths must stay inside the workspace"}
 #   Block when args.get("path", "") goes outside the workspace:
@@ -74,15 +91,30 @@ def decide(name, args):
 #     stay_in_workspace("read_file", {"path": "../course_helpers.py"}) -> {"block": "Paths must stay inside the workspace"}
 #     stay_in_workspace("list_files", {})                              -> None
 def stay_in_workspace(name, args):
-    pass
+    path=args.get("path", "")
+    splitted_path=re.split(r"[\\/]", path)
+    absolute_path=re.match(r"^[A-Za-z]:", path)
+    if any(p == ".." for p in splitted_path) or absolute_path or path.startswith(("/", "\\")):
+        return {"block": "Paths must stay inside the workspace"}
+    else :
+        return None
 
 
-# TODO 4: a POST-hook. redact_secrets(name, args, result) -> the result with every API key replaced
-#   An API key here looks like "sk-" followed by letters, digits and dashes: re.sub(r"sk-[A-Za-z0-9-]+", "[REDACTED]", result)
+# TODO 4: a POST-hook. redact_secrets(name, args, result) -> a string
+#   When it runs: AFTER a tool has run, before Claude sees the output.
+#     name, args = which tool ran and with what (you don't need them here, every hook gets them)
+#     result     = the tool's output text, e.g. the lines search_files found
+#   Job: hide every API key in that text, so a secret never reaches Claude (or the chat log).
+#     An API key here = "sk-" followed by letters, digits and dashes, e.g. "sk-live-4f9a2c"
+#   Steps:
+#     1. Replace every key with "[REDACTED]":  re.sub(r"sk-[A-Za-z0-9-]+", "[REDACTED]", result)
+#     2. re.sub does NOT change `result` itself (strings can't be changed); it gives back a NEW string.
+#        The function must hand that new string back, or the harness gets None.
+#   Text with no key comes back unchanged.
 #   EXAMPLE
 #     redact_secrets("search_files", {"text": "key"}, "payments_key = sk-live-4f9a2c")  -> "payments_key = [REDACTED]"
 def redact_secrets(name, args, result):
-    pass
+    return re.sub(r"sk-[A-Za-z0-9-]+", "[REDACTED]", result)
 
 
 PRE_HOOKS = [stay_in_workspace]     # run before every tool call
@@ -100,31 +132,69 @@ def agent(state: State) -> dict:
     return {"messages": [{"role": "assistant", "content": [b.to_dict() for b in response.content]}]}
 
 
-# TODO 5: tools, the guard. Three phases, in this order (interrupt re-runs this node from the top, so
-#   NOTHING with a side effect may happen before the interrupt):
-#   Phase 1 - decide, for every tool_use block (name = block["name"], args = block["input"]):
-#       the first PRE_HOOKS hook that returns something -> verdict "blocked" (keep its "block" reason)
-#       otherwise verdict = decide(name, args)
-#   Phase 2 - ask: if any verdict is "ask", call interrupt ONCE:
-#       answer = interrupt({"question": "Allow these tool calls? (y/n)", "calls": [describe(name, args) for each ask]})
-#       approved = answer.strip().lower() in ("y", "yes")
-#   Phase 3 - act, for every call in order, building a tool_result and an audit line:
-#       blocked           -> is_error, content f"Blocked by hook: {reason}",                   audit "blocked: ..."
-#       deny              -> is_error, content f"Permission denied: {name} is not allowed here", audit "deny: ..."
-#       ask, not approved -> is_error, content f"The user declined {name}",                    audit "declined: ..."
-#       allow             -> content, is_error = run_tool(name, args); every POST_HOOKS hook:
-#                            content = hook(name, args, content);                              audit "allow: ..."
-#       ask + approved    -> the same as allow,                                                audit "approved: ..."
-#       (the audit line is f"{label}: {describe(name, args)}", e.g. "deny: delete_file(path='todo.md')")
-#   Return {"messages": [ <one user message with all results> ], "audit": [ <the audit lines> ]}
+# TODO 5: tools, the guard. The skeleton is written for you: replace each ___ (numbered BLANK 1-9).
+#   It handles all tool calls of one Claude turn in THREE passes, in this order:
+#     Phase 1  decide   look at every call, run nothing      -> a verdict per call
+#     Phase 2  ask      if any verdict is "ask": ONE interrupt() for all of them
+#     Phase 3  act      run the allowed calls, write an error result for the rest
+#   Why run nothing before Phase 3? interrupt() re-runs this node from the top when you resume.
+#   Anything done before it (writing a file!) would happen twice, or before the user said yes.
+#
+#   The verdict of a call is one of: "blocked" (a pre-hook said no), "deny", "allow", "ask" (from your decide)
+#   Tools you can use: your hooks (PRE_HOOKS, POST_HOOKS), your decide(), and from Module 2:
+#     run_tool(name, args) -> (content, is_error)       describe(name, args) -> "read_file(path='menu.md')"
 #   EXAMPLE
 #     last message asks: read_file(menu.md), read_file(secrets/api_keys.txt), read_file(../course_helpers.py)
 #     returns: results  "# Cerro Verde ..." | "Permission denied: read_file is not allowed here" (is_error)
 #                       | "Blocked by hook: Paths must stay inside the workspace" (is_error)
 #              audit    ["allow: read_file(path='menu.md')", "deny: read_file(path='secrets/api_keys.txt')",
 #                        "blocked: read_file(path='../course_helpers.py')"]
+#   A blank you haven't filled yet shows up as:  NameError: name '___' is not defined
 def tools(state: State) -> dict:
-    pass
+    calls = [b for b in state["messages"][-1]["content"] if b["type"] == "tool_use"]
+
+    # ---- Phase 1: decide. Only LOOK at each call. ----
+    verdicts = []                              # one (verdict, reason) pair per call
+    for block in calls:
+        name, args = block["name"], block["input"]
+        blocked = None
+        for hook in PRE_HOOKS:
+            blocked = ___                      # BLANK 1: call the pre-hook (it takes name and args)
+            if blocked:
+                break                          # the first hook that says no is enough
+        if blocked:
+            verdicts.append(("blocked", ___))  # BLANK 2: the reason. blocked is a dict like {"block": "Paths must ..."}
+        else:
+            verdicts.append((___, ""))         # BLANK 3: what the rules say about this call (your TODO 2)
+
+    # ---- Phase 2: ask ONCE about every "ask" call. ----
+    asks = [describe(b["name"], b["input"]) for b, (verdict, _) in zip(calls, verdicts) if verdict == "ask"]
+    approved = False
+    if asks:
+        answer = interrupt({"question": "Allow these tool calls? (y/n)", "calls": asks})  # pauses; resumes with the user's text
+        approved = ___                         # BLANK 4: True if answer is "y" or "yes" (ignore spaces and CAPITALS)
+
+    # ---- Phase 3: act. One result + one audit line per call, in order. ----
+    results, audit = [], []
+    for block, (verdict, reason) in zip(calls, verdicts):
+        name, args = block["name"], block["input"]
+        if ___:                                # BLANK 5: a pre-hook blocked this call
+            content, is_error, label = f"Blocked by hook: {reason}", True, "blocked"
+        elif ___:                              # BLANK 6: the rules denied this call
+            content, is_error, label = f"Permission denied: {name} is not allowed here", True, "deny"
+        elif ___:                              # BLANK 7: the call needed asking AND the user said no
+            content, is_error, label = f"The user declined {name}", True, "declined"
+        else:                                  # allowed, or asked and approved: now it really runs
+            content, is_error = ___            # BLANK 8: run the tool
+            for hook in POST_HOOKS:
+                content = ___                  # BLANK 9: pass the output through the post-hook (your TODO 4)
+            label = "allow" if verdict == "allow" else "approved"
+        result = {"type": "tool_result", "tool_use_id": block["id"], "content": content}
+        if is_error:
+            result["is_error"] = True
+        results.append(result)
+        audit.append(f"{label}: {describe(name, args)}")
+    return {"messages": [{"role": "user", "content": results}], "audit": audit}
 
 
 def route(state: State) -> str:

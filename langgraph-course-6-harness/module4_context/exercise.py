@@ -36,7 +36,7 @@ READ_ONLY = ["list_files", "read_file", "count_words", "search_files"]
 #   EXAMPLE
 #     estimate_tokens([{"role": "user", "content": "hi"}])  -> 8      (the JSON text is 33 characters)
 def estimate_tokens(messages):
-    pass
+    return len(json.dumps(messages, default=str)) // 4
 
 
 # TODO 2: tool_result_share(messages) -> how much of the context is tool results: a number from 0 to 1.
@@ -45,8 +45,10 @@ def estimate_tokens(messages):
 #   EXAMPLE
 #     after reading two big files the share is often 0.8 or more: tool results fill the context, not the chat
 def tool_result_share(messages):
-    pass
-
+    if not messages:
+        return 0.0
+    blocks = [b for m in messages if isinstance(m["content"], list) for b in m["content"] if b.get("type") == "tool_result"]
+    return estimate_tokens(blocks) / estimate_tokens(messages)
 
 # TODO 3: turn_finished(messages) -> True when it's safe to compact: there are messages, the last one is
 #   an "assistant" message, and it asks for no tools (wants_tools(message) is False).
@@ -56,7 +58,7 @@ def tool_result_share(messages):
 #     [..., {"role": "assistant", "content": [{"type": "tool_use", ...}]}]             -> False
 #     [..., {"role": "user", "content": [{"type": "tool_result", ...}]}]               -> False
 def turn_finished(messages):
-    pass
+    return bool(messages) and messages[-1]["role"] == "assistant" and not wants_tools(messages[-1])
 
 
 class State(TypedDict):
@@ -76,8 +78,14 @@ class State(TypedDict):
 #     before: 9 messages, about 1800 tokens, the last one "What did we talk about?"
 #     after:  [{"role": "user", "content": "Summary of the conversation so far:\nThe user read menu.md ...\n\nWhat did we talk about?"}]
 def compact(state: State) -> dict:
-    pass
-
+    question = state["messages"][-1]
+    history =  state["messages"][:-1]
+    if estimate_tokens(history)<= TOKEN_LIMIT or not turn_finished(history):
+        return {}
+    summary = text_of(call_claude(client, history + [{"role": "user", "content": SUMMARY_PROMPT}]))
+    return {"messages": Overwrite([{"role": "user", "content":
+    f"Summary of the conversation so far:\n{summary}\n\n{question['content']}"}]),
+    "compactions": 1}
 
 def agent(state: State) -> dict:
     """Done for you."""

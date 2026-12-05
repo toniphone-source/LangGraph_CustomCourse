@@ -32,18 +32,33 @@ SYSTEM = "You are the file assistant of Cerro Verde Coffee. Use the tools to ans
 #     search_files("LATTE")  ->  "menu.md: - latte: 3.80\nnotes/ideas.md: - Saturday latte-art class\norders.csv: 1001,latte,2,7.60"
 #     search_files("pizza")  ->  "No matches for 'pizza'"
 def search_files(text):
-    pass
-
+    hits = []
+    for path in list_files().splitlines():
+        for line in read_file(path).splitlines():
+            if text.lower() in line.lower():
+                hits.append(f"{path}: {line.strip()}")
+    return "\n".join(hits) if hits else f"No matches for {text!r}"
 
 # TODO 2: describe search_files for Claude: name "search_files", a description, and one required
 #   string input "text"
-SEARCH_SPEC = {}
+SEARCH_SPEC = {
+    "name": "search_files",
+    "description": ("When a file is needed, use search files to check all paths available and match the word used in search files"
+                    "Use a word for the input e.g. latte."),
+    "input_schema": {"type": "object", "properties": {
+        "text": {"type": "string", "description": "The text to look for"}}, "required": ["text"]},
+}
 
 # TODO 3: the tool registry: one entry per tool, {"spec": <description for Claude>, "fn": <the function>}
 #   Four tools: list_files, read_file, count_words (spec from SPECS, function from FUNCTIONS) and search_files
 #   EXAMPLE
 #     REGISTRY["read_file"]  ->  {"spec": SPECS["read_file"], "fn": FUNCTIONS["read_file"]}
-REGISTRY = {}
+REGISTRY = {
+    "search_files": {"spec": SEARCH_SPEC, "fn": search_files},
+    "read_file": {"spec": SPECS["read_file"], "fn": FUNCTIONS["read_file"]},
+    "list_files": {"spec": SPECS["list_files"], "fn": FUNCTIONS["list_files"]},
+    "count_words": {"spec": SPECS["count_words"], "fn": FUNCTIONS["count_words"]}
+}
 
 
 def tool_specs():
@@ -62,7 +77,19 @@ def tool_specs():
 #     validate(SPECS["read_file"], {})                   -> "Missing required input 'path'"
 #     validate(SPECS["read_file"], {"path": 42})         -> "Input 'path' must be of type string, got int"
 def validate(spec, args):
-    pass
+    schema = spec["input_schema"]
+    for key in schema.get("required", []):
+        if key not in args:
+            return f"Missing required input '{key}'"
+    checks = {"string": lambda v: isinstance(v, str),
+              "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),
+              "number": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool),
+              "boolean": lambda v: isinstance(v, bool)}
+    for key, value in args.items():
+        wanted = schema.get("properties", {}).get(key, {}).get("type")
+        if wanted in checks and not checks[wanted](value):
+            return f"Input '{key}' must be of type {wanted}, got {type(value).__name__}"
+    return None
 
 
 # TODO 5: run_tool(name, args) -> (content, is_error). It must NEVER raise: every problem becomes an error
@@ -78,7 +105,19 @@ def validate(spec, args):
 #     run_tool("fly", {})                           -> ("Unknown tool 'fly'. Available tools: list_files, read_file, count_words, search_files", True)
 #     run_tool("read_file", {"path": "nope.md"})    -> ("FileNotFoundError: [Errno 2] No such file or directory: ...", True)
 def run_tool(name, args):
-    pass
+    if name not in REGISTRY:
+        return f"Unknown tool '{name}'. Available tools: {', '.join(REGISTRY)}", True
+    problem = validate(REGISTRY[name]["spec"], args)
+    if problem:
+        return problem, True
+    try:
+        result = str(REGISTRY[name]["fn"](**args))
+    except Exception as e:
+        return f"{type(e).__name__}: {e}", True
+    if len(result) > MAX_RESULT_CHARS:
+        result = result[:MAX_RESULT_CHARS] + f"\n[truncated: showing {MAX_RESULT_CHARS} of {len(result)} characters]"
+    return result, False
+    
 
 
 class State(TypedDict):
@@ -100,7 +139,17 @@ def agent(state: State) -> dict:
 #         {"type": "tool_result", "tool_use_id": "toolu_1", "content": "# Cerro Verde Coffee: menu ..."},
 #         {"type": "tool_result", "tool_use_id": "toolu_2", "content": "Unknown tool 'fly'. ...", "is_error": True}]}]}
 def tools(state: State) -> dict:
-    pass
+    results = []
+    for block in state["messages"][-1]["content"]:
+        if block["type"] != "tool_use":
+            continue
+        content, is_error = run_tool(block["name"], block["input"])
+        result = {"type": "tool_result", "tool_use_id": block["id"], "content": content}
+        if is_error:
+            result["is_error"] = True
+        results.append(result)
+    return {"messages": [{"role": "user", "content": results}]}
+
 
 
 def route(state: State) -> str:

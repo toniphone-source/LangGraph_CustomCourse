@@ -54,8 +54,11 @@ def tools(state: State) -> dict:
 #     stop_label("tool_use")   -> ""
 #     stop_label("max_tokens") -> "max_tokens"
 def stop_label(stop_reason):
-    pass
-
+    if stop_reason == "end_turn":
+        return "done"
+    elif stop_reason == "tool_use":
+        return ""
+    return stop_reason
 
 # TODO 2: agent: call Claude with ALL messages, system=SYSTEM and tools=TOOL_SPECS. Return:
 #   - "messages": ONE assistant message (content = [b.to_dict() for b in response.content], as always)
@@ -67,7 +70,8 @@ def stop_label(stop_reason):
 #     returns:      {"messages": [{"role": "assistant", "content": [{"type": "tool_use", "name": "list_files", ...}]}],
 #                    "steps": 1, "input_tokens": 512, "output_tokens": 48, "stop": ""}
 def agent(state: State) -> dict:
-    pass
+    response = call_claude(client, state["messages"], system=SYSTEM, tools=TOOL_SPECS)
+    return {"messages": [{"role": "assistant", "content": [b.to_dict() for b in response.content]}], "steps" : state["steps"]+1,"input_tokens" : response.usage.input_tokens,"output_tokens" : response.usage.output_tokens,"stop": stop_label(response.stop_reason)}
 
 
 # TODO 3: route: where to go after agent
@@ -79,7 +83,12 @@ def agent(state: State) -> dict:
 #     last message has tool_use, steps 5 -> "budget"
 #     last message is only text          -> END
 def route(state: State) -> str:
-    pass
+    wants_tools = any(b["type"] == "tool_use" for b in state["messages"][-1]["content"])
+    if not wants_tools:
+        return END
+    return "tools" if state["steps"] < MAX_STEPS else "budget"
+    
+    
 
 
 # TODO 4: budget: Claude asked for tools but the budget is used up. Every tool_use needs a tool_result
@@ -92,7 +101,13 @@ def route(state: State) -> str:
 #     returns: {"messages": [{"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_9",
 #               "is_error": True, "content": "Not run: the step budget (5 Claude calls) ran out."}]}], "stop": "budget"}
 def budget(state: State) -> dict:
-    pass
+    results = []
+    last = state["messages"][-1]["content"]
+    for block in last:
+        if block["type"] == "tool_use":
+            results.append({"type": "tool_result", "tool_use_id": block["id"],"is_error": True, "content": "Not run: the step budget (5 Claude calls) ran out."})
+    return {"messages": [{"role": "user", "content": results}], "stop": "budget"}
+
 
 
 # TODO 5: cost_dollars(state) -> what the run cost, in dollars
@@ -100,14 +115,24 @@ def budget(state: State) -> dict:
 #   EXAMPLE
 #     cost_dollars({"input_tokens": 1_000_000, "output_tokens": 100_000}) -> 6.0   (4.00 + 2.00)
 def cost_dollars(state) -> float:
-    pass
-
+    input_tokens= state["input_tokens"]
+    output_tokens= state["output_tokens"]
+    cost=input_tokens * PRICE_PER_MTOK["input"] / 1_000_000  +  output_tokens * PRICE_PER_MTOK["output"] / 1_000_000
+    return cost
 
 # TODO 6: build_graph: nodes "agent", "tools", "budget"; START -> agent;
 #   conditional edges from agent with route (possible targets ["tools", "budget", END]);
 #   tools -> agent; budget -> END. Compile (no checkpointer needed in this module).
 def build_graph():
-    pass
+    builder = StateGraph(State)
+    builder.add_node("agent", agent)
+    builder.add_node("tools", tools)
+    builder.add_node("budget", budget)
+    builder.add_edge(START, "agent")
+    builder.add_conditional_edges("agent", route)
+    builder.add_edge("tools", "agent")
+    builder.add_edge("budget", END)    
+    return builder.compile()
 
 
 # ---------------------------------------------------------------------------

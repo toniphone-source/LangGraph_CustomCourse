@@ -44,28 +44,49 @@ SYSTEM = ("You are the file assistant of Cerro Verde Coffee. You work ONLY insid
 #     replace_in_file("notes/ideas.md", "Saturday", "Sunday")  -> "Replaced 1 occurrence in notes/ideas.md"
 #     replace_in_file("menu.md", "pizza", "pasta")             -> ValueError: 'old' must appear exactly once in menu.md, found it 0 times
 def replace_in_file(path, old, new):
-    pass
-
+    text = read_file(path)
+    n=text.count(old)
+    if n==1:
+        write_file(path, text.replace(old, new))
+        return f"Replaced 1 occurrence in {path}"
+    raise ValueError(f"'old' must appear exactly once in {path}, found it {n} times")
 
 # TODO 2: describe it for Claude (name "replace_in_file"; required string inputs "path", "old", "new"),
 #   then make MY_REGISTRY: a copy of REGISTRY plus your tool ({"spec": REPLACE_SPEC, "fn": replace_in_file})
 #   HINT: MY_REGISTRY = dict(REGISTRY), then add one key
-REPLACE_SPEC = {}
-MY_REGISTRY = {}
+
+
+
+REPLACE_SPEC = {
+    "name": "replace_in_file",
+    "description": ("replace a particular string from a particular file if it only appears once"),
+     "input_schema": {"type": "object", "properties": {
+        "path": {"type": "string"}, 
+        "old": {"type": "string", "description": "The exact text to replace"},
+        "new": {"type": "string", "description": "The text to put there instead"}},
+        "required": ["path", "old", "new"]},
+}
+
+MY_REGISTRY = dict(REGISTRY)
+MY_REGISTRY["replace_in_file"]={"spec": REPLACE_SPEC, "fn": replace_in_file}
 
 # TODO 3: your permission rules (same format as Module 3; no match = ask)
 #   deny:  delete_file, and read_file on anything in secrets/
 #   allow: list_files, read_file, count_words, search_files, and BOTH write_file and replace_in_file inside notes/
 #   EXAMPLE
 #     replace_in_file(notes/ideas.md) -> allow     replace_in_file(menu.md) -> ask     delete_file(...) -> deny
-MY_PERMISSIONS = {"deny": [], "allow": []}
+MY_PERMISSIONS = {"deny": ["delete_file","read_file(secrets/*)"], 
+                  "allow": ["list_files", "read_file", "count_words", "search_files","write_file(notes/*)","replace_in_file(notes/*)"]}
 
 
 # TODO 4: a new pre-hook. max_write_size(name, args) -> None or {"block": f"Too much text in one write (limit {MAX_WRITE} characters)"}
 #   Block write_file when len(args["content"]) > MAX_WRITE, and replace_in_file when len(args["new"]) > MAX_WRITE.
 #   Other tools: None. (Use args.get(...) so a missing input can't crash the hook.)
 def max_write_size(name, args):
-    pass
+    text = args.get("content", "") if name == "write_file" else args.get("new", "") if name == "replace_in_file" else ""
+    if len(str(text)) > MAX_WRITE :
+        return {"block": f"Too much text in one write (limit {MAX_WRITE} characters)"}
+    return None
 
 
 MY_PRE_HOOKS = [stay_in_workspace, max_write_size]
@@ -91,30 +112,50 @@ class State(TypedDict):
 #                           "stop": "budget"}
 #   route(state)        -> "tools" / "budget" / END, the Module 1 rules (wants_tools(message) tells you about tool_use)
 def compact_node(state: State) -> dict:
-    pass
+    return compact(state["messages"], client, TOKEN_LIMIT)
 
 
 def agent(state: State) -> dict:
-    pass
+    response = call_claude(client, state["messages"], system=SYSTEM, tools=tool_specs(MY_REGISTRY))
+    return {
+        "messages": [{"role": "assistant", "content": [b.to_dict() for b in response.content]}],
+        "steps": state["steps"] + 1,
+        "input_tokens": response.usage.input_tokens,
+        "output_tokens": response.usage.output_tokens,
+        "stop": stop_label(response.stop_reason),
+    }
 
 
 def tools(state: State) -> dict:
-    pass
+    return guarded_tools(state["messages"][-1], MY_PERMISSIONS, MY_PRE_HOOKS, MY_POST_HOOKS, MY_REGISTRY)
 
 
 def budget(state: State) -> dict:
-    pass
+    return {"messages": [{"role": "user", "content": budget_results(state["messages"][-1], MAX_STEPS)}],"stop": "budget"}
 
 
 def route(state: State) -> str:
-    pass
+    wants_tools = any(b["type"] == "tool_use" for b in state["messages"][-1]["content"])
+    if not wants_tools:
+        return END
+    return "tools" if state["steps"] < MAX_STEPS else "budget"
 
 
 # TODO 6: build_graph: the picture at the top. Nodes "compact", "agent", "tools", "budget".
 #   START -> compact -> agent; conditional edges from agent with route (targets ["tools", "budget", END]);
 #   tools -> agent; budget -> END. Compile WITH a checkpointer (approvals and memory need one).
 def build_graph():
-    pass
+    builder = StateGraph(State)
+    builder.add_node("compact", compact_node)
+    builder.add_node("agent", agent)
+    builder.add_node("tools", tools)
+    builder.add_node("budget", budget)
+    builder.add_edge(START, "compact")
+    builder.add_edge("compact", "agent")
+    builder.add_conditional_edges("agent", route, ["tools", "budget", END])
+    builder.add_edge("tools", "agent")
+    builder.add_edge("budget", END)
+    return builder.compile(checkpointer=InMemorySaver())
 
 
 # ---------------------------------------------------------------------------

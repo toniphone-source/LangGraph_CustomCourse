@@ -25,7 +25,17 @@ SKILLS = pathlib.Path(__file__).resolve().parents[1] / "skills"   # the folder w
 #     -> ({"name": "demo", "description": "Says hi. Use when greeting."}, "# Demo\n\nSay hi.")
 #     split_frontmatter("# No frontmatter here")   -> raises ValueError
 def split_frontmatter(text):
-    pass
+    if not text.startswith("---\n"):
+        raise ValueError("SKILL.md must start with a '---' line")
+    end = text.find("\n---", 4)
+    if end == -1:
+        raise ValueError("SKILL.md frontmatter has no closing '---' line")
+    meta = {}
+    for line in text[4:end].splitlines():
+        key, sep, value = line.partition(":")
+        if sep:
+            meta[key.strip()] = value.strip()
+    return meta, text[end + 4:].strip()
 
 
 # TODO 2: load_skill(folder) -> dict
@@ -42,7 +52,12 @@ def split_frontmatter(text):
 #         "folder": WindowsPath(".../skills/returns-helper"),
 #         "files": ["policy.md"]}
 def load_skill(folder):
-    pass
+    folder = pathlib.Path(folder)
+    meta, body = split_frontmatter((folder / "SKILL.md").read_text(encoding="utf-8"))
+    files = sorted(p.name for p in folder.iterdir()
+                   if p.is_file() and p.name != "SKILL.md" and p.suffix != ".pyc")
+    return {"name": meta["name"], "description": meta["description"], "instructions": body,
+            "folder": folder, "files": files}
 
 
 # TODO 3: load_catalog(skills_dir) -> {name: skill}
@@ -55,7 +70,13 @@ def load_skill(folder):
 #         "returns-helper":      {"name": "returns-helper", ..., "files": ["policy.md"]},
 #         "shipping-calculator": {"name": "shipping-calculator", ..., "files": ["rates.md", "tools.py"]}}
 def load_catalog(skills_dir):
-    pass
+    catalog = {}
+    for folder in sorted(pathlib.Path(skills_dir).iterdir()):
+        if (folder / "SKILL.md").exists():
+            skill = load_skill(folder)
+            catalog[skill["name"]] = skill
+    return catalog
+
 
 
 # TODO 4: catalog_text(catalog) -> str
@@ -68,7 +89,7 @@ def load_catalog(skills_dir):
 #        "- shipping-calculator: Calculate the shipping cost and delivery time of an order. Use when ..."
 #     (3 lines, no "\n" at the very end)
 def catalog_text(catalog):
-    pass
+    return "\n".join(f"- {s['name']}: {s['description']}" for s in catalog.values())
 
 
 # ---------------------------------------------------------------------------
