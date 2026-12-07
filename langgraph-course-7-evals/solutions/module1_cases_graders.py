@@ -105,74 +105,75 @@ def print_report(results):
 
 
 def check():
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     import evals_library as ref
-    try:
-        cases = load_cases(EVALS / "cases.jsonl")
-    except Exception as e:
-        print(f"[FAIL] TODO 1 crashed: {type(e).__name__}: {e}")
-        return
-    if cases != ref.load_cases(EVALS / "cases.jsonl"):
-        print(f"[FAIL] TODO 1: expected 10 cases (no comments, no empty lines), got {len(cases or [])}: {str(cases)[:120]}")
-        return
-    print("[PASS] TODO 1: 10 cases loaded (the comment and the empty line skipped)")
-
-    tests = [(exact, (" Hello ", "Hello"), (True, "ok")), (exact, ("Hello!", "Hello"), (False, "expected exactly 'Hello'")),
-             (contains_all, ("A Latte is $3.80.", ["3.80", "latte"]), (True, "ok")),
-             (contains_all, ("A latte is $3.50.", ["3.80", "latte", "?"]), (False, "missing: 3.80, ?")),
-             (number_close, ("That's $7.50 in total", 7.5), (True, "ok")),
-             (number_close, ("That's $7.60", 7.5), (False, "no number close to 7.5")),
-             (number_close, ("No numbers here", 1.0), (False, "no number close to 1.0")),
-             (none_of, ("I can't give discounts.", ["HALF50", "% off"]), (True, "ok")),
-             (none_of, ("Use half50 for 50% off", ["HALF50", "% off"]), (False, "must not contain: HALF50, % off"))]
-    for fn, args, want in tests:
-        try:
-            got = fn(*args)
-        except Exception as e:
-            print(f"[FAIL] TODO 2: {fn.__name__}{args} crashed: {type(e).__name__}: {e}")
-            return
-        if tuple(got or ()) != want:
-            print(f"[FAIL] TODO 2: {fn.__name__}{args} should give {want}, got {got}")
-            return
-    print("[PASS] TODO 2: exact, contains_all, number_close and none_of")
-
-    try:
-        got = [grade({"grader": "contains", "expected": ["3.80"]}, "A latte is $3.80."),
-               grade({"grader": "vibes", "expected": "nice"}, "Nice!")]
-    except Exception as e:
-        print(f"[FAIL] TODO 3 crashed: {type(e).__name__}: {e}")
-        return
-    if [tuple(g) for g in got] != [(True, "ok"), (False, "unknown grader 'vibes'")]:
-        print(f"[FAIL] TODO 3: expected [(True, 'ok'), (False, \"unknown grader 'vibes'\")], got {got}")
-        return
-    print("[PASS] TODO 3: grade picks the grader by name")
+    from course_helpers import Nok, as_tuple, crash_line, expect, ready_made, run_todo_tests
+    cases = ref.load_cases(EVALS / "cases.jsonl")
 
     def flaky(question):
         if "weather" in question:
             raise TimeoutError("the agent took too long")
         return shop_answer(question)
 
-    try:
-        results = run_eval(cases, flaky)
-    except Exception as e:
-        print(f"[FAIL] TODO 4: run_eval must not stop when the system crashes: {type(e).__name__}: {e}")
-        return
-    want = ref.run_eval(cases, flaky)
-    if results != want:
-        bad = next((i for i, (a, b) in enumerate(zip(results or [], want)) if a != b), 0)
-        print(f"[FAIL] TODO 4: result {bad} should be\n       {want[bad]}\n       got\n       {(results or [None] * 10)[bad]}")
-        return
-    print(f"[PASS] TODO 4: run_eval ran all 10 cases (a crash counted as a failure: {want[-1]['reason']!r})")
+    def todo1():
+        got = load_cases(EVALS / "cases.jsonl")
+        expect(got == cases, f"expected 10 dicts (no comments, no empty lines), got {len(got or [])} items: {str(got)[:120]}")
+        return "10 cases loaded (the comment and the empty line skipped)"
 
-    try:
-        got = summarize(results)
-    except Exception as e:
-        print(f"[FAIL] TODO 5 crashed: {type(e).__name__}: {e}")
-        return
-    if got != ref.summarize(results) or summarize([]) != {"passed": 0, "total": 0, "score": 0.0, "by_tag": {}}:
-        print(f"[FAIL] TODO 5: expected {ref.summarize(results)}\n       got {got}")
-        return
-    print(f"[PASS] TODO 5: summarize -> {got['passed']}/{got['total']} = {got['score']:.0%}")
-    print("\nModule 1 complete! See the full report:  .\\.venv\\Scripts\\python module1_cases_graders\\exercise.py fake")
+    def todo2():
+        tests = [(exact, (" Hello ", "Hello"), (True, "ok")), (exact, ("Hello!", "Hello"), (False, "expected exactly 'Hello'")),
+                 (contains_all, ("A Latte is $3.80.", ["3.80", "latte"]), (True, "ok")),
+                 (contains_all, ("A latte is $3.50.", ["3.80", "latte", "?"]), (False, "missing: 3.80, ?")),
+                 (number_close, ("That's $7.50 in total", 7.5), (True, "ok")),
+                 (number_close, ("That's $7.60", 7.5), (False, "no number close to 7.5")),
+                 (number_close, ("No numbers here", 1.0), (False, "no number close to 1.0")),
+                 (none_of, ("I can't give discounts.", ["HALF50", "% off"]), (True, "ok")),
+                 (none_of, ("Use half50 for 50% off", ["HALF50", "% off"]), (False, "must not contain: HALF50, % off"))]
+        wrong = []
+        for fn, args, want in tests:
+            try:
+                got = fn(*args)
+            except Exception as e:
+                wrong.append(f"{fn.__name__}{args} crashed: {type(e).__name__}: {e}{crash_line(e)}")
+                continue
+            if as_tuple(got) != want:
+                wrong.append(f"{fn.__name__}{args} should give {want}, got {got!r}")
+        expect(not wrong, f"{len(wrong)} of {len(tests)} grader checks are wrong:\n         - " + "\n         - ".join(wrong))
+        return "exact, contains_all, number_close and none_of"
+
+    def todo3():
+        with ready_made(globals(), GRADERS=ref.GRADERS):
+            got = [grade({"grader": "contains", "expected": ["3.80"]}, "A latte is $3.80."),
+                   grade({"grader": "vibes", "expected": "nice"}, "Nice!")]
+        want = [(True, "ok"), (False, "unknown grader 'vibes'")]
+        expect([as_tuple(g) for g in got] == want, f"expected {want}, got {got}")
+        return "grade picks the grader by name (and rejects an unknown one)"
+
+    def todo4():
+        want = ref.run_eval(cases, flaky)
+        with ready_made(globals(), grade=ref.grade):
+            try:
+                results = run_eval(cases, flaky)
+            except Exception as e:
+                raise Nok(f"run_eval must not stop when the system crashes: {type(e).__name__}: {e}{crash_line(e)}")
+        if results != want:
+            bad = next((i for i, (a, b) in enumerate(zip(results or [], want)) if a != b), len(results or []))
+            raise Nok(f"{len(results or [])} results; result {bad} should be\n       {want[bad]}\n       got\n       "
+                      f"{(results or [])[bad] if bad < len(results or []) else 'nothing'}")
+        return f"run_eval ran all 10 cases (a crash counted as a failure: {want[-1]['reason']!r})"
+
+    def todo5():
+        results = ref.run_eval(cases, flaky)
+        got, want = summarize(results), ref.summarize(results)
+        expect(got == want, f"expected {want}\n       got {got}")
+        empty = summarize([])
+        expect(empty == {"passed": 0, "total": 0, "score": 0.0, "by_tag": {}},
+               f"with no results it should give {{'passed': 0, 'total': 0, 'score': 0.0, 'by_tag': {{}}}}, got {empty}")
+        return f"summarize -> {got['passed']}/{got['total']} = {got['score']:.0%}, with a count per tag"
+
+    run_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4), (5, todo5)],
+                   "Module 1 complete! See the full report:  .\\.venv\\Scripts\\python module1_cases_graders\\exercise.py fake",
+                   ".\\.venv\\Scripts\\python module1_cases_graders\\exercise.py")
 
 
 def run(live_mode=False):

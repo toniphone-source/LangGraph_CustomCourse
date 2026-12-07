@@ -71,78 +71,70 @@ def make_options():
 # Running this file: don't edit below this line.
 # ---------------------------------------------------------------------------
 async def check():
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     from claude_agent_sdk import SdkMcpTool
-    for name, t in (("get_price", get_price), ("place_order", place_order)):
-        if not isinstance(t, SdkMcpTool) or t.name != name:
-            print(f"[FAIL] TODO {1 if name == 'get_price' else 2}: put @tool(\"{name}\", ...) on the {name} function")
-            return
-    tests = [({"product": "Latte"}, {"content": [{"type": "text", "text": "latte: $3.80"}]}),
-             ({"product": "mocha"}, {"content": [{"type": "text", "text": f"No product called 'mocha'. Products: {', '.join(PRICES)}"}],
-                                     "is_error": True})]
-    for args, want in tests:
+    from course_helpers import Nok, arun_todo_tests, crash_line, expect, ready_made, solution
+    sol = solution("module2_custom_tools")
+
+    async def call(t, args):
         try:
-            got = await get_price.handler(args)
+            return await t.handler(args)
         except Exception as e:
-            print(f"[FAIL] TODO 1: get_price {args} crashed: {type(e).__name__}: {e}")
-            return
-        if got != want:
-            print(f"[FAIL] TODO 1: get_price {args} should return {want}\n       got {got}")
-            return
-    print("[PASS] TODO 1: get_price answers, and an unknown product is an error result that lists the products")
+            raise Nok(f"{t.name} {args} crashed: {type(e).__name__}: {e}{crash_line(e)}")
 
-    schema = place_order.input_schema
-    if not isinstance(schema, dict) or schema.get("properties", {}).get("quantity", {}).get("minimum") != 1:
-        print("[FAIL] TODO 2: place_order needs the full JSON Schema with quantity {type: integer, minimum: 1}")
-        return
-    ORDERS.clear()
-    tests = [({"product": "latte", "quantity": 2}, {"content": [{"type": "text", "text": "Order #1001: 2 x latte = $7.60"}]}),
-             ({"product": "latte", "quantity": 0}, {"content": [{"type": "text", "text": "quantity must be a whole number of at least 1"}],
-                                                    "is_error": True}),
-             ({"product": "latte", "quantity": 1.5}, {"content": [{"type": "text", "text": "quantity must be a whole number of at least 1"}],
-                                                      "is_error": True}),
-             ({"product": "pizza", "quantity": 1}, {"content": [{"type": "text", "text": f"No product called 'pizza'. Products: {', '.join(PRICES)}"}],
-                                                    "is_error": True})]
-    for args, want in tests:
-        try:
-            got = await place_order.handler(args)
-        except Exception as e:
-            print(f"[FAIL] TODO 2: place_order {args} crashed: {type(e).__name__}: {e}")
-            return
-        if got != want:
-            print(f"[FAIL] TODO 2: place_order {args} should return {want}\n       got {got}")
-            return
-    if ORDERS != [("latte", 2)]:
-        print(f"[FAIL] TODO 2: only the valid order should be in ORDERS, got {ORDERS}")
-        return
-    print("[PASS] TODO 2: place_order checks the product and quantity, and records valid orders")
+    async def todo1():
+        expect(isinstance(get_price, SdkMcpTool) and get_price.name == "get_price",
+               "put @tool(\"get_price\", ...) on the get_price function")
+        tests = [({"product": "Latte"}, {"content": [{"type": "text", "text": "latte: $3.80"}]}),
+                 ({"product": "mocha"}, {"content": [{"type": "text", "text": f"No product called 'mocha'. Products: {', '.join(PRICES)}"}],
+                                         "is_error": True})]
+        for args, want in tests:
+            got = await call(get_price, args)
+            expect(got == want, f"get_price {args} should return {want}\n       got {got}")
+        return "get_price answers, and an unknown product is an error result that lists the products"
 
-    if not isinstance(SHOP, dict) or SHOP.get("type") != "sdk" or SHOP.get("name") != "shop":
-        print("[FAIL] TODO 3: SHOP = create_sdk_mcp_server(name=\"shop\", version=\"1.0.0\", tools=[get_price, place_order])")
-        return
-    print("[PASS] TODO 3: the shop MCP server")
+    async def todo2():
+        expect(isinstance(place_order, SdkMcpTool) and place_order.name == "place_order",
+               "put @tool(\"place_order\", ...) on the place_order function")
+        schema = place_order.input_schema
+        expect(isinstance(schema, dict) and schema.get("properties", {}).get("quantity", {}).get("minimum") == 1,
+               "place_order needs the full JSON Schema with quantity {type: integer, minimum: 1}")
+        ORDERS.clear()
+        bad = "quantity must be a whole number of at least 1"
+        tests = [({"product": "latte", "quantity": 2}, {"content": [{"type": "text", "text": "Order #1001: 2 x latte = $7.60"}]}),
+                 ({"product": "latte", "quantity": 0}, {"content": [{"type": "text", "text": bad}], "is_error": True}),
+                 ({"product": "latte", "quantity": 1.5}, {"content": [{"type": "text", "text": bad}], "is_error": True}),
+                 ({"product": "pizza", "quantity": 1}, {"content": [{"type": "text", "text": f"No product called 'pizza'. Products: {', '.join(PRICES)}"}],
+                                                        "is_error": True})]
+        for args, want in tests:
+            got = await call(place_order, args)
+            expect(got == want, f"place_order {args} should return {want}\n       got {got}")
+        expect(ORDERS == [("latte", 2)], f"only the valid order should be in ORDERS, got {ORDERS}")
+        return "place_order checks the product and quantity, and records valid orders"
 
-    try:
-        options = make_options()
-    except Exception as e:
-        print(f"[FAIL] TODO 4 crashed: {type(e).__name__}: {e}")
-        return
-    if not isinstance(options, ClaudeAgentOptions) or options.tools != [] or options.mcp_servers != {"shop": SHOP} \
-            or sorted(options.allowed_tools) != ["mcp__shop__get_price", "mcp__shop__place_order"] or options.max_turns != 6:
-        print("[FAIL] TODO 4: check tools=[], mcp_servers={'shop': SHOP}, allowed_tools (mcp__shop__...) and max_turns=6")
-        return
-    ORDERS.clear()
-    messages = await collect("What's the price of a latte and an espresso?", options, PretendClaudeCode(options))
-    s = summarize(messages)
-    if s["tools_used"] != ["mcp__shop__get_price", "mcp__shop__get_price"] or "3.80" not in (s["answer"] or ""):
-        print(f"[FAIL] TODO 4: asking two prices should call mcp__shop__get_price twice; got {s['tools_used']}, {s['answer']!r}")
-        return
-    print(f"[PASS] TODO 4: Claude Code found your tools: {s['tools_used']}")
-    messages = await collect("Order 3 croissants", options, PretendClaudeCode(options))
-    if ORDERS != [("croissant", 3)]:
-        print(f"[FAIL] TODO 4: 'Order 3 croissants' should place one order, ORDERS is {ORDERS}")
-        return
-    print(f"[PASS] an order went all the way through: {summarize(messages)['answer']}")
-    print("\nModule 2 complete! Chat for free:  .\\.venv\\Scripts\\python module2_custom_tools\\exercise.py fake")
+    async def todo3():
+        expect(isinstance(SHOP, dict) and SHOP.get("type") == "sdk" and SHOP.get("name") == "shop",
+               "SHOP = create_sdk_mcp_server(name=\"shop\", version=\"1.0.0\", tools=[get_price, place_order])")
+        return "the shop MCP server"
+
+    async def todo4():
+        with ready_made(globals(), SHOP=sol.SHOP):
+            options = make_options()
+            expect(isinstance(options, ClaudeAgentOptions) and options.tools == [] and options.mcp_servers == {"shop": sol.SHOP}
+                   and sorted(options.allowed_tools or []) == ["mcp__shop__get_price", "mcp__shop__place_order"]
+                   and options.max_turns == 6,
+                   "check tools=[], mcp_servers={'shop': SHOP}, allowed_tools (mcp__shop__...) and max_turns=6")
+        sol.ORDERS.clear()
+        s = summarize(await collect("What's the price of a latte and an espresso?", options, PretendClaudeCode(options)))
+        expect(s["tools_used"] == ["mcp__shop__get_price", "mcp__shop__get_price"] and "3.80" in (s["answer"] or ""),
+               f"asking two prices should call mcp__shop__get_price twice; got {s['tools_used']}, {s['answer']!r}")
+        s = summarize(await collect("Order 3 croissants", options, PretendClaudeCode(options)))
+        expect(sol.ORDERS == [("croissant", 3)], f"'Order 3 croissants' should place one order, the orders are {sol.ORDERS}")
+        return f"Claude Code found your tools, and an order went all the way through: {s['answer']}"
+
+    await arun_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4)],
+                          "Module 2 complete! Chat for free:  .\\.venv\\Scripts\\python module2_custom_tools\\exercise.py fake",
+                          ".\\.venv\\Scripts\\python module2_custom_tools\\exercise.py")
 
 
 async def chat(pretend=True):

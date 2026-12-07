@@ -75,63 +75,62 @@ async def two_questions(first, second, transport_for):
 # Running this file: don't edit below this line.
 # ---------------------------------------------------------------------------
 async def check():
-    import sdk_library as ref
-    menu = AGENTS.get("menu-checker") if isinstance(AGENTS, dict) else None
-    if not isinstance(menu, AgentDefinition) or sorted(menu.tools or []) != ["Grep", "Read"] or "menu" not in menu.description.lower():
-        print("[FAIL] TODO 1: AGENTS needs 'menu-checker': AgentDefinition(description=..., prompt=..., tools=['Read', 'Grep'])")
-        return
-    print("[PASS] TODO 1: the menu-checker subagent (Read + Grep only)")
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
+    from course_helpers import Nok, arun_todo_tests, expect, ready_made, solution
+    sol = solution("module4_subagents_sessions")
 
-    try:
-        options = make_options()
-        cheap = make_options(max_budget_usd=0.001)
-    except Exception as e:
-        print(f"[FAIL] TODO 2 crashed: {type(e).__name__}: {e}")
-        return
-    if not isinstance(options, ClaudeAgentOptions) or options.agents is not AGENTS or "Agent" not in (options.tools or []) \
-            or options.max_budget_usd != 0.05 or cheap.max_budget_usd != 0.001 or cheap.agents is not AGENTS:
-        print("[FAIL] TODO 2: check tools (with Agent), agents=AGENTS, max_budget_usd=0.05, and that **changes override")
-        return
-    print("[PASS] TODO 2: options with a subagent and a $0.05 budget (make_options(...) can change any of them)")
+    async def todo1():
+        menu = AGENTS.get("menu-checker") if isinstance(AGENTS, dict) else None
+        expect(isinstance(menu, AgentDefinition) and sorted(menu.tools or []) == ["Grep", "Read"]
+               and "menu" in (menu.description or "").lower(),
+               "AGENTS needs 'menu-checker': AgentDefinition(description=..., prompt=..., tools=['Read', 'Grep'])")
+        return "the menu-checker subagent (Read + Grep only)"
 
-    messages = [m async for m in query(prompt="Ask the menu-checker to read menu.md", options=options,
-                                       transport=PretendClaudeCode(options))]
-    try:
+    async def todo2():
+        options, cheap = make_options(), make_options(max_budget_usd=0.001)
+        expect(isinstance(options, ClaudeAgentOptions) and isinstance(cheap, ClaudeAgentOptions),
+               f"make_options() must return ClaudeAgentOptions(...), got {options!r}")
+        expect(options.agents is AGENTS and "Agent" in (options.tools or []) and options.max_budget_usd == 0.05
+               and cheap.max_budget_usd == 0.001 and cheap.agents is AGENTS,
+               "check tools (with Agent), agents=AGENTS, max_budget_usd=0.05, and that **changes override")
+        return "options with a subagent and a $0.05 budget (make_options(...) can change any of them)"
+
+    async def todo3():
+        options = sol.make_options()
+        messages = [m async for m in query(prompt="Ask the menu-checker to read menu.md", options=options,
+                                           transport=PretendClaudeCode(options))]
         got = who_did_what(messages)
-    except Exception as e:
-        print(f"[FAIL] TODO 3 crashed: {type(e).__name__}: {e}")
-        return
-    if got != ["main: Agent", "subagent: Read"]:
-        print(f"[FAIL] TODO 3: expected ['main: Agent', 'subagent: Read'], got {got}")
-        return
-    print(f"[PASS] TODO 3: {got}: the main agent delegated, the subagent read the file")
+        expect(got == ["main: Agent", "subagent: Read"], f"expected ['main: Agent', 'subagent: Read'], got {got}")
+        return f"{got}: the main agent delegated, the subagent read the file"
 
-    try:
-        messages, error = await safe_collect("Read menu.md, orders.csv and todo.md", cheap, PretendClaudeCode(cheap))
-    except Exception as e:
-        print(f"[FAIL] TODO 4: safe_collect must catch the ResultError, got {type(e).__name__}: {e}")
-        return
-    result = next((m for m in messages or [] if isinstance(m, ResultMessage)), None)
-    if not error or result is None or result.subtype != "error_max_budget_usd":
-        print(f"[FAIL] TODO 4: with a $0.001 budget the run should stop (error_max_budget_usd) and return the error text;"
-              f" got error={error!r}")
-        return
-    ok_messages, ok_error = await safe_collect("Read menu.md", options, PretendClaudeCode(options))
-    if ok_error is not None or not ok_messages:
-        print(f"[FAIL] TODO 4: a normal run should return (messages, None), got error {ok_error!r}")
-        return
-    print(f"[PASS] TODO 4: the budget stopped a run, and safe_collect returned the error instead of crashing")
+    async def todo4():
+        cheap, options = sol.make_options(max_budget_usd=0.001), sol.make_options()
+        try:
+            out = await safe_collect("Read menu.md, orders.csv and todo.md", cheap, PretendClaudeCode(cheap))
+        except Exception as e:
+            raise Nok(f"safe_collect must catch the ResultError, got {type(e).__name__}: {e}")
+        expect(isinstance(out, (tuple, list)) and len(out) == 2, f"safe_collect should return (messages, error), got {out!r}")
+        messages, error = out
+        result = next((m for m in messages or [] if isinstance(m, ResultMessage)), None)
+        expect(error and result is not None and result.subtype == "error_max_budget_usd",
+               f"with a $0.001 budget the run should stop (error_max_budget_usd) and return the error text; got error={error!r}")
+        ok_messages, ok_error = await safe_collect("Read menu.md", options, PretendClaudeCode(options))
+        expect(ok_error is None and ok_messages, f"a normal run should return (messages, None), got error {ok_error!r}")
+        return "the budget stopped a run, and safe_collect returned the error instead of crashing"
 
-    try:
-        a1, a2, same = await two_questions("Read menu.md", "What did I ask before?", PretendClaudeCode)
-    except Exception as e:
-        print(f"[FAIL] TODO 5 crashed: {type(e).__name__}: {e}")
-        return
-    if not same or "Read menu.md" not in (a2 or ""):
-        print(f"[FAIL] TODO 5: the second question should resume the same session and remember the first; got {a2!r}")
-        return
-    print(f"[PASS] TODO 5: resumed the session: {a2!r}")
-    print("\nModule 4 complete! Chat for free:  .\\.venv\\Scripts\\python module4_subagents_sessions\\exercise.py fake")
+    async def todo5():
+        with ready_made(globals(), make_options=sol.make_options, safe_collect=sol.safe_collect, AGENTS=sol.AGENTS):
+            out = await two_questions("Read menu.md", "What did I ask before?", PretendClaudeCode)
+        expect(isinstance(out, (tuple, list)) and len(out) == 3,
+               f"two_questions should return (answer_1, answer_2, same_session), got {out!r}")
+        a1, a2, same = out
+        expect(same and "Read menu.md" in (a2 or ""),
+               f"the second question should resume the same session and remember the first; got {a2!r}")
+        return f"resumed the session: {a2!r}"
+
+    await arun_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4), (5, todo5)],
+                          "Module 4 complete! Chat for free:  .\\.venv\\Scripts\\python module4_subagents_sessions\\exercise.py fake",
+                          ".\\.venv\\Scripts\\python module4_subagents_sessions\\exercise.py")
 
 
 async def chat(pretend=True):

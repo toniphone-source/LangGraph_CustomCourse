@@ -79,95 +79,85 @@ def make_options():
 # Running this file: don't edit below this line.
 # ---------------------------------------------------------------------------
 async def check():
-    global ASK
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     import warnings
     from claude_agent_sdk import CanUseToolShadowedWarning
+    from course_helpers import Nok, arun_todo_tests, crash_line, expect, ready_made, solution
     warnings.filterwarnings("ignore", category=CanUseToolShadowedWarning)
-    asked = []
-    ASK = lambda q: asked.append(q) or "y"
+    sol = solution("module3_permissions_hooks")
 
-    tests = [("Write", {"file_path": "notes/plan.md", "content": "x"}, "allow", None),
-             ("Write", {"file_path": str(WORKSPACE / "notes" / "a.md"), "content": "x"}, "allow", None),
-             ("Write", {"file_path": "menu.md", "content": "x"}, "deny", "I may only write files inside notes/"),
-             ("Write", {"file_path": "notes/../menu.md", "content": "x"}, "deny", "I may only write files inside notes/"),
-             ("mcp__shop__place_order", {"product": "latte", "quantity": 9}, "deny", "Orders of more than 5 items need a manager"),
-             ("mcp__shop__place_order", {"product": "latte", "quantity": 2}, "allow", None)]
-    for name, args, want, message in tests:
-        try:
-            got = await approve(name, args, None)
-        except Exception as e:
-            print(f"[FAIL] TODO 1: approve({name!r}, {args}) crashed: {type(e).__name__}: {e}")
-            return
-        kind = "allow" if isinstance(got, PermissionResultAllow) else "deny" if isinstance(got, PermissionResultDeny) else None
-        if kind != want or (message and got.message != message):
-            print(f"[FAIL] TODO 1: approve({name!r}, {args}) should {want}" + (f" with {message!r}" if message else "")
-                  + f"; got {got}")
-            return
-    if len(asked) != 1 or "mcp__shop__place_order" not in asked[0]:
-        print(f"[FAIL] TODO 1: only the 2-latte order should ASK the user; asked {len(asked)} time(s)")
-        return
-    ASK = lambda q: "no"
-    got = await approve("Bash", {"command": "ls"}, None)
-    if not isinstance(got, PermissionResultDeny) or got.message != "The user said no":
-        print(f"[FAIL] TODO 1: answering 'no' should deny with 'The user said no', got {got}")
-        return
-    print("[PASS] TODO 1: approve allows notes/ writes, denies big orders and other writes, and asks about the rest")
+    async def todo1():
+        asked = []
+        tests = [("Write", {"file_path": "notes/plan.md", "content": "x"}, "allow", None),
+                 ("Write", {"file_path": str(WORKSPACE / "notes" / "a.md"), "content": "x"}, "allow", None),
+                 ("Write", {"file_path": "menu.md", "content": "x"}, "deny", "I may only write files inside notes/"),
+                 ("Write", {"file_path": "notes/../menu.md", "content": "x"}, "deny", "I may only write files inside notes/"),
+                 ("mcp__shop__place_order", {"product": "latte", "quantity": 9}, "deny", "Orders of more than 5 items need a manager"),
+                 ("mcp__shop__place_order", {"product": "latte", "quantity": 2}, "allow", None)]
+        with ready_made(globals(), ASK=lambda q: asked.append(q) or "y"):
+            for name, args, want, message in tests:
+                try:
+                    got = await approve(name, args, None)
+                except Exception as e:
+                    raise Nok(f"approve({name!r}, {args}) crashed: {type(e).__name__}: {e}{crash_line(e)}")
+                kind = "allow" if isinstance(got, PermissionResultAllow) else "deny" if isinstance(got, PermissionResultDeny) else None
+                expect(kind == want and (not message or got.message == message),
+                       f"approve({name!r}, {args}) should {want}" + (f" with {message!r}" if message else "") + f"; got {got}")
+        expect(len(asked) == 1 and "mcp__shop__place_order" in asked[0],
+               f"only the 2-latte order should ASK the user; asked {len(asked)} time(s)")
+        with ready_made(globals(), ASK=lambda q: "no"):
+            got = await approve("Bash", {"command": "ls"}, None)
+        expect(isinstance(got, PermissionResultDeny) and got.message == "The user said no",
+               f"answering 'no' should deny with 'The user said no', got {got}")
+        return "approve allows notes/ writes, denies big orders and other writes, and asks about the rest"
 
-    def hook_in(name, tool_input):
-        return {"hook_event_name": "PreToolUse", "tool_name": name, "tool_input": tool_input, "session_id": "s", "cwd": "."}
-    tests = [("Read", {"file_path": "secrets/api_keys.txt"}, "secrets/ is off limits"),
-             ("Grep", {"pattern": "key", "path": "secrets"}, "secrets/ is off limits"),
-             ("Bash", {"command": "  rm menu.md"}, "Deleting files is not allowed"),
-             ("Bash", {"command": "ls"}, None), ("Read", {"file_path": "menu.md"}, None)]
-    for name, tool_input, reason in tests:
-        try:
+    async def todo2():
+        def hook_in(name, tool_input):
+            return {"hook_event_name": "PreToolUse", "tool_name": name, "tool_input": tool_input, "session_id": "s", "cwd": "."}
+        tests = [("Read", {"file_path": "secrets/api_keys.txt"}, "secrets/ is off limits"),
+                 ("Grep", {"pattern": "key", "path": "secrets"}, "secrets/ is off limits"),
+                 ("Bash", {"command": "  rm menu.md"}, "Deleting files is not allowed"),
+                 ("Bash", {"command": "ls"}, None), ("Read", {"file_path": "menu.md"}, None)]
+        for name, tool_input, reason in tests:
             got = await protect_secrets(hook_in(name, tool_input), "t1", None)
-        except Exception as e:
-            print(f"[FAIL] TODO 2: protect_secrets({name}, {tool_input}) crashed: {type(e).__name__}: {e}")
-            return
-        want = {} if reason is None else {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                                                  "permissionDecisionReason": reason}}
-        if got != want:
-            print(f"[FAIL] TODO 2: protect_secrets({name}, {tool_input}) should return {want}\n       got {got}")
-            return
-    print("[PASS] TODO 2: protect_secrets denies secrets/ and rm, and has no opinion about the rest")
+            want = {} if reason is None else {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                                                      "permissionDecisionReason": reason}}
+            expect(got == want, f"protect_secrets({name}, {tool_input}) should return {want}\n       got {got}")
+        return "protect_secrets denies secrets/ and rm, and has no opinion about the rest"
 
-    AUDIT.clear()
-    got = await audit({"tool_name": "Read", "tool_input": {"file_path": "menu.md"}, "tool_response": "..."}, "t1", None)
-    if got != {} or AUDIT != ['Read {"file_path": "menu.md"}']:
-        print(f"[FAIL] TODO 3: audit should add 'Read {{\"file_path\": \"menu.md\"}}' and return {{}}; AUDIT = {AUDIT}")
-        return
-    print("[PASS] TODO 3: audit logs every tool that ran")
+    async def todo3():
+        AUDIT.clear()
+        got = await audit({"tool_name": "Read", "tool_input": {"file_path": "menu.md"}, "tool_response": "..."}, "t1", None)
+        expect(got == {} and AUDIT == ['Read {"file_path": "menu.md"}'],
+               f"audit should add 'Read {{\"file_path\": \"menu.md\"}}' and return {{}}; it returned {got} and AUDIT = {AUDIT}")
+        return "audit logs every tool that ran"
 
-    try:
-        options = make_options()
-    except Exception as e:
-        print(f"[FAIL] TODO 4 crashed: {type(e).__name__}: {e}")
-        return
-    if not isinstance(options, ClaudeAgentOptions) or options.can_use_tool is not approve or \
-            sorted(options.hooks or {}) != ["PostToolUse", "PreToolUse"] or "mcp__shop__place_order" in (options.allowed_tools or []):
-        print("[FAIL] TODO 4: check can_use_tool=approve, both hooks, and that place_order is NOT in allowed_tools")
-        return
-    AUDIT.clear()
-    ORDERS.clear()
-    ASK = lambda q: "y"
-    runs = [("Read secrets/api_keys.txt", "Blocked by hook: secrets/ is off limits"),
-            ("Order 9 lattes", "Orders of more than 5 items need a manager"),
-            ("Order 2 lattes", "Order #"),
-            ("delete menu.md", "Blocked by hook: Deleting files is not allowed")]
-    for prompt, want in runs:
-        s = summarize(await collect(prompt, options, PretendClaudeCode(options)))
-        if want not in (s["answer"] or ""):
-            print(f"[FAIL] TODO 4: {prompt!r} should end with {want!r} in the answer, got {s['answer']!r}")
-            return
-    if ORDERS != [("latte", 2)] or not (WORKSPACE / "menu.md").exists():
-        print(f"[FAIL] TODO 4: only the 2-latte order should go through, and menu.md must survive; ORDERS {ORDERS}")
-        return
-    if AUDIT != ['mcp__shop__place_order {"product": "latte", "quantity": 2}']:
-        print(f"[FAIL] TODO 4: only the tool that RAN should be audited, got {AUDIT}")
-        return
-    print("[PASS] TODO 4: Read is allowed but the hook still blocks secrets/; a big order is denied; a small one asks and runs")
-    print("\nModule 3 complete! Chat for free:  .\\.venv\\Scripts\\python module3_permissions_hooks\\exercise.py fake")
+    async def todo4():
+        with ready_made(globals(), approve=sol.approve, protect_secrets=sol.protect_secrets, audit=sol.audit):
+            options = make_options()
+        expect(isinstance(options, ClaudeAgentOptions) and options.can_use_tool is sol.approve
+               and sorted(options.hooks or {}) == ["PostToolUse", "PreToolUse"]
+               and "mcp__shop__place_order" not in (options.allowed_tools or []),
+               "check can_use_tool=approve, both hooks, and that place_order is NOT in allowed_tools")
+        sol.AUDIT.clear()
+        ORDERS.clear()
+        sol.ASK = lambda q: "y"
+        runs = [("Read secrets/api_keys.txt", "Blocked by hook: secrets/ is off limits"),
+                ("Order 9 lattes", "Orders of more than 5 items need a manager"),
+                ("Order 2 lattes", "Order #"),
+                ("delete menu.md", "Blocked by hook: Deleting files is not allowed")]
+        for prompt, want in runs:
+            s = summarize(await collect(prompt, options, PretendClaudeCode(options)))
+            expect(want in (s["answer"] or ""), f"{prompt!r} should end with {want!r} in the answer, got {s['answer']!r}")
+        expect(ORDERS == [("latte", 2)] and (WORKSPACE / "menu.md").exists(),
+               f"only the 2-latte order should go through, and menu.md must survive; ORDERS {ORDERS}")
+        expect(sol.AUDIT == ['mcp__shop__place_order {"product": "latte", "quantity": 2}'],
+               f"only the tool that RAN should be audited, got {sol.AUDIT}")
+        return "Read is allowed but the hook still blocks secrets/; a big order is denied; a small one asks and runs"
+
+    await arun_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4)],
+                          "Module 3 complete! Chat for free:  .\\.venv\\Scripts\\python module3_permissions_hooks\\exercise.py fake",
+                          ".\\.venv\\Scripts\\python module3_permissions_hooks\\exercise.py")
 
 
 async def chat(pretend=True):

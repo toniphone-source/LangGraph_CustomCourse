@@ -60,50 +60,46 @@ def changed(a, b):
 
 
 def check():
-    from course_helpers import EVAL_CASES
-    try:
+    """One test per TODO. TODO 2 measures YOUR steps, so it uses your router from TODO 1 if a step needs it."""
+    from course_helpers import EVAL_CASES, expect, run_todo_tests
+
+    def todo1():
         routes = [my_router(c["question"]) for c in EVAL_CASES]
-    except Exception as e:
-        print(f"[FAIL] TODO 1 crashed: {type(e).__name__}: {e}")
-        return
-    if routes != [SONNET if c["type"] == "complex" else HAIKU for c in EVAL_CASES]:
-        print(f"[FAIL] TODO 1: complex questions -> SONNET, the rest -> HAIKU; got {routes}")
-        return
-    print("[PASS] TODO 1: my_router")
-    if not isinstance(STEPS, list) or len(STEPS) < 4:
-        print(f"[FAIL] TODO 2: STEPS needs at least 4 (description, config) steps, got {len(STEPS) if isinstance(STEPS, list) else STEPS}")
-        return
-    previous = BASELINE
-    for name, config in STEPS:
-        diff = changed(previous, config)
-        if not diff or len(diff) > 2:
-            print(f"[FAIL] TODO 2: step {name!r} changes {len(diff)} settings ({', '.join(sorted(diff)) or 'none'}); change 1 or 2 per step")
-            return
-        previous = config
-    print(f"[PASS] TODO 2: {len(STEPS)} steps, each changing 1-2 settings")
-    rows = measure_all()
-    base = rows[0][2]
-    for name, _, s in rows[1:]:
-        if s["pass_rate"] < base["pass_rate"]:
-            print(f"[FAIL] step {name!r} lost quality: pass rate {s['pass_rate']:.0%} (baseline {base['pass_rate']:.0%}). Revert it.")
-            return
-    final = rows[-1][2]
-    problems = []
-    if final["cost_per_completed"] > base["cost_per_completed"] / 5:
-        problems.append(f"cost per completed task ${final['cost_per_completed']:.5f} is more than 1/5 of the baseline "
-                        f"(${base['cost_per_completed'] / 5:.5f})")
-    if final["hit_rate"] < 0.5:
-        problems.append(f"cache hit rate {final['hit_rate']:.0%} is under 50%")
-    if final["p95_seconds"] > base["p95_seconds"]:
-        problems.append(f"p95 {final['p95_seconds']:.2f}s is slower than the baseline's {base['p95_seconds']:.2f}s")
-    if problems:
-        print("[FAIL] your final config isn't there yet: " + "; ".join(problems))
-        return
-    print(f"[PASS] every step kept all answers right ({final['pass_rate']:.0%})")
-    print(f"[PASS] final: ${base['cost_per_completed']:.5f} -> ${final['cost_per_completed']:.5f} per completed task "
-          f"({base['cost_per_completed'] / final['cost_per_completed']:.0f}x cheaper), p95 {base['p95_seconds']:.1f}s -> "
-          f"{final['p95_seconds']:.1f}s, cache hit rate {final['hit_rate']:.0%}")
-    print("\nFinal challenge complete! See your optimization log:  .\\.venv\\Scripts\\python final_challenge\\exercise.py fake")
+        expect(routes == [SONNET if c["type"] == "complex" else HAIKU for c in EVAL_CASES],
+               f"complex questions -> SONNET, the rest -> HAIKU; got {routes}")
+        return "my_router"
+
+    def todo2():
+        expect(isinstance(STEPS, list) and len(STEPS) >= 4,
+               f"STEPS needs at least 4 (description, config) steps, got {len(STEPS) if isinstance(STEPS, list) else STEPS}")
+        previous = BASELINE
+        for name, config in STEPS:
+            diff = changed(previous, config)
+            expect(diff and len(diff) <= 2, f"step {name!r} changes {len(diff)} settings ({', '.join(sorted(diff)) or 'none'}); change 1 or 2 per step")
+            previous = config
+        rows = measure_all()
+        base = rows[0][2]
+        for name, _, s in rows[1:]:
+            expect(s["pass_rate"] >= base["pass_rate"],
+                   f"step {name!r} lost quality: pass rate {s['pass_rate']:.0%} (baseline {base['pass_rate']:.0%}). Revert it.")
+        final = rows[-1][2]
+        problems = []
+        if final["cost_per_completed"] > base["cost_per_completed"] / 5:
+            problems.append(f"cost per completed task ${final['cost_per_completed']:.5f} is more than 1/5 of the baseline "
+                            f"(${base['cost_per_completed'] / 5:.5f})")
+        if final["hit_rate"] < 0.5:
+            problems.append(f"cache hit rate {final['hit_rate']:.0%} is under 50%")
+        if final["p95_seconds"] > base["p95_seconds"]:
+            problems.append(f"p95 {final['p95_seconds']:.2f}s is slower than the baseline's {base['p95_seconds']:.2f}s")
+        expect(not problems, "your final config isn't there yet: " + "; ".join(problems))
+        return (f"{len(STEPS)} steps of 1-2 settings, all answers still right ({final['pass_rate']:.0%}); "
+                f"${base['cost_per_completed']:.5f} -> ${final['cost_per_completed']:.5f} per completed task "
+                f"({base['cost_per_completed'] / final['cost_per_completed']:.0f}x cheaper), p95 {base['p95_seconds']:.1f}s -> "
+                f"{final['p95_seconds']:.1f}s, cache hit rate {final['hit_rate']:.0%}")
+
+    run_todo_tests([(1, todo1), (2, todo2)],
+                   "Final challenge complete! See your optimization log:  .\\.venv\\Scripts\\python final_challenge\\exercise.py fake",
+                   ".\\.venv\\Scripts\\python final_challenge\\exercise.py")
 
 
 def run():

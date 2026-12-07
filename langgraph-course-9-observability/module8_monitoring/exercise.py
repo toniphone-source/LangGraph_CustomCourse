@@ -83,62 +83,56 @@ section {{ background:var(--card); border-radius:12px; padding:14px 16px; }} h2 
 
 
 def check():
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     import obs_library as ref
-    try:
-        rows = load_runs(WEEK)
-    except Exception as e:
-        print(f"[FAIL] TODO 1 crashed: {type(e).__name__}: {e}")
-        return
-    if rows != ref.load_runs(WEEK):
-        print(f"[FAIL] TODO 1: expected {len(ref.load_runs(WEEK))} rows from logs/week.jsonl, got {len(rows or [])}")
-        return
-    print(f"[PASS] TODO 1: {len(rows)} task rows over 7 days")
-    try:
-        days = daily(rows)
-    except Exception as e:
-        print(f"[FAIL] TODO 2 crashed: {type(e).__name__}: {e}")
-        return
-    want = {}
+    from course_helpers import expect, run_todo_tests
+    rows = ref.load_runs(WEEK)
+    want_days = {}
     for day, g in ref.group_by(rows, "day").items():
         cost = sum(r["cost"] for r in g)
-        want[day] = {"tasks": len(g), "cost": cost, "cost_per_task": cost / len(g),
-                     "failure_rate": sum(1 for r in g if not r["ok"]) / len(g),
-                     "p95_seconds": ref.percentile([r["seconds"] for r in g], 95), "hit_rate": ref.cache_stats(g)["hit_rate"]}
-    if days != want:
-        bad = next((d for d in want if (days or {}).get(d) != want[d]), None)
-        print(f"[FAIL] TODO 2: for {bad} expected\n       {want[bad]}\n       got {(days or {}).get(bad)}")
-        return
-    print("[PASS] TODO 2: daily metrics for 7 days")
-    try:
-        got = alerts(want)
-    except Exception as e:
-        print(f"[FAIL] TODO 3 crashed: {type(e).__name__}: {e}")
-        return
-    expected = []
-    names = list(want)
-    for i, day in enumerate(names):
-        before, d = [want[x] for x in names[:i]], want[day]
-        if len(before) < 3:
+        want_days[day] = {"tasks": len(g), "cost": cost, "cost_per_task": cost / len(g),
+                          "failure_rate": sum(1 for r in g if not r["ok"]) / len(g),
+                          "p95_seconds": ref.percentile([r["seconds"] for r in g], 95), "hit_rate": ref.cache_stats(g)["hit_rate"]}
+
+    def todo1():
+        got = load_runs(WEEK)
+        expect(got == rows, f"expected {len(rows)} rows (dicts) from logs/week.jsonl, got {len(got or [])}")
+        return f"{len(got)} task rows over 7 days"
+
+    def todo2():
+        days = daily(rows)
+        if days != want_days:
+            bad = next((d for d in want_days if (days or {}).get(d) != want_days[d]), None)
+            expect(False, f"for {bad} expected\n       {want_days[bad]}\n       got {(days or {}).get(bad)}" if bad
+                   else f"expected the days {list(want_days)} in that order, got {list(days or {})}")
+        return "daily metrics for 7 days"
+
+    def todo3():
+        got = alerts(want_days)
+        expected = []
+        names = list(want_days)
+        for i, day in enumerate(names):
+            before, d = [want_days[x] for x in names[:i]], want_days[day]
+            if len(before) < 3:
+                if d["failure_rate"] > 0.05:
+                    expected.append(f"{day}: {d['failure_rate']:.0%} of tasks failed")
+                continue
+            u = {k: ref.percentile([b[k] for b in before], 50) for k in ("cost_per_task", "p95_seconds", "hit_rate")}
+            if d["cost_per_task"] > 1.5 * u["cost_per_task"]:
+                expected.append(f"{day}: cost per task ${d['cost_per_task']:.5f} is {d['cost_per_task'] / u['cost_per_task']:.1f}x the usual")
+            if d["p95_seconds"] > 1.5 * u["p95_seconds"]:
+                expected.append(f"{day}: p95 latency {d['p95_seconds']:.1f}s is {d['p95_seconds'] / u['p95_seconds']:.1f}x the usual")
             if d["failure_rate"] > 0.05:
                 expected.append(f"{day}: {d['failure_rate']:.0%} of tasks failed")
-            continue
-        u = {k: ref.percentile([b[k] for b in before], 50) for k in ("cost_per_task", "p95_seconds", "hit_rate")}
-        if d["cost_per_task"] > 1.5 * u["cost_per_task"]:
-            expected.append(f"{day}: cost per task ${d['cost_per_task']:.5f} is {d['cost_per_task'] / u['cost_per_task']:.1f}x the usual")
-        if d["p95_seconds"] > 1.5 * u["p95_seconds"]:
-            expected.append(f"{day}: p95 latency {d['p95_seconds']:.1f}s is {d['p95_seconds'] / u['p95_seconds']:.1f}x the usual")
-        if d["failure_rate"] > 0.05:
-            expected.append(f"{day}: {d['failure_rate']:.0%} of tasks failed")
-        if d["hit_rate"] < u["hit_rate"] - 0.2:
-            expected.append(f"{day}: cache hit rate fell to {d['hit_rate']:.0%} (usually {u['hit_rate']:.0%})")
-    if got != expected:
-        print("[FAIL] TODO 3: expected these alerts:\n         " + "\n         ".join(expected) +
-              "\n       got:\n         " + "\n         ".join(got or ["(none)"]))
-        return
-    print(f"[PASS] TODO 3: {len(got)} alerts, on the two days something went wrong:")
-    for a in got:
-        print(f"         {a}")
-    print("\nModule 8 complete! Open the dashboard:  .\\.venv\\Scripts\\python module8_monitoring\\exercise.py fake")
+            if d["hit_rate"] < u["hit_rate"] - 0.2:
+                expected.append(f"{day}: cache hit rate fell to {d['hit_rate']:.0%} (usually {u['hit_rate']:.0%})")
+        expect(got == expected, "expected these alerts:\n         " + "\n         ".join(expected) +
+               "\n       got:\n         " + "\n         ".join(got or ["(none)"]))
+        return f"{len(got)} alerts, on the two days something went wrong:\n         " + "\n         ".join(got)
+
+    run_todo_tests([(1, todo1), (2, todo2), (3, todo3)],
+                   "Module 8 complete! Open the dashboard:  .\\.venv\\Scripts\\python module8_monitoring\\exercise.py fake",
+                   ".\\.venv\\Scripts\\python module8_monitoring\\exercise.py")
 
 
 def run():

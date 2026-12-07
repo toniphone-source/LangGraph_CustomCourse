@@ -89,11 +89,11 @@ def module_html(folder, badge, title, minutes, run_args, solution) -> str:
     try_cmd = chat_cmd.replace(" live", " try")
     if run_args == "try":
         chat_row = f"""
-        <p class="step-label">All <code>[PASS]</code>? Try it yourself (plain Python, no Claude, free):</p>
+        <p class="step-label">All TODOs <code>[OK]</code>? Try it yourself (plain Python, no Claude, free):</p>
         <div class="cmd"><code>{html.escape(try_cmd)}</code><button class="copy" data-copy="{html.escape(try_cmd)}">Copy</button></div>"""
     else:
         chat_row = f"""
-        <p class="step-label">All <code>[PASS]</code>? Try it for free with the pretend Claude:</p>
+        <p class="step-label">All TODOs <code>[OK]</code>? Try it for free with the pretend Claude:</p>
         <div class="cmd"><code>{html.escape(fake_cmd)}</code><button class="copy" data-copy="{html.escape(fake_cmd)}">Copy</button></div>
         <p class="step-label">Or with the real Claude (needs an API key, costs a few cents):</p>
         <div class="cmd"><code>{html.escape(chat_cmd)}</code><button class="copy" data-copy="{html.escape(chat_cmd)}">Copy</button></div>"""
@@ -126,7 +126,7 @@ def module_html(folder, badge, title, minutes, run_args, solution) -> str:
         <div class="cmd"><code>{html.escape(run_cmd)}</code><button class="copy" data-copy="{html.escape(run_cmd)}">Copy</button></div>{chat_row}
       </li>
       <li>
-        <p class="step-label">All <code>[PASS]</code>? Mark it done:</p>
+        <p class="step-label">All TODOs <code>[OK]</code>? Mark it done:</p>
         <label class="done"><input type="checkbox" data-done="{folder}"> I passed module {badge}</label>
       </li>
     </ol>

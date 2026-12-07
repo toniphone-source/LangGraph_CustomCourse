@@ -540,3 +540,120 @@ class PretendClaudeCode(Transport):
             short = str(content).replace("\n", " ")[:160]
             parts.append(f"{name.split('__')[-1]} failed: {short}" if is_error else f"{name.split('__')[-1]}: {short}")
         return f"({who}) " + " | ".join(parts)
+
+
+# ---------------------------------------------------------------------------
+# Self-check runner: one OK / NOK per TODO, each TODO tested on its own
+# ---------------------------------------------------------------------------
+import pathlib  # used by the self-check runner
+import sys
+
+
+class Nok(Exception):
+    """Raised by a TODO's test when the answer isn't right yet; the message says what was expected."""
+
+
+def expect(condition, message):
+    """In a TODO's test: stop with NOK and this message when the condition is false."""
+    if not condition:
+        raise Nok(message)
+
+
+class ready_made:
+    """While one TODO is tested, use the ready-made version of the other TODOs it needs,
+    so a mistake in TODO 2 can't make TODO 4 fail too.
+        with ready_made(globals(), grade=ref.grade): ...   (put back afterwards)"""
+
+    def __init__(self, namespace, **replacements):
+        self.namespace, self.replacements, self.saved = namespace, replacements, {}
+
+    def __enter__(self):
+        self.saved = {name: self.namespace.get(name) for name in self.replacements}
+        self.namespace.update(self.replacements)
+
+    def __exit__(self, *exc):
+        self.namespace.update(self.saved)
+        return False
+
+
+def crash_line(error):
+    """Where in the learner's code a crash happened, e.g. ' (exercise.py line 79, in number_close)'."""
+    import traceback
+    frames = [f for f in traceback.extract_tb(error.__traceback__)
+              if f.filename.endswith("exercise.py") and not f.name.startswith("todo")]
+    return f" (exercise.py line {frames[-1].lineno}, in {frames[-1].name})" if frames else ""
+
+
+def solution(module):
+    """The reference answer of a module (solutions/<module>.py), so a TODO's test can borrow the
+    other TODOs it builds on without depending on the learner's versions of them."""
+    import importlib.util
+    path = pathlib.Path(__file__).resolve().parent / "solutions" / f"{module}.py"
+    spec = importlib.util.spec_from_file_location(f"solution_{module}", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def as_tuple(value):
+    """(passed, reason) answers may come back as a tuple or a list; anything else stays as it is."""
+    return tuple(value) if isinstance(value, (tuple, list)) else value
+
+
+def run_todo_tests(tests, done_message, how_to_run="exercise.py"):
+    """Run one test per TODO and print [OK] or [NOK] for each. A failing TODO doesn't stop the others.
+    tests: [(todo, test_function), ...]; a test returns a short note when the TODO is right, or raises Nok.
+    Test a single TODO with:  exercise.py todo 3"""
+    args = sys.argv[1:]
+    only = args[args.index("todo") + 1] if "todo" in args and args.index("todo") + 1 < len(args) else None
+    ran = ok = 0
+    for todo, test in tests:
+        if only is not None and str(todo) != only:
+            continue
+        ran += 1
+        try:
+            note = test()
+            print(f"[OK]  TODO {todo}: {note}")
+            ok += 1
+        except Nok as e:
+            print(f"[NOK] TODO {todo}: {e}")
+        except Exception as e:
+            print(f"[NOK] TODO {todo} crashed: {type(e).__name__}: {e}{crash_line(e)}")
+    if not ran:
+        print(f"There is no TODO {only} here. The TODOs are: {', '.join(str(t) for t, _ in tests)}")
+        return
+    print(f"\n{ok} of {ran} TODO{'s' if ran != 1 else ''} OK")
+    if only is None and ok == ran:
+        print("\n" + done_message)
+    elif only is None:
+        print(f"Fix the NOK ones and run again. To test one TODO only:  {how_to_run} todo <number>")
+
+
+async def arun_todo_tests(tests, done_message, how_to_run="exercise.py"):
+    """Like run_todo_tests, for an async self-check: a test may be an async function."""
+    import inspect
+    args = sys.argv[1:]
+    only = args[args.index("todo") + 1] if "todo" in args and args.index("todo") + 1 < len(args) else None
+    ran = ok = 0
+    for todo, test in tests:
+        if only is not None and str(todo) != only:
+            continue
+        ran += 1
+        try:
+            note = test()
+            if inspect.isawaitable(note):
+                note = await note
+            print(f"[OK]  TODO {todo}: {note}")
+            ok += 1
+        except Nok as e:
+            print(f"[NOK] TODO {todo}: {e}")
+        except Exception as e:
+            print(f"[NOK] TODO {todo} crashed: {type(e).__name__}: {e}{crash_line(e)}")
+    if not ran:
+        print(f"There is no TODO {only} here. The TODOs are: {', '.join(str(t) for t, _ in tests)}")
+        return
+    print(f"\n{ok} of {ran} TODO{'s' if ran != 1 else ''} OK")
+    if only is None and ok == ran:
+        print("\n" + done_message)
+    elif only is None:
+        print(f"Fix the NOK ones and run again. To test one TODO only:  {how_to_run} todo <number>")

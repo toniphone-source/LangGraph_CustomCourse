@@ -9,7 +9,7 @@ become a Forward Deployed Engineer. Act as a patient tutor.
 1. Run `setup.cmd` to create `.venv` and install `requirements.txt` (`claude-agent-sdk` bundles its own
    Claude Code binary). If venv creation fails with "ensurepip", the folder path is too long: move the course
    to a short path like C:\LangGraph.
-2. Confirm: `.\.venv\Scripts\python solutions\module1_first_query.py` prints `[PASS]` lines.
+2. Confirm: `.\.venv\Scripts\python solutions\module1_first_query.py` prints `[OK]` lines.
 3. Tell the learner to open `course.html` in Chrome.
 
 ## Course layout
@@ -24,6 +24,8 @@ become a Forward Deployed Engineer. Act as a patient tutor.
   Claude Code login) and costs money: ask before running it. The learner has no API key.
 - `sdk_library.py`: ready-made Modules 1-4 (doubles as a solution). `solutions/`: reference answers.
 - `course.html`: rebuild with `.\.venv\Scripts\python build_site.py`.
+- Self-checks give one `[OK]` / `[NOK]` line per TODO, and each TODO is tested on its own (the test borrows the
+  ready-made version of the TODOs it builds on). `exercise.py todo 3` tests only TODO 3. All OK prints "complete!".
 
 ## How to help
 - When an exercise fails: run the self-check, read the error, and **explain what's wrong and point to the

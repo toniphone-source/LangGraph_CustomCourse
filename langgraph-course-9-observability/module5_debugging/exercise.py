@@ -106,80 +106,65 @@ def investigate(verbose):
 
 
 def check():
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
+    from course_helpers import Nok, expect, final_answer, run_todo_tests, solution
+    sol = solution("module5_debugging")
     client, tools, state, trace, agent, config, ref = investigate(False)
-    try:
-        loops = find_loops(trace)
-    except Exception as e:
-        print(f"[FAIL] TODO 1 crashed: {type(e).__name__}: {e}")
-        return
-    if loops != [("lookup_order", {"order_id": "#1042"}, 5)]:
-        print(f"[FAIL] TODO 1: expected [('lookup_order', {{'order_id': '#1042'}}, 5)], got {loops}")
-        return
-    print(f"[PASS] TODO 1: loop found: lookup_order({{'order_id': '#1042'}}) x5")
 
-    try:
+    def todo1():
+        loops = find_loops(trace)
+        expect(loops == [("lookup_order", {"order_id": "#1042"}, 5)],
+               f"expected [('lookup_order', {{'order_id': '#1042'}}, 5)], got {loops}")
+        expect(find_loops(trace, min_repeats=6) == [], "with min_repeats=6 nothing repeats often enough: expected []")
+        return "loop found: lookup_order({'order_id': '#1042'}) x5"
+
+    def todo2():
         err = first_error(trace)
         clean = first_error([dict(s, attrs={k: v for k, v in s["attrs"].items() if k not in ("ok", "error")}) for s in trace])
-    except Exception as e:
-        print(f"[FAIL] TODO 2 crashed: {type(e).__name__}: {e}")
-        return
-    want_at = next(s["start"] for s in trace if s["kind"] == "tool") - trace[0]["start"]
-    if not err or err.get("span") != "tool:lookup_order" or err.get("error") != "ValueError: Invalid input." \
-            or abs(err.get("at", -1) - want_at) > 1e-9 or clean is not None:
-        print(f"[FAIL] TODO 2: expected {{'span': 'tool:lookup_order', 'error': 'ValueError: Invalid input.', 'at': {want_at:.2f}}}"
-              f" (and None for a trace without errors), got {err} / {clean}")
-        return
-    print(f"[PASS] TODO 2: first error at {err['at']:.2f}s in {err['span']}: {err['error']}")
+        want_at = next(s["start"] for s in trace if s["kind"] == "tool") - trace[0]["start"]
+        expect(isinstance(err, dict) and err.get("span") == "tool:lookup_order" and err.get("error") == "ValueError: Invalid input."
+               and abs(err.get("at", -1) - want_at) < 1e-9,
+               f"expected {{'span': 'tool:lookup_order', 'error': 'ValueError: Invalid input.', 'at': {want_at:.2f}}}, got {err}")
+        expect(clean is None, f"a trace without errors should give None, got {clean}")
+        return f"first error at {err['at']:.2f}s in {err['span']}: {err['error']}"
 
-    history = list(agent.get_state_history(config))
-    try:
+    def todo3():
+        history = list(agent.get_state_history(config))
         lines = story(history)
-    except Exception as e:
-        print(f"[FAIL] TODO 3 crashed: {type(e).__name__}: {e}")
-        return
-    want0 = ["step -1: next ['__start__'] | (no messages)", "step 0: next ['agent'] | user: Where is my order #1042?",
-             "step 1: next ['tools'] | assistant: tool_use lookup_order({\"order_id\": \"#1042\"})"]
-    if not lines or lines[:3] != want0 or len(lines) != len(history) or not lines[-1].startswith("step ") or "['END']" not in lines[-1]:
-        print(f"[FAIL] TODO 3: the story should start with\n         " + "\n         ".join(want0) +
-              f"\n       and end with next ['END']; got\n         " + "\n         ".join((lines or [])[:3]))
-        return
-    print(f"[PASS] TODO 3: the story has {len(lines)} checkpoints; the last: {lines[-1][:70]}")
+        want0 = ["step -1: next ['__start__'] | (no messages)", "step 0: next ['agent'] | user: Where is my order #1042?",
+                 "step 1: next ['tools'] | assistant: tool_use lookup_order({\"order_id\": \"#1042\"})"]
+        expect(lines and lines[:3] == want0 and len(lines) == len(history) and lines[-1].startswith("step ") and "['END']" in lines[-1],
+               "the story should start with\n         " + "\n         ".join(want0) +
+               f"\n       and end with next ['END'] ({len(history)} lines); got\n         " + "\n         ".join((lines or [])[:3]))
+        return f"the story has {len(lines)} checkpoints; the last: {lines[-1][:70]}"
 
-    tests = [("#1042", True), ("1042 ", True), ("# 1043", True), ("9999", False)]
-    for value, ok in tests:
-        try:
-            got = lookup_order_fixed(value)
-            if not ok:
-                print(f"[FAIL] TODO 4: lookup_order_fixed({value!r}) should raise ValueError")
-                return
-        except ValueError as e:
-            if ok:
-                print(f"[FAIL] TODO 4: lookup_order_fixed({value!r}) raised {e}")
-                return
-            if "digits" not in str(e):
-                print(f"[FAIL] TODO 4: the error should say order ids are digits only, got {e}")
-                return
-            continue
-        if not got.startswith(f"Order {re.sub(r'[^0-9]', '', value)}:"):
-            print(f"[FAIL] TODO 4: lookup_order_fixed({value!r}) returned {got!r}")
-            return
-    print("[PASS] TODO 4: lookup_order_fixed accepts '#1042' and explains bad ids")
+    def todo4():
+        for value, ok in [("#1042", True), ("1042 ", True), ("# 1043", True), ("9999", False)]:
+            try:
+                got = lookup_order_fixed(value)
+            except ValueError as e:
+                expect(not ok, f"lookup_order_fixed({value!r}) raised {e}")
+                expect("digits" in str(e), f"the error should say order ids are digits only, got {e}")
+                continue
+            expect(ok, f"lookup_order_fixed({value!r}) should raise ValueError (no such order)")
+            want = f"Order {re.sub(r'[^0-9]', '', value)}:"
+            expect(isinstance(got, str) and got.startswith(want), f"lookup_order_fixed({value!r}) should start with {want!r}, got {got!r}")
+        return "lookup_order_fixed accepts '#1042' and explains bad ids"
 
-    tools["lookup_order"] = (ORDER_SPEC, lookup_order_fixed)
-    before = len(client.requests)
-    try:
+    def todo5():
+        tools["lookup_order"] = (ORDER_SPEC, sol.lookup_order_fixed)   # the ready-made fix, so only the replay is tested
+        before = len(client.requests)
         replay = replay_from_first_tools(agent, config)
-    except Exception as e:
-        print(f"[FAIL] TODO 5 crashed: {type(e).__name__}: {e}")
-        return
-    from course_helpers import final_answer
-    calls = len(client.requests) - before
-    if not replay or "shipped" not in final_answer(replay["messages"]) or calls != 1:
-        print(f"[FAIL] TODO 5: the replay should answer 'shipped' with ONE new Claude call; got {calls} calls,"
-              f" answer {final_answer(replay['messages'])[:80] if replay else None!r}")
-        return
-    print(f"[PASS] TODO 5: replayed from the first tool call: fixed with 1 Claude call instead of a fresh run")
-    print("\nModule 5 complete! Walk through the whole investigation:  .\\.venv\\Scripts\\python module5_debugging\\exercise.py fake")
+        calls = len(client.requests) - before
+        expect(isinstance(replay, dict) and "messages" in replay, f"replay_from_first_tools should return the final state, got {replay!r}"[:300])
+        expect("shipped" in final_answer(replay["messages"]) and calls == 1,
+               f"the replay should answer 'shipped' with ONE new Claude call; got {calls} calls,"
+               f" answer {final_answer(replay['messages'])[:80]!r}")
+        return "replayed from the first tool call: fixed with 1 Claude call instead of a fresh run"
+
+    run_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4), (5, todo5)],
+                   "Module 5 complete! Walk through the whole investigation:  .\\.venv\\Scripts\\python module5_debugging\\exercise.py fake",
+                   ".\\.venv\\Scripts\\python module5_debugging\\exercise.py")
 
 
 def run():

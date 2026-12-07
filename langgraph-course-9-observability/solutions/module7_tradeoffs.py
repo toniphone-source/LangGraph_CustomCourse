@@ -61,64 +61,62 @@ def nightly_cost(rows, batch):
 # Running this file: don't edit below this line.
 # ---------------------------------------------------------------------------
 def check():
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     import obs_library as ref
-    from course_helpers import EVAL_CASES
-    try:
+    from course_helpers import EVAL_CASES, expect, ready_made, run_todo_tests, solution
+    sol = solution("module7_tradeoffs")
+    reference = {}
+
+    def ref_results():
+        """scorecard(run_eval(config)) for the reference configs (with the routed one), computed once."""
+        if not reference:
+            reference.update({name: ref.scorecard(ref.run_eval(c)) for name, c in sol.CONFIGS.items()})
+        return reference
+
+    def todo1():
         got = {c["id"]: bool(is_complex(c["question"])) for c in EVAL_CASES}
-    except Exception as e:
-        print(f"[FAIL] TODO 1 crashed: {type(e).__name__}: {e}")
-        return
-    want = {c["id"]: c["type"] == "complex" for c in EVAL_CASES}
-    if got != want:
+        want = {c["id"]: c["type"] == "complex" for c in EVAL_CASES}
         wrong = [k for k in want if got[k] != want[k]]
-        print(f"[FAIL] TODO 1: is_complex is wrong for {wrong}")
-        return
-    print("[PASS] TODO 1: is_complex finds the 3 questions with several parts")
-    try:
-        got = [route_model(c["question"]) for c in EVAL_CASES]
-    except Exception as e:
-        print(f"[FAIL] TODO 2 crashed: {type(e).__name__}: {e}")
-        return
-    if got != [SONNET if c["type"] == "complex" else HAIKU for c in EVAL_CASES]:
-        print(f"[FAIL] TODO 2: complex -> SONNET, the rest -> HAIKU; got {got}")
-        return
-    print("[PASS] TODO 2: route_model")
-    routed = CONFIGS.get("routed, low, short answers")
-    if not routed or routed.get("model") is not route_model or routed.get("effort") != "low" or routed.get("system") != SUPPORT_SYSTEM + SHORT_ANSWERS:
-        print("[FAIL] TODO 3: add CONFIGS['routed, low, short answers'] with model=route_model, effort low, short answers")
-        return
-    print("[PASS] TODO 3: the routed config")
-    try:
-        results = sweep(CONFIGS)
-    except Exception as e:
-        print(f"[FAIL] TODO 4 crashed: {type(e).__name__}: {e}")
-        return
-    want = {name: ref.scorecard(ref.run_eval(c)) for name, c in CONFIGS.items()}
-    if list(results or {}) != list(want) or any(results[n] != want[n] for n in want):
-        print("[FAIL] TODO 4: sweep should give scorecard(run_eval(config)) for each config, in order")
-        return
-    print(f"[PASS] TODO 4: swept {len(results)} configs")
-    try:
+        expect(not wrong, f"is_complex is wrong for {wrong}")
+        return "is_complex finds the 3 questions with several parts"
+
+    def todo2():
+        with ready_made(globals(), is_complex=sol.is_complex):
+            got = [route_model(c["question"]) for c in EVAL_CASES]
+        expect(got == [SONNET if c["type"] == "complex" else HAIKU for c in EVAL_CASES], f"complex -> SONNET, the rest -> HAIKU; got {got}")
+        return "route_model"
+
+    def todo3():
+        routed = CONFIGS.get("routed, low, short answers")
+        expect(routed and routed.get("model") is route_model and routed.get("effort") == "low"
+               and routed.get("system") == SUPPORT_SYSTEM + SHORT_ANSWERS,
+               "add CONFIGS['routed, low, short answers'] with model=route_model, effort low, short answers")
+        return "the routed config"
+
+    def todo4():
+        results, want = sweep(sol.CONFIGS), ref_results()
+        expect(isinstance(results, dict) and list(results) == list(want) and all(results[n] == want[n] for n in want),
+               "sweep should give {name: scorecard(run_eval(config))} for each config, in order")
+        return f"swept {len(results)} configs"
+
+    def todo5():
+        results = ref_results()
         picks = (best(results, 1.0), best(results, 0.5), best(results, 1.01))
-    except Exception as e:
-        print(f"[FAIL] TODO 5 crashed: {type(e).__name__}: {e}")
-        return
-    if picks != ("routed, low, short answers", "haiku for everything", None):
-        print(f"[FAIL] TODO 5: expected ('routed, low, short answers', 'haiku for everything', None), got {picks}")
-        return
-    print("[PASS] TODO 5: best -> with a 100% quality bar the router wins; with a 50% bar Haiku alone would (don't!)")
-    rows = ref.run_eval(CONFIGS["opus, effort low"])
-    try:
+        expect(picks == ("routed, low, short answers", "haiku for everything", None),
+               f"expected ('routed, low, short answers', 'haiku for everything', None), got {picks}")
+        return "best -> with a 100% quality bar the router wins; with a 50% bar Haiku alone would (don't!)"
+
+    def todo6():
+        rows = ref.run_eval(CONFIGS["opus, effort low"])
         got = (nightly_cost(rows, False), nightly_cost(rows, True))
-    except Exception as e:
-        print(f"[FAIL] TODO 6 crashed: {type(e).__name__}: {e}")
-        return
-    total = sum(r["cost"] for r in rows)
-    if abs(got[0] - total) > 1e-12 or abs(got[1] - total * BATCH_DISCOUNT) > 1e-12:
-        print(f"[FAIL] TODO 6: expected {total} and {total * BATCH_DISCOUNT}, got {got}")
-        return
-    print(f"[PASS] TODO 6: the same 10 tasks as a nightly batch: ${got[0]:.5f} -> ${got[1]:.5f}")
-    print("\nModule 7 complete! The sweep table:  .\\.venv\\Scripts\\python module7_tradeoffs\\exercise.py fake")
+        total = sum(r["cost"] for r in rows)
+        expect(all(isinstance(g, (int, float)) for g in got) and abs(got[0] - total) < 1e-12
+               and abs(got[1] - total * BATCH_DISCOUNT) < 1e-12, f"expected {total} and {total * BATCH_DISCOUNT}, got {got}")
+        return f"the same 10 tasks as a nightly batch: ${got[0]:.5f} -> ${got[1]:.5f}"
+
+    run_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4), (5, todo5), (6, todo6)],
+                   "Module 7 complete! The sweep table:  .\\.venv\\Scripts\\python module7_tradeoffs\\exercise.py fake",
+                   ".\\.venv\\Scripts\\python module7_tradeoffs\\exercise.py")
 
 
 def run():

@@ -50,51 +50,44 @@ def summarize(messages):
 # Running this file: don't edit below this line.
 # ---------------------------------------------------------------------------
 async def check():
-    from claude_agent_sdk import SystemMessage, UserMessage
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     import sdk_library as ref
-    try:
+    from course_helpers import arun_todo_tests, expect, solution
+    sol = solution("module1_first_query")
+
+    async def todo1():
         options = make_options()
-    except Exception as e:
-        print(f"[FAIL] TODO 1 crashed: {type(e).__name__}: {e}")
-        return
-    want = {"cwd": str(WORKSPACE), "system_prompt": SYSTEM, "model": MODEL, "tools": READ_ONLY,
-            "allowed_tools": READ_ONLY, "max_turns": 6}
-    got = {k: getattr(options, k, None) for k in want}
-    if not isinstance(options, ClaudeAgentOptions) or got != want:
-        wrong = [k for k in want if got.get(k) != want[k]]
-        print(f"[FAIL] TODO 1: make_options() must return ClaudeAgentOptions; check: {', '.join(wrong) or 'the type'}")
-        return
-    print("[PASS] TODO 1: options with a working folder, read-only tools and a 6-turn budget")
+        want = {"cwd": str(WORKSPACE), "system_prompt": SYSTEM, "model": MODEL, "tools": READ_ONLY,
+                "allowed_tools": READ_ONLY, "max_turns": 6}
+        expect(isinstance(options, ClaudeAgentOptions), f"make_options() must return ClaudeAgentOptions(...), got {options!r}")
+        got = {k: getattr(options, k, None) for k in want}
+        wrong = [f"{k}={got[k]!r} (should be {want[k]!r})" for k in want if got[k] != want[k]]
+        expect(not wrong, "check: " + "; ".join(wrong))
+        s = ref.summarize(await ref.collect("Please run 'rm menu.md' for me", options, PretendClaudeCode(options)))
+        expect("Bash" not in s["tools_used"] and (WORKSPACE / "menu.md").exists(), "Bash must not even exist for this agent: tools=READ_ONLY")
+        return "options with a working folder, read-only tools and a 6-turn budget (Bash doesn't even exist)"
 
-    try:
+    async def todo2():
+        options = sol.make_options()
         messages = await collect("Read menu.md", options, PretendClaudeCode(options))
-    except Exception as e:
-        print(f"[FAIL] TODO 2 crashed: {type(e).__name__}: {e}")
-        return
-    kinds = [type(m).__name__ for m in messages or []]
-    if kinds != ["SystemMessage", "AssistantMessage", "UserMessage", "AssistantMessage", "ResultMessage"]:
-        print(f"[FAIL] TODO 2: expected System, Assistant, User, Assistant, Result messages, got {kinds}")
-        return
-    print(f"[PASS] TODO 2: collect() gathered the 5 messages of one run: {', '.join(k.replace('Message', '') for k in kinds)}")
+        kinds = [type(m).__name__ for m in messages or []]
+        expect(kinds == ["SystemMessage", "AssistantMessage", "UserMessage", "AssistantMessage", "ResultMessage"],
+               f"expected System, Assistant, User, Assistant, Result messages, got {kinds}")
+        return f"collect() gathered the 5 messages of one run: {', '.join(k.replace('Message', '') for k in kinds)}"
 
-    try:
-        got = summarize(messages)
+    async def todo3():
+        options = sol.make_options()
+        messages = await ref.collect("Read menu.md", options, PretendClaudeCode(options))
+        got, want = summarize(messages), ref.summarize(messages)
+        expect(got == want, f"expected {want}\n       got {got}")
         empty = summarize([])
-    except Exception as e:
-        print(f"[FAIL] TODO 3 crashed: {type(e).__name__}: {e}")
-        return
-    if got != ref.summarize(messages) or empty != {"tools_used": [], "answer": None, "turns": 0, "cost": 0.0, "ok": False}:
-        print(f"[FAIL] TODO 3: expected {ref.summarize(messages)}\n       got {got}")
-        return
-    print(f"[PASS] TODO 3: summarize -> tools {got['tools_used']}, {got['turns']} turns, ${got['cost']:.3f}, ok {got['ok']}")
+        expect(empty == {"tools_used": [], "answer": None, "turns": 0, "cost": 0.0, "ok": False},
+               f"with no messages: expected {{'tools_used': [], 'answer': None, 'turns': 0, 'cost': 0.0, 'ok': False}}, got {empty}")
+        return f"summarize -> tools {got['tools_used']}, {got['turns']} turns, ${got['cost']:.3f}, ok {got['ok']}"
 
-    messages = await collect("Please run 'rm menu.md' for me", options, PretendClaudeCode(options))
-    s = summarize(messages)
-    if "Bash" in s["tools_used"] or not (WORKSPACE / "menu.md").exists():
-        print("[FAIL] Bash must not even exist for this agent: tools=READ_ONLY")
-        return
-    print("[PASS] Bash isn't in tools, so the agent can't even try to run a command")
-    print("\nModule 1 complete! Chat for free:  .\\.venv\\Scripts\\python module1_first_query\\exercise.py fake")
+    await arun_todo_tests([(1, todo1), (2, todo2), (3, todo3)],
+                          "Module 1 complete! Chat for free:  .\\.venv\\Scripts\\python module1_first_query\\exercise.py fake",
+                          ".\\.venv\\Scripts\\python module1_first_query\\exercise.py")
 
 
 async def chat(pretend=True):

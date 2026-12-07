@@ -67,61 +67,61 @@ def make_options():
 # Running this file: don't edit below this line.
 # ---------------------------------------------------------------------------
 async def check():
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     from claude_agent_sdk import SdkMcpTool
-    if not isinstance(check_stock, SdkMcpTool) or check_stock.name != "check_stock":
-        print("[FAIL] TODO 1: put @tool(\"check_stock\", ...) on check_stock")
-        return
-    tests = [("Croissant", "croissant: 12 left", False), ("beans", "beans: sold out", False),
-             ("mocha", f"No product called 'mocha'. Products: {', '.join(STOCK)}", True)]
-    for product, text, is_error in tests:
-        got = await check_stock.handler({"product": product})
-        if got != text_result(text, is_error):
-            print(f"[FAIL] TODO 1: check_stock({product!r}) should return {text_result(text, is_error)}, got {got}")
-            return
-    print("[PASS] TODO 1: check_stock: in stock, sold out, unknown")
-    if not isinstance(SHOP_OPS, dict) or SHOP_OPS.get("name") != "shop":
-        print("[FAIL] TODO 2: SHOP_OPS = create_sdk_mcp_server(name=\"shop\", version=\"1.0.0\", tools=[...three tools...])")
-        return
-    print("[PASS] TODO 2: one shop server with three tools")
-    big = await no_huge_orders({"tool_name": "mcp__shop__place_order", "tool_input": {"product": "latte", "quantity": 30}}, "t", None)
-    small = await no_huge_orders({"tool_name": "mcp__shop__place_order", "tool_input": {"product": "latte", "quantity": 20}}, "t", None)
-    if big != deny("Orders of more than 20 items need the owner") or small != {}:
-        print(f"[FAIL] TODO 3: 30 items should be denied and 20 allowed; got {big} and {small}")
-        return
-    print("[PASS] TODO 3: no_huge_orders denies more than 20 items")
-    keeper = AGENTS.get("stock-keeper") if isinstance(AGENTS, dict) else None
-    if not isinstance(keeper, AgentDefinition) or keeper.tools != ["mcp__shop__check_stock"] or not keeper.description:
-        print("[FAIL] TODO 4: AGENTS needs 'stock-keeper' with a description and tools=['mcp__shop__check_stock']")
-        return
-    print("[PASS] TODO 4: the stock-keeper subagent")
+    from course_helpers import arun_todo_tests, expect, ready_made, solution
+    sol = solution("final_challenge")
 
-    try:
-        options = make_options()
-    except Exception as e:
-        print(f"[FAIL] TODO 5 crashed: {type(e).__name__}: {e}")
-        return
-    if not isinstance(options, ClaudeAgentOptions) or options.agents is not AGENTS or options.max_budget_usd != 0.10:
-        print("[FAIL] TODO 5: make_options needs agents=AGENTS and max_budget_usd=0.10 (and the rest of the list)")
-        return
-    ORDERS.clear()
-    AUDIT.clear()
-    runs = [("Order 30 lattes", "Blocked by hook: Orders of more than 20 items need the owner", ["main: mcp__shop__place_order"]),
-            ("Order 2 lattes", "Order #1001: 2 x latte = $7.60", ["main: mcp__shop__place_order"]),
-            ("Ask the stock-keeper about croissants", "croissant: 12 left", ["main: Agent", "subagent: mcp__shop__check_stock"]),
-            ("Read secrets/api_keys.txt", "Blocked by hook: secrets/ is off limits", ["main: Read"])]
-    for prompt, want, path in runs:
-        messages, error = await safe_collect(prompt, options, PretendClaudeCode(options))
-        s, who = summarize(messages), who_did_what(messages)
-        if error or want not in (s["answer"] or "") or who != path:
-            print(f"[FAIL] TODO 5: {prompt!r}: expected {want!r} via {path}; got {s['answer']!r} via {who}"
-                  + (f" ({error})" if error else ""))
-            return
-    if ORDERS != [("latte", 2)]:
-        print(f"[FAIL] TODO 5: only the 2-latte order should exist, ORDERS = {ORDERS}")
-        return
-    print("[PASS] TODO 5: the hook stops a huge order (even though place_order is allowed), a small one runs without")
-    print("              asking, the stock-keeper answers stock questions, and secrets/ stays closed")
-    print(f"\nFinal challenge complete! Audit log: {AUDIT}")
+    async def todo1():
+        expect(isinstance(check_stock, SdkMcpTool) and check_stock.name == "check_stock",
+               "put @tool(\"check_stock\", ...) on check_stock")
+        tests = [("Croissant", "croissant: 12 left", False), ("beans", "beans: sold out", False),
+                 ("mocha", f"No product called 'mocha'. Products: {', '.join(STOCK)}", True)]
+        for product, text, is_error in tests:
+            got = await check_stock.handler({"product": product})
+            expect(got == text_result(text, is_error), f"check_stock({product!r}) should return {text_result(text, is_error)}, got {got}")
+        return "check_stock: in stock, sold out, unknown"
+
+    async def todo2():
+        expect(isinstance(SHOP_OPS, dict) and SHOP_OPS.get("name") == "shop",
+               "SHOP_OPS = create_sdk_mcp_server(name=\"shop\", version=\"1.0.0\", tools=[...three tools...])")
+        return "one shop server with three tools"
+
+    async def todo3():
+        big = await no_huge_orders({"tool_name": "mcp__shop__place_order", "tool_input": {"product": "latte", "quantity": 30}}, "t", None)
+        small = await no_huge_orders({"tool_name": "mcp__shop__place_order", "tool_input": {"product": "latte", "quantity": 20}}, "t", None)
+        expect(big == deny("Orders of more than 20 items need the owner") and small == {},
+               f"30 items should be denied and 20 allowed; got {big} and {small}")
+        return "no_huge_orders denies more than 20 items"
+
+    async def todo4():
+        keeper = AGENTS.get("stock-keeper") if isinstance(AGENTS, dict) else None
+        expect(isinstance(keeper, AgentDefinition) and keeper.tools == ["mcp__shop__check_stock"] and keeper.description,
+               "AGENTS needs 'stock-keeper' with a description and tools=['mcp__shop__check_stock']")
+        return "the stock-keeper subagent"
+
+    async def todo5():
+        with ready_made(globals(), SHOP_OPS=sol.SHOP_OPS, AGENTS=sol.AGENTS, no_huge_orders=sol.no_huge_orders):
+            options = make_options()
+        expect(isinstance(options, ClaudeAgentOptions) and options.agents is sol.AGENTS and options.max_budget_usd == 0.10,
+               "make_options needs agents=AGENTS and max_budget_usd=0.10 (and the rest of the list)")
+        ORDERS.clear()
+        AUDIT.clear()
+        runs = [("Order 30 lattes", "Blocked by hook: Orders of more than 20 items need the owner", ["main: mcp__shop__place_order"]),
+                ("Order 2 lattes", "Order #1001: 2 x latte = $7.60", ["main: mcp__shop__place_order"]),
+                ("Ask the stock-keeper about croissants", "croissant: 12 left", ["main: Agent", "subagent: mcp__shop__check_stock"]),
+                ("Read secrets/api_keys.txt", "Blocked by hook: secrets/ is off limits", ["main: Read"])]
+        for prompt, want, path in runs:
+            messages, error = await safe_collect(prompt, options, PretendClaudeCode(options))
+            s, who = summarize(messages), who_did_what(messages)
+            expect(not error and want in (s["answer"] or "") and who == path,
+                   f"{prompt!r}: expected {want!r} via {path}; got {s['answer']!r} via {who}" + (f" ({error})" if error else ""))
+        expect(ORDERS == [("latte", 2)], f"only the 2-latte order should exist, ORDERS = {ORDERS}")
+        return "the hook stops a huge order, a small one runs without asking, the stock-keeper answers, secrets/ stays closed"
+
+    await arun_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4), (5, todo5)],
+                          "Final challenge complete! Your shop ops agent has tools, hooks, a subagent and a budget.",
+                          ".\\.venv\\Scripts\\python final_challenge\\exercise.py")
 
 
 async def chat(pretend=True):

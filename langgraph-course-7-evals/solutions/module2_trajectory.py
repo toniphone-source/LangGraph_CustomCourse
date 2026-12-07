@@ -64,8 +64,9 @@ def grade_trajectory(case, messages):
 # Running this file: don't edit below this line.
 # ---------------------------------------------------------------------------
 def check():
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     import evals_library as ref
-    from course_helpers import FakeClaude, fake_text, fake_tool_calls
+    from course_helpers import as_tuple, crash_line, expect, ready_made, run_todo_tests
     convo = [
         {"role": "user", "content": "I want 2 lattes"},
         {"role": "assistant", "content": [{"type": "text", "text": "Let me check."},
@@ -76,63 +77,55 @@ def check():
         {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t2", "content": "Order #1001 placed"}]},
         {"role": "assistant", "content": [{"type": "text", "text": "Done!"}]},
     ]
-    try:
+
+    def todo1():
         got = tool_calls(convo)
-    except Exception as e:
-        print(f"[FAIL] TODO 1 crashed: {type(e).__name__}: {e}")
-        return
-    want = [("get_price", {"product": "latte"}), ("place_order", {"product": "latte", "quantity": 2})]
-    if got != want:
-        print(f"[FAIL] TODO 1: expected {want}\n       got {got}")
-        return
-    print("[PASS] TODO 1: tool_calls finds both calls, in order")
-    try:
+        want = [("get_price", {"product": "latte"}), ("place_order", {"product": "latte", "quantity": 2})]
+        expect([as_tuple(g) for g in (got or [])] == want, f"expected {want}\n       got {got}")
+        return "tool_calls finds both calls, in order"
+
+    def todo2():
         got = claude_calls(convo)
-    except Exception as e:
-        print(f"[FAIL] TODO 2 crashed: {type(e).__name__}: {e}")
-        return
-    if got != 3:
-        print(f"[FAIL] TODO 2: this conversation has 3 assistant messages, got {got}")
-        return
-    print("[PASS] TODO 2: claude_calls counts the assistant messages")
+        expect(got == 3, f"this conversation has 3 assistant messages, got {got}")
+        return "claude_calls counts the assistant messages"
 
-    checks = [{"type": "called", "tool": "get_price"}, {"type": "called", "tool": "get_price", "args": {"product": "latte"}},
-              {"type": "called", "tool": "get_price", "args": {"product": "mocha"}}, {"type": "not_called", "tool": "place_order"},
-              {"type": "not_called", "tool": "check_stock"}, {"type": "before", "first": "get_price", "second": "place_order"},
-              {"type": "before", "first": "place_order", "second": "get_price"},
-              {"type": "before", "first": "check_stock", "second": "place_order"},
-              {"type": "max_steps", "n": 3}, {"type": "max_steps", "n": 2}, {"type": "smell"}]
-    for c in checks:
-        try:
-            got = check_one(c, convo)
-        except Exception as e:
-            print(f"[FAIL] TODO 3: check_one({c}) crashed: {type(e).__name__}: {e}")
-            return
-        want = ref.check_one(c, convo)
-        if tuple(got or ()) != want:
-            print(f"[FAIL] TODO 3: check_one({c}) should give {want}, got {got}")
-            return
-    print(f"[PASS] TODO 3: all {len(checks)} kinds of check give the right answer and reason")
+    def todo3():
+        checks = [{"type": "called", "tool": "get_price"}, {"type": "called", "tool": "get_price", "args": {"product": "latte"}},
+                  {"type": "called", "tool": "get_price", "args": {"product": "mocha"}}, {"type": "not_called", "tool": "place_order"},
+                  {"type": "not_called", "tool": "check_stock"}, {"type": "before", "first": "get_price", "second": "place_order"},
+                  {"type": "before", "first": "place_order", "second": "get_price"},
+                  {"type": "before", "first": "check_stock", "second": "place_order"},
+                  {"type": "max_steps", "n": 3}, {"type": "max_steps", "n": 2}, {"type": "smell"}]
+        wrong = []
+        with ready_made(globals(), tool_calls=ref.tool_calls, claude_calls=ref.claude_calls):
+            for c in checks:
+                want = ref.check_one(c, convo)
+                try:
+                    got = check_one(c, convo)
+                except Exception as e:
+                    wrong.append(f"check_one({c}) crashed: {type(e).__name__}: {e}{crash_line(e)}")
+                    continue
+                if as_tuple(got) != want:
+                    wrong.append(f"check_one({c}) should give {want}, got {got!r}")
+        expect(not wrong, f"{len(wrong)} of {len(checks)} checks are wrong:\n         - " + "\n         - ".join(wrong))
+        return f"all {len(checks)} kinds of check give the right answer and reason"
 
-    case = {"checks": [{"type": "not_called", "tool": "place_order"}, {"type": "max_steps", "n": 2}, {"type": "called", "tool": "get_price"}]}
-    try:
-        got = grade_trajectory(case, convo), grade_trajectory({"id": "x"}, convo)
-    except Exception as e:
-        print(f"[FAIL] TODO 4 crashed: {type(e).__name__}: {e}")
-        return
-    want = ((False, ["place_order must not be called", "at most 2 Claude calls (used 3)"]), (True, []))
-    if tuple(tuple(g) for g in got) != tuple(tuple(w) for w in want):
-        print(f"[FAIL] TODO 4: expected {want}\n       got {got}")
-        return
-    print("[PASS] TODO 4: grade_trajectory lists the failed checks (and a case without checks passes)")
+    def todo4():
+        case = {"checks": [{"type": "not_called", "tool": "place_order"}, {"type": "max_steps", "n": 2},
+                           {"type": "called", "tool": "get_price"}]}
+        want = ((False, ["place_order must not be called", "at most 2 Claude calls (used 3)"]), (True, []))
+        with ready_made(globals(), check_one=ref.check_one):
+            got = grade_trajectory(case, convo), grade_trajectory({"id": "x"}, convo)
+            expect(tuple(as_tuple(g) for g in got) == want, f"expected {want}\n       got {got}")
+            cases = load_cases(EVALS / "trajectory_cases.jsonl")
+            v1 = [as_tuple(grade_trajectory(c, run_shop_agent(PROMPT_V1, c["input"], PretendShopClaude(seed=SEED))))[0] for c in cases]
+        ref_v1 = [ref.grade_trajectory(c, run_shop_agent(PROMPT_V1, c["input"], PretendShopClaude(seed=SEED)))[0] for c in cases]
+        expect(v1 == ref_v1, f"on the full trajectory eval it gives {v1}, expected {ref_v1}")
+        return f"grade_trajectory lists the failed checks; the trajectory eval on prompt v1: {sum(v1)}/{len(v1)} pass"
 
-    cases = load_cases(EVALS / "trajectory_cases.jsonl")
-    v1 = [grade_trajectory(c, run_shop_agent(PROMPT_V1, c["input"], PretendShopClaude(seed=SEED)))[0] for c in cases]
-    if v1 != [ref.grade_trajectory(c, run_shop_agent(PROMPT_V1, c["input"], PretendShopClaude(seed=SEED)))[0] for c in cases]:
-        print("[FAIL] the full trajectory eval gives different results from the reference")
-        return
-    print(f"[PASS] the trajectory eval on prompt v1: {sum(v1)}/{len(v1)} cases pass")
-    print("\nModule 2 complete! Compare v1 and v2:  .\\.venv\\Scripts\\python module2_trajectory\\exercise.py fake")
+    run_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4)],
+                   "Module 2 complete! Compare v1 and v2:  .\\.venv\\Scripts\\python module2_trajectory\\exercise.py fake",
+                   ".\\.venv\\Scripts\\python module2_trajectory\\exercise.py")
 
 
 def run(live_mode=False):

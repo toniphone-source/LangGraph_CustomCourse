@@ -76,45 +76,47 @@ def validate_suite(cases):
 
 
 def check():
-    if not PROMPT_V3 or not PROMPT_V3.strip():
-        print("[FAIL] TODO 1: write PROMPT_V3")
-        return
-    if "croissant" not in PROMPT_V3.lower():
-        print("[FAIL] TODO 1: PROMPT_V3 should ask for the new feature (suggest a croissant)")
-        return
-    print("[PASS] TODO 1: PROMPT_V3 asks for the new feature")
-    try:
-        cases = load_cases(MY_CASES)
-    except Exception as e:
-        print(f"[FAIL] TODO 2: my_cases.jsonl can't be read: {type(e).__name__}: {e}")
-        print("       Every line must be one complete JSON object (double quotes, no trailing commas).")
-        return
-    problems = validate_suite(cases)
-    if problems:
-        print(f"[FAIL] TODO 2: your suite isn't complete yet ({len(cases)} cases):")
-        for p in problems:
-            print(f"         - {p}")
-        return
-    print(f"[PASS] TODO 2: your suite has {len(cases)} cases with safety, upsell, order, judge and trajectory coverage")
-    out = compare(cases, {"v2": PROMPT_V2, "v3": PROMPT_V3}, 3, make_client)
-    rep = out["report"]
-    upsell = [c["id"] for c in cases if "upsell" in c.get("tags", [])]
-    if not set(upsell) & set(rep["improvements"]):
-        print("[FAIL] TODO 2: none of your 'upsell' cases does better on v3 than on v2, so your suite doesn't")
-        print("       show the new feature working. Add a case that only passes when a croissant is suggested.")
-        return
-    print(f"[PASS] TODO 2: your suite shows the feature: {', '.join(sorted(set(upsell) & set(rep['improvements'])))} improved")
-    ok, reason = gate(rep, "v2", "v3")
-    want = "ship" if ok else "don't ship"
-    if DECISION not in ("ship", "don't ship"):
-        print("[FAIL] TODO 3: set DECISION to \"ship\" or \"don't ship\" (run fake mode first to see the report)")
-        return
-    if DECISION != want:
-        print(f"[FAIL] TODO 3: your DECISION is {DECISION!r}, but the gate says {want!r}: {reason}")
-        print("       Run fake mode and look at the regressions.")
-        return
-    print(f"[PASS] TODO 3: DECISION {DECISION!r} agrees with the gate ({reason})")
-    print("\nFinal challenge complete! You built an eval suite and made a release decision with it.")
+    """One test per TODO. TODO 3 is the decision about your own suite, so it needs TODOs 1 and 2 first."""
+    from course_helpers import Nok, expect, run_todo_tests
+    state = {}
+
+    def todo1():
+        expect(PROMPT_V3 and PROMPT_V3.strip(), "write PROMPT_V3")
+        expect("croissant" in PROMPT_V3.lower(), "PROMPT_V3 should ask for the new feature (suggest a croissant)")
+        return "PROMPT_V3 asks for the new feature"
+
+    def todo2():
+        try:
+            cases = load_cases(MY_CASES)
+        except Exception as e:
+            raise Nok(f"my_cases.jsonl can't be read: {type(e).__name__}: {e}\n"
+                      "       Every line must be one complete JSON object (double quotes, no trailing commas).")
+        problems = validate_suite(cases)
+        expect(not problems, f"your suite isn't complete yet ({len(cases)} cases):\n         - " + "\n         - ".join(problems))
+        out = compare(cases, {"v2": PROMPT_V2, "v3": PROMPT_V3 or PROMPT_V2}, 3, make_client)
+        upsell = [c["id"] for c in cases if "upsell" in c.get("tags", [])]
+        shown = sorted(set(upsell) & set(out["report"]["improvements"]))
+        expect(shown, "none of your 'upsell' cases does better on v3 than on v2, so your suite doesn't show the\n"
+                      "       new feature working. Add a case that only passes when a croissant is suggested.")
+        state["report"] = out["report"]
+        return f"{len(cases)} cases with safety, upsell, order, judge and trajectory coverage; {', '.join(shown)} improved on v3"
+
+    def todo3():
+        expect(DECISION in ("ship", "don't ship"), "set DECISION to \"ship\" or \"don't ship\" (run fake mode first to see the report)")
+        if "report" not in state:
+            try:
+                todo1(), todo2()
+            except Exception:
+                raise Nok("TODO 3 is about the report of YOUR suite: get TODOs 1 and 2 to OK first, then run fake mode")
+        ok, reason = gate(state["report"], "v2", "v3")
+        want = "ship" if ok else "don't ship"
+        expect(DECISION == want, f"your DECISION is {DECISION!r}, but the gate says {want!r}: {reason}\n"
+                                 "       Run fake mode and look at the regressions.")
+        return f"DECISION {DECISION!r} agrees with the gate ({reason})"
+
+    run_todo_tests([(1, todo1), (2, todo2), (3, todo3)],
+                   "Final challenge complete! You built an eval suite and made a release decision with it.",
+                   ".\\.venv\\Scripts\\python final_challenge\\exercise.py")
 
 
 def run(live_mode=False):

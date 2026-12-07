@@ -71,80 +71,76 @@ def close(a, b):
 
 
 def check():
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     from types import SimpleNamespace
     import obs_library as ref
-    tests = [usage(input_tokens=474, output_tokens=162, cache_read=0, cache_write=687),
-             SimpleNamespace(input_tokens=10, output_tokens=5, cache_read_input_tokens=None, cache_creation_input_tokens=None),
-             SimpleNamespace(input_tokens=10, output_tokens=5)]
-    for u in tests:
-        try:
+    from course_helpers import crash_line, expect, ready_made, run_todo_tests
+
+    def todo1():
+        tests = [usage(input_tokens=474, output_tokens=162, cache_read=0, cache_write=687),
+                 SimpleNamespace(input_tokens=10, output_tokens=5, cache_read_input_tokens=None, cache_creation_input_tokens=None),
+                 SimpleNamespace(input_tokens=10, output_tokens=5)]
+        for u in tests:
             got = meters(u)
-        except Exception as e:
-            print(f"[FAIL] TODO 1 crashed: {type(e).__name__}: {e}")
-            return
-        if got != ref.meters(u):
-            print(f"[FAIL] TODO 1: expected {ref.meters(u)}, got {got}")
-            return
-    print("[PASS] TODO 1: meters (missing or None cache fields count as 0)")
+            expect(got == ref.meters(u), f"for {vars(u)} expected {ref.meters(u)}, got {got}")
+        return "meters (missing or None cache fields count as 0)"
 
-    cases = [((usage(input_tokens=1000, output_tokens=200), OPUS), 0.008),
-             ((usage(cache_read=10000), OPUS), 0.002),
-             ((usage(cache_write=1_000_000), SONNET), 2.5),
-             ((usage(cache_write=1_000_000), SONNET, False, "1h"), 4.0),
-             ((usage(input_tokens=1_000_000, output_tokens=1_000_000), HAIKU, True), 0.3)]
-    for args, want in cases:
-        try:
-            got = cost_of(*args)
-        except Exception as e:
-            print(f"[FAIL] TODO 2: cost_of{args[1:]} crashed: {type(e).__name__}: {e}")
-            return
-        if not close(got, want):
-            print(f"[FAIL] TODO 2: {vars(args[0])} on {args[1]}{' (batch)' if len(args) > 2 and args[2] else ''}"
-                  f"{' (1h cache)' if len(args) > 3 else ''} should cost ${want}, got {got}")
-            return
-    print("[PASS] TODO 2: cost_of, including cache writes (5 min and 1 h), cache reads and the batch discount")
+    def todo2():
+        cases = [((usage(input_tokens=1000, output_tokens=200), OPUS), 0.008),
+                 ((usage(cache_read=10000), OPUS), 0.002),
+                 ((usage(cache_write=1_000_000), SONNET), 2.5),
+                 ((usage(cache_write=1_000_000), SONNET, False, "1h"), 4.0),
+                 ((usage(input_tokens=1_000_000, output_tokens=1_000_000), HAIKU, True), 0.3)]
+        wrong = []
+        with ready_made(globals(), meters=ref.meters):
+            for args, want in cases:
+                label = (f"{vars(args[0])} on {args[1]}{' (batch)' if len(args) > 2 and args[2] else ''}"
+                         f"{' (1h cache)' if len(args) > 3 else ''}")
+                try:
+                    got = cost_of(*args)
+                except Exception as e:
+                    wrong.append(f"{label} crashed: {type(e).__name__}: {e}{crash_line(e)}")
+                    continue
+                if not close(got, want):
+                    wrong.append(f"{label} should cost ${want}, got {got}")
+        expect(not wrong, f"{len(wrong)} of {len(cases)} prices are wrong:\n         - " + "\n         - ".join(wrong))
+        return "cost_of, including cache writes (5 min and 1 h), cache reads and the batch discount"
 
-    response = SimpleNamespace(usage=usage(input_tokens=474, output_tokens=162, cache_write=687))
-    try:
-        got = call_record(response, OPUS)
-    except Exception as e:
-        print(f"[FAIL] TODO 3 crashed: {type(e).__name__}: {e}")
-        return
-    if got != ref.call_record(response, OPUS):
-        print(f"[FAIL] TODO 3: expected {ref.call_record(response, OPUS)}\n       got {got}")
-        return
-    print(f"[PASS] TODO 3: call_record -> ${got['cost']:.6f} for that call")
+    def todo3():
+        response = SimpleNamespace(usage=usage(input_tokens=474, output_tokens=162, cache_write=687))
+        with ready_made(globals(), meters=ref.meters, cost_of=ref.cost_of):
+            got = call_record(response, OPUS)
+        want = ref.call_record(response, OPUS)
+        expect(got == want, f"expected {want}\n       got {got}")
+        return f"call_record -> ${got['cost']:.6f} for that call"
 
     records = [ref.call_record(SimpleNamespace(usage=usage(input_tokens=i * 100, output_tokens=i * 30)), m)
                for i, m in ((1, OPUS), (5, HAIKU), (3, SONNET), (2, OPUS), (4, OPUS))]
-    try:
-        top = most_expensive(records, 2)
-    except Exception as e:
-        print(f"[FAIL] TODO 4 crashed: {type(e).__name__}: {e}")
-        return
-    if top != ref.most_expensive(records, 2):
-        print(f"[FAIL] TODO 4: expected the 2 costliest records, most expensive first")
-        return
-    print("[PASS] TODO 4: most_expensive")
 
-    records.append(ref.call_record(SimpleNamespace(usage=usage(cache_read=5000, cache_write=700)), SONNET))
-    try:
-        got = cost_by_meter(records)
-    except Exception as e:
-        print(f"[FAIL] TODO 5 crashed: {type(e).__name__}: {e}")
-        return
-    want = {"input": 0.0, "output": 0.0, "cache_write": 0.0, "cache_read": 0.0}
-    for r in records:
-        p = PRICES[r["model"]]
-        want["input"] += r["input_tokens"] * p["input"] / 1e6
-        want["output"] += r["output_tokens"] * p["output"] / 1e6
-        want["cache_write"] += r["cache_write"] * p["cache_write_5m"] / 1e6
-        want["cache_read"] += r["cache_read"] * p["cache_read"] / 1e6
-    if not isinstance(got, dict) or set(got) != set(want) or any(not close(got[k], want[k]) for k in want):
-        print(f"[FAIL] TODO 5: expected {want}\n       got {got}")
-        return
-    print("[PASS] TODO 5: cost_by_meter, with each record's own model prices")
-    print("\nModule 1 complete! Price some real-looking calls:  .\\.venv\\Scripts\\python module1_call_cost\\exercise.py fake")
+    def todo4():
+        got, want = most_expensive(records, 2), ref.most_expensive(records, 2)
+        expect(got == want, f"expected the 2 costliest records, most expensive first:\n       {want}\n       got {got}")
+        expect(most_expensive(records) == ref.most_expensive(records), "with no n it should return the 3 costliest (n=3 by default)")
+        return "most_expensive"
+
+    def todo5():
+        rows = records + [ref.call_record(SimpleNamespace(usage=usage(cache_read=5000, cache_write=700)), SONNET)]
+        with ready_made(globals(), meters=ref.meters, cost_of=ref.cost_of):
+            got = cost_by_meter(rows)
+        want = {"input": 0.0, "output": 0.0, "cache_write": 0.0, "cache_read": 0.0}
+        for r in rows:
+            p = PRICES[r["model"]]
+            want["input"] += r["input_tokens"] * p["input"] / 1e6
+            want["output"] += r["output_tokens"] * p["output"] / 1e6
+            want["cache_write"] += r["cache_write"] * p["cache_write_5m"] / 1e6
+            want["cache_read"] += r["cache_read"] * p["cache_read"] / 1e6
+        expect(isinstance(got, dict) and set(got) == set(want) and all(close(got[k], want[k]) for k in want),
+               f"expected {want}\n       got {got}")
+        return "cost_by_meter, with each record's own model prices"
+
+    run_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4), (5, todo5)],
+                   "Module 1 complete! Price some real-looking calls:  .\\.venv\\Scripts\\python module1_call_cost\\exercise.py fake",
+                   ".\\.venv\\Scripts\\python module1_call_cost\\exercise.py")
 
 
 def run(live_mode=False):

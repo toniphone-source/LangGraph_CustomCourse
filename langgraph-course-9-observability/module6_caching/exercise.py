@@ -85,72 +85,62 @@ def measure(config):
 
 
 def check():
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     import obs_library as ref
+    from course_helpers import expect, run_todo_tests, solution
+    sol = solution("module6_caching")
     client_b, rows_b, traces_b = measure(CONFIG_B)
-    try:
+
+    def todo1():
         changes = prefix_changes(client_b.requests[:4])
-    except Exception as e:
-        print(f"[FAIL] TODO 1 crashed: {type(e).__name__}: {e}")
-        return
-    if changes != [["system"], ["system"], ["system"]]:
-        print(f"[FAIL] TODO 1: with the timestamped prompt every call should change 'system': expected"
-              f" [['system'], ['system'], ['system']], got {changes}")
-        return
-    mixed = [{"model": "a", "tools": [{"x": 1, "y": 2}], "system": "s"}, {"model": "a", "tools": [{"y": 2, "x": 1}], "system": "s"},
-             {"model": "b", "tools": [], "system": "s"}]
-    if prefix_changes(mixed) != [[], ["model", "tools"]]:
-        print(f"[FAIL] TODO 1: expected [[], ['model', 'tools']] for the mixed example, got {prefix_changes(mixed)}")
-        return
-    print("[PASS] TODO 1: prefix_changes finds the cache-breaker: 'system' changes on every call")
+        expect(changes == [["system"], ["system"], ["system"]],
+               f"with the timestamped prompt every call should change 'system': expected [['system'], ['system'], ['system']], got {changes}")
+        mixed = [{"model": "a", "tools": [{"x": 1, "y": 2}], "system": "s"}, {"model": "a", "tools": [{"y": 2, "x": 1}], "system": "s"},
+                 {"model": "b", "tools": [], "system": "s"}]
+        got = prefix_changes(mixed)
+        expect(got == [[], ["model", "tools"]], f"expected [[], ['model', 'tools']] for the mixed example, got {got}")
+        return "prefix_changes finds the cache-breaker: 'system' changes on every call"
 
-    try:
-        got = cache_stats(rows_b)
-    except Exception as e:
-        print(f"[FAIL] TODO 2 crashed: {type(e).__name__}: {e}")
-        return
-    if got != ref.cache_stats(rows_b) or cache_stats([]) != {"cache_read": 0, "cache_write": 0, "uncached": 0, "hit_rate": 0.0}:
-        print(f"[FAIL] TODO 2: expected {ref.cache_stats(rows_b)}\n       got {got}")
-        return
-    print(f"[PASS] TODO 2: config B: {got['cache_write']} tokens written to the cache, {got['cache_read']} read: hit rate {got['hit_rate']:.0%}")
+    def todo2():
+        got, want = cache_stats(rows_b), ref.cache_stats(rows_b)
+        expect(got == want, f"expected {want}\n       got {got}")
+        empty = cache_stats([])
+        expect(empty == {"cache_read": 0, "cache_write": 0, "uncached": 0, "hit_rate": 0.0},
+               f"with no rows: expected {{'cache_read': 0, 'cache_write': 0, 'uncached': 0, 'hit_rate': 0.0}}, got {empty}")
+        return f"config B: {got['cache_write']} tokens written to the cache, {got['cache_read']} read: hit rate {got['hit_rate']:.0%}"
 
-    if not (isinstance(CONFIG_C, dict) and CONFIG_C.get("system") == SUPPORT_SYSTEM and CONFIG_C.get("cache") is True
-            and CONFIG_C.get("toolset") == "fat" and CONFIG_D.get("toolset") == "lean" and CONFIG_D.get("cache") is True
-            and CONFIG_D.get("system") == SUPPORT_SYSTEM):
-        print("[FAIL] TODO 3: CONFIG_C = cache on + system SUPPORT_SYSTEM + fat tools; CONFIG_D = the same with toolset 'lean'")
-        return
-    client_c, rows_c, traces_c = measure(CONFIG_C)
-    client_d, rows_d, traces_d = measure(CONFIG_D)
-    hit_c = ref.cache_stats(rows_c)["hit_rate"]
-    if prefix_changes(client_c.requests)[:3] != [[], [], []] or hit_c < 0.5:
-        print(f"[FAIL] TODO 3: with CONFIG_C the prefix should never change and the hit rate should be high; got {hit_c:.0%}")
-        return
-    print(f"[PASS] TODO 3: config C: the prefix never changes, hit rate {hit_c:.0%}")
+    def todo3():
+        expect(isinstance(CONFIG_C, dict) and CONFIG_C.get("system") == SUPPORT_SYSTEM and CONFIG_C.get("cache") is True
+               and CONFIG_C.get("toolset") == "fat" and isinstance(CONFIG_D, dict) and CONFIG_D.get("toolset") == "lean"
+               and CONFIG_D.get("cache") is True and CONFIG_D.get("system") == SUPPORT_SYSTEM,
+               "CONFIG_C = cache on + system SUPPORT_SYSTEM + fat tools; CONFIG_D = the same with toolset 'lean'")
+        client_c, rows_c, _ = measure(CONFIG_C)
+        hit_c = ref.cache_stats(rows_c)["hit_rate"]
+        expect(sol.prefix_changes(client_c.requests)[:3] == [[], [], []] and hit_c >= 0.5,
+               f"with CONFIG_C the prefix should never change and the hit rate should be high; got {hit_c:.0%}")
+        return f"config C: the prefix never changes, hit rate {hit_c:.0%}"
 
-    product = next(i for i, r in enumerate(rows_c) if r["task_id"] == "product-grinder")
-    try:
-        fat, lean = tool_output_tokens(traces_c[product]), tool_output_tokens(traces_d[product])
-    except Exception as e:
-        print(f"[FAIL] TODO 4 crashed: {type(e).__name__}: {e}")
-        return
-    want = (sum(s["attrs"].get("chars", 0) for s in traces_c[product] if s["kind"] == "tool") // 4,
-            sum(s["attrs"].get("chars", 0) for s in traces_d[product] if s["kind"] == "tool") // 4)
-    if (fat, lean) != want:
-        print(f"[FAIL] TODO 4: expected {want}, got {(fat, lean)}")
-        return
-    print(f"[PASS] TODO 4: 'How much is the hand grinder?': {fat} tool tokens with the fat search, {lean} with the lean one")
+    def todo4():
+        _, rows_c, traces_c = measure(sol.CONFIG_C)
+        _, _, traces_d = measure(sol.CONFIG_D)
+        product = next(i for i, r in enumerate(rows_c) if r["task_id"] == "product-grinder")
+        got = (tool_output_tokens(traces_c[product]), tool_output_tokens(traces_d[product]))
+        want = (sum(s["attrs"].get("chars", 0) for s in traces_c[product] if s["kind"] == "tool") // 4,
+                sum(s["attrs"].get("chars", 0) for s in traces_d[product] if s["kind"] == "tool") // 4)
+        expect(got == want, f"expected {want} (fat, lean), got {got}")
+        return f"'How much is the hand grinder?': {got[0]} tool tokens with the fat search, {got[1]} with the lean one"
 
-    try:
+    def todo5():
         got = (saving(0.02, 0.015), saving(0.02, 0.025))
-    except Exception as e:
-        print(f"[FAIL] TODO 5 crashed: {type(e).__name__}: {e}")
-        return
-    if abs(got[0] - 0.25) > 1e-9 or abs(got[1] + 0.25) > 1e-9:
-        print(f"[FAIL] TODO 5: expected 0.25 and -0.25, got {got}")
-        return
-    a = ref.scorecard(measure(CONFIG_A)[1])["cost_per_task"]
-    d = ref.scorecard(rows_d)["cost_per_task"]
-    print(f"[PASS] TODO 5: A -> D saves {saving(a, d):.0%} per task (${a:.5f} -> ${d:.5f}), with the same answers")
-    print("\nModule 6 complete! The full comparison:  .\\.venv\\Scripts\\python module6_caching\\exercise.py fake")
+        expect(all(isinstance(g, (int, float)) for g in got) and abs(got[0] - 0.25) < 1e-9 and abs(got[1] + 0.25) < 1e-9,
+               f"expected 0.25 and -0.25, got {got}")
+        a = ref.scorecard(measure(CONFIG_A)[1])["cost_per_task"]
+        d = ref.scorecard(measure(sol.CONFIG_D)[1])["cost_per_task"]
+        return f"A -> D saves {saving(a, d):.0%} per task (${a:.5f} -> ${d:.5f}), with the same answers"
+
+    run_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4), (5, todo5)],
+                   "Module 6 complete! The full comparison:  .\\.venv\\Scripts\\python module6_caching\\exercise.py fake",
+                   ".\\.venv\\Scripts\\python module6_caching\\exercise.py")
 
 
 def run():

@@ -110,102 +110,70 @@ def build_graph():
 # Running this file: don't edit below this line.
 # ---------------------------------------------------------------------------
 def check():
-    global client
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     import skills_library as ref
-    from course_helpers import FakeClaude, fake_text, fake_tool_calls, node_path
+    from course_helpers import FakeClaude, expect, fake_text, fake_tool_calls, node_path, ready_made, run_todo_tests, solution
+    sol = solution("module2_load_on_demand")
+    question = {"role": "user", "content": "I want to return a bag"}
 
-    try:
-        prompt = build_system_prompt(CATALOG)
-    except Exception as e:
-        print(f"[FAIL] TODO 1 crashed: {type(e).__name__}: {e}")
-        return
-    if prompt != ref.build_system_prompt(CATALOG):
-        print(f"[FAIL] TODO 1: expected:\n{ref.build_system_prompt(CATALOG)}\n       got:\n{prompt}")
-        return
-    print("[PASS] TODO 1: the system prompt has the catalog, and none of the full instructions")
+    def tool_use(tid, name):
+        return {"role": "assistant", "content": [{"type": "tool_use", "id": tid, "name": "load_skill", "input": {"name": name}}]}
 
-    schema = LOAD_SKILL_TOOL.get("input_schema", {})
-    if not (LOAD_SKILL_TOOL.get("name") == "load_skill" and LOAD_SKILL_TOOL.get("description")
-            and schema.get("properties", {}).get("name", {}).get("type") == "string" and schema.get("required") == ["name"]):
-        print(f"[FAIL] TODO 2: LOAD_SKILL_TOOL needs name 'load_skill', a description and a required string 'name'")
-        return
-    print("[PASS] TODO 2: load_skill tool described")
+    def todo1():
+        got, want = build_system_prompt(CATALOG), ref.build_system_prompt(CATALOG)
+        expect(got == want, f"expected:\n{want}\n       got:\n{got}")
+        return "the system prompt has the catalog, and none of the full instructions"
 
-    try:
-        graph = build_graph()
-    except Exception as e:
-        print(f"[FAIL] The graph could not be built: {type(e).__name__}: {e}")
-        return
-    if graph.checkpointer is None:
-        print("[FAIL] TODO 5: compile WITH a checkpointer")
-        return
+    def todo2():
+        schema = LOAD_SKILL_TOOL.get("input_schema", {}) if isinstance(LOAD_SKILL_TOOL, dict) else {}
+        expect(isinstance(LOAD_SKILL_TOOL, dict) and LOAD_SKILL_TOOL.get("name") == "load_skill" and LOAD_SKILL_TOOL.get("description")
+               and schema.get("properties", {}).get("name", {}).get("type") == "string" and schema.get("required") == ["name"],
+               "LOAD_SKILL_TOOL needs name 'load_skill', a description and a required string 'name'")
+        return "load_skill tool described"
 
-    def run(thread, text, script):
+    def todo3():
         global client
-        client = fake = FakeClaude(script)
-        config = {"configurable": {"thread_id": thread}}
-        path = node_path(graph, {"messages": [{"role": "user", "content": text}]}, config)
-        state = graph.get_state(config).values
-        sent = fake.requests[1]["messages"][-1]["content"] if len(fake.requests) > 1 else None
-        return path, state, fake, sent
+        client = fake = FakeClaude([fake_text("Is the bag opened or unopened?")])
+        with ready_made(globals(), build_system_prompt=ref.build_system_prompt, LOAD_SKILL_TOOL=ref.LOAD_SKILL_TOOL):
+            out = agent({"messages": [question], "loaded": []})
+        request = fake.requests[0] if fake.requests else {}
+        expect(request, "agent must call Claude: call_claude(client, state['messages'], system=..., tools=...)")
+        expect(request.get("system") == ref.build_system_prompt(CATALOG) and [t.get("name") for t in request.get("tools", [])] == ["load_skill"],
+               "agent must send system=build_system_prompt(CATALOG) and tools=[LOAD_SKILL_TOOL]")
+        expect(request.get("messages") == [question], "agent must send ALL the messages: state['messages']")
+        want = {"messages": [{"role": "assistant", "content": [{"type": "text", "text": "Is the bag opened or unopened?"}]}]}
+        expect(out == want, f"agent should return {want}\n       got {out}")
+        return "agent sends the catalog prompt and the load_skill tool, and returns Claude's message"
 
-    try:
-        path, state, fake, sent = run("a", "I want to return a bag", [
-            fake_tool_calls(("toolu_1", "load_skill", {"name": "returns-helper"})),
-            fake_text("Is the bag opened or unopened?"),
-        ])
-    except Exception as e:
-        print(f"[FAIL] Loading a skill crashed: {type(e).__name__}: {e}")
-        return
-    request = fake.requests[0] if fake.requests else {}
-    if request.get("system") != ref.build_system_prompt(CATALOG) or [t.get("name") for t in request.get("tools", [])] != ["load_skill"]:
-        print("[FAIL] TODO 3: agent must send system=build_system_prompt(CATALOG) and tools=[LOAD_SKILL_TOOL]")
-        return
-    want = [{"type": "tool_result", "tool_use_id": "toolu_1", "content": CATALOG["returns-helper"]["instructions"]}]
-    if path == ["agent", "tools", "agent"] and sent == want and state.get("loaded") == ["returns-helper"]:
-        print("[PASS] load_skill('returns-helper') -> its instructions came back, and loaded = ['returns-helper']")
-    else:
-        print(f"[FAIL] loading returns-helper: path {path}, loaded {state.get('loaded')}")
-        print(f"       sent back {sent!r:.160}")
-        print("       Hint: TODO 4 (content = CATALOG[name]['instructions'], return 'loaded': [name])")
-        return
+    def todo4():
+        cases = [("a first load", {"messages": [question, tool_use("toolu_1", "returns-helper")], "loaded": []}),
+                 ("loading it again", {"messages": [question, tool_use("toolu_2", "returns-helper")], "loaded": ["returns-helper"]}),
+                 ("an unknown skill", {"messages": [question, tool_use("toolu_3", "pizza")], "loaded": []})]
+        for label, state in cases:
+            got, want = tools(state), sol.tools(state)
+            expect(got == want, f"for {label} tools(state) should return\n       {want!r:.300}\n       got\n       {got!r:.300}")
+        return "load_skill returns the instructions once, says 'already loaded' the second time, and lists the skills for a typo"
 
-    ok = True
-    try:
-        path, state, fake, sent = run("a", "And for an opened bag?", [
-            fake_tool_calls(("toolu_2", "load_skill", {"name": "returns-helper"})),
-            fake_text("Opened bags: 14 days, 50% refund."),
-        ])
-    except Exception as e:
-        print(f"[FAIL] Loading a skill twice crashed: {type(e).__name__}: {e}")
-        return
-    if sent == [{"type": "tool_result", "tool_use_id": "toolu_2", "content": "returns-helper is already loaded."}] \
-            and state.get("loaded") == ["returns-helper"]:
-        print("[PASS] loading it again in the same conversation -> 'returns-helper is already loaded.'")
-    else:
-        print(f"[FAIL] second load should answer 'returns-helper is already loaded.' and keep loaded = ['returns-helper']")
-        print(f"       sent back {sent!r:.160}, loaded {state.get('loaded')}")
-        ok = False
+    def todo5():
+        expect(route({"messages": [tool_use("t", "x")]}) == "tools" and route({"messages": [{"role": "assistant",
+               "content": [{"type": "text", "text": "hi"}]}]}) == END,
+               "route: 'tools' when the last message has a tool_use block, else END")
+        with ready_made(globals(), agent=sol.agent, tools=sol.tools):
+            graph = build_graph()
+        expect(getattr(graph, "checkpointer", None) is not None, "compile WITH a checkpointer: builder.compile(checkpointer=InMemorySaver())")
+        global client
+        client = sol.client = FakeClaude([fake_tool_calls(("toolu_1", "load_skill", {"name": "returns-helper"})),
+                                          fake_text("Is the bag opened or unopened?")])
+        config = {"configurable": {"thread_id": "check"}}
+        path = node_path(graph, {"messages": [question]}, config)
+        loaded = graph.get_state(config).values.get("loaded")
+        expect(path == ["agent", "tools", "agent"] and loaded == ["returns-helper"],
+               f"the graph should go agent -> tools -> agent and remember loaded = ['returns-helper']; got {path}, loaded {loaded}")
+        return "route and the graph: agent -> tools -> agent, with a checkpointer"
 
-    try:
-        path, state, fake, sent = run("b", "Make me a pizza", [
-            fake_tool_calls(("toolu_3", "load_skill", {"name": "pizza"})),
-            fake_text("Sorry, I can't help with pizza."),
-        ])
-    except Exception as e:
-        print(f"[FAIL] An unknown skill crashed: {type(e).__name__}: {e}")
-        return
-    want = [{"type": "tool_result", "tool_use_id": "toolu_3", "is_error": True,
-             "content": "Unknown skill 'pizza'. Skills: brand-voice, returns-helper, shipping-calculator"}]
-    if sent == want and not state.get("loaded"):
-        print("[PASS] an unknown skill -> an error that lists the real skills")
-    else:
-        print(f"[FAIL] unknown skill: expected {want}\n       got {sent}")
-        ok = False
-
-    if ok:
-        print("\nModule 2 complete! Chat with your skill agent for free:")
-        print("  .\\.venv\\Scripts\\python module2_load_on_demand\\exercise.py fake")
+    run_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4), (5, todo5)],
+                   "Module 2 complete! Chat with your skill agent for free:\n  .\\.venv\\Scripts\\python module2_load_on_demand\\exercise.py fake",
+                   ".\\.venv\\Scripts\\python module2_load_on_demand\\exercise.py")
 
 
 def live(pretend=False):

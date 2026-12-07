@@ -19,6 +19,8 @@ for a learner who finished Course 2 (basic Python, LangGraph, Claude tools, memo
   in `.env` and costs money: ask before running live mode.
 - `skills_library.py`: ready-made Modules 1-3 (doubles as a solution). `solutions/`: reference answers,
   including `solutions/brew-ratio/`. `course.html`: rebuild with `.\.venv\Scripts\python build_site.py`.
+- Self-checks give one `[OK]` / `[NOK]` line per TODO, and each TODO is tested on its own (the test borrows the
+  ready-made version of the TODOs it builds on). `exercise.py todo 3` tests only TODO 3. All OK prints "complete!".
 
 ## How to help
 - When an exercise fails: run the self-check, read the error, and **explain what's wrong and point to the

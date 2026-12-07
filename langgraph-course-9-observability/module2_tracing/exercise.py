@@ -91,91 +91,122 @@ def run_traced(client, question, config=None, task_id="task"):
 # Running this file: don't edit below this line.
 # ---------------------------------------------------------------------------
 def check():
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     import obs_library as ref
-    from course_helpers import FakeClaude, OPUS, SimClaude, fake_response, use_fake_clock
-    use_fake_clock()
-    reset_trace()
-    try:
+    from course_helpers import FakeClaude, Nok, OPUS, SimClaude, crash_line, expect, fake_response, ready_made, run_todo_tests, use_fake_clock
+    # the ready-made span functions keep their own TRACE / STACK: while a TODO uses them, this file uses those lists too
+    tracing = dict(TRACE=ref.TRACE, STACK=ref.STACK, reset_trace=ref.reset_trace, start_span=ref.start_span, end_span=ref.end_span)
+
+    def open_span(name, kind, **attrs):
+        """What a correct start_span does, on this file's TRACE and STACK (to test end_span on its own)."""
+        span = {"id": len(TRACE) + 1, "parent": STACK[-1]["id"] if STACK else None, "name": name, "kind": kind,
+                "start": clock().now(), "end": None, "attrs": dict(attrs)}
+        TRACE.append(span)
+        STACK.append(span)
+        return span
+
+    def todo1():
+        use_fake_clock()
+        reset_trace()
         a = start_span("run", "run", task_id="t1")
+        clock().sleep(1.0)
         b = start_span("agent", "node")
+        want = [{"id": 1, "parent": None, "name": "run", "kind": "run", "start": 1000.0, "end": None, "attrs": {"task_id": "t1"}},
+                {"id": 2, "parent": 1, "name": "agent", "kind": "node", "start": 1001.0, "end": None, "attrs": {}}]
+        expect(TRACE == want, f"after start_span('run', 'run', task_id='t1') and start_span('agent', 'node') 1 s later,"
+                              f" TRACE should be\n       {want}\n       got\n       {TRACE}")
+        expect(a is TRACE[0] and b is TRACE[1], "start_span must return the span it added to TRACE")
+        expect(STACK == [a, b], f"both spans are still open, so STACK should hold both of them; got {STACK}")
+        reset_trace()
+        return "start_span: ids count up, the open span is the parent, start time from the clock"
+
+    def todo2():
+        use_fake_clock()
+        reset_trace()
+        a = open_span("run", "run", task_id="t1")
+        b = open_span("agent", "node")
         clock().sleep(1.5)
-        end_span(b, note="x")
-        c = start_span("tools", "node")
+        got_b = end_span(b, note="x")
+        c = open_span("tools", "node")
         clock().sleep(0.5)
         end_span(c)
         end_span(a)
-    except Exception as e:
-        print(f"[FAIL] TODO 1/2 crashed: {type(e).__name__}: {e}")
-        return
-    got = [(s["id"], s["parent"], s["name"], s["kind"], s["start"], s["end"], s["attrs"]) for s in TRACE]
-    want = [(1, None, "run", "run", 1000.0, 1002.0, {"task_id": "t1"}), (2, 1, "agent", "node", 1000.0, 1001.5, {"note": "x"}),
-            (3, 1, "tools", "node", 1001.5, 1002.0, {})]
-    if got != want or STACK:
-        print(f"[FAIL] TODO 1/2: expected spans\n       {want}\n       got\n       {got}\n       (and STACK empty at the end: {STACK})")
-        return
-    print("[PASS] TODO 1/2: spans nest by themselves (parent = the open span), with start and end times")
+        got = [(s["id"], s["name"], s["start"], s["end"], s["attrs"]) for s in TRACE]
+        want = [(1, "run", 1000.0, 1002.0, {"task_id": "t1"}), (2, "agent", 1000.0, 1001.5, {"note": "x"}),
+                (3, "tools", 1001.5, 1002.0, {})]
+        expect(got == want, f"expected (id, name, start, end, attrs)\n       {want}\n       got\n       {got}")
+        expect(not STACK, f"every span was ended, so STACK should be empty; got {STACK}")
+        expect(got_b is b, "end_span must return the span")
+        reset_trace()
+        return "end_span sets the end time, adds attrs and takes the span off STACK"
 
-    reset_trace()
+    def todo3():
+        def slow_tool(order_id):
+            clock().sleep(0.3)
+            if order_id == "bad":
+                raise ValueError("Invalid input.")
+            return "Order 1042: shipped"
+        use_fake_clock()
+        with ready_made(globals(), **tracing):
+            reset_trace()
+            tool = traced_tool("lookup_order", slow_tool)
+            expect(callable(tool), f"traced_tool must return a new function (the wrapper), got {tool!r}")
+            result = tool(order_id="1042")
+            try:
+                tool(order_id="bad")
+                raise Nok("traced_tool must raise the tool's exception again")
+            except ValueError:
+                pass
+            node = traced_node("agent", lambda state: {"steps": 1})
+            expect(callable(node), f"traced_node must return a new function (the wrapper), got {node!r}")
+            out = node({})
+            got = [(s["name"], s["kind"], round(s["end"] - s["start"], 3), s["attrs"]) for s in ref.TRACE]
+            reset_trace()
+        want = [("lookup_order", "tool", 0.3, {"args": {"order_id": "1042"}, "ok": True, "chars": 19}),
+                ("lookup_order", "tool", 0.3, {"args": {"order_id": "bad"}, "ok": False, "error": "ValueError: Invalid input."}),
+                ("agent", "node", 0.0, {})]
+        expect(result == "Order 1042: shipped" and out == {"steps": 1},
+               f"the wrappers must return what the original returns; got {result!r} and {out!r}")
+        expect(got == want, f"expected spans {want}\n       got {got}")
+        return "traced_tool and traced_node record success and failure, and return / raise like the original"
 
-    def slow_tool(order_id):
-        clock().sleep(0.3)
-        if order_id == "bad":
-            raise ValueError("Invalid input.")
-        return "Order 1042: shipped"
-    tool = traced_tool("lookup_order", slow_tool)
-    try:
-        result = tool(order_id="1042")
-        try:
-            tool(order_id="bad")
-            print("[FAIL] TODO 3: traced_tool must raise the tool's exception again")
-            return
-        except ValueError:
-            pass
-        node = traced_node("agent", lambda state: {"steps": 1})
-        out = node({})
-    except Exception as e:
-        print(f"[FAIL] TODO 3 crashed: {type(e).__name__}: {e}")
-        return
-    got = [(s["name"], s["kind"], round(s["end"] - s["start"], 3), s["attrs"]) for s in TRACE]
-    want = [("lookup_order", "tool", 0.3, {"args": {"order_id": "1042"}, "ok": True, "chars": 19}),
-            ("lookup_order", "tool", 0.3, {"args": {"order_id": "bad"}, "ok": False, "error": "ValueError: Invalid input."}),
-            ("agent", "node", 0.0, {})]
-    if result != "Order 1042: shipped" or out != {"steps": 1} or got != want:
-        print(f"[FAIL] TODO 3: expected spans {want}\n       got {got}")
-        return
-    print("[PASS] TODO 3: traced_tool and traced_node record success and failure, and return / raise like the original")
+    def todo4():
+        fake = FakeClaude([fake_response("Hi!", input_tokens=500, output_tokens=60, cache_read=700)], seconds=2.0)
+        use_fake_clock()
+        with ready_made(globals(), **tracing):
+            reset_trace()
+            response = TracedClient(fake).beta.messages.create(model=OPUS, max_tokens=100, messages=[])
+            span = dict(ref.TRACE[0]) if ref.TRACE else {}
+            reset_trace()
+        want = {"input_tokens": 500, "output_tokens": 60, "cache_read": 700, "cache_write": 0,
+                "cost": ref.cost_of(fake_response("Hi!", input_tokens=500, output_tokens=60, cache_read=700).usage, OPUS),
+                "stop_reason": "end_turn", "ttft": None}
+        expect(response is not None and getattr(response, "usage", None) is not None, f"create must return the response, got {response!r}")
+        expect(span.get("kind") == "llm" and span.get("name") == OPUS and span.get("attrs") == want
+               and span.get("end") is not None and span["end"] - span["start"] == 2.0,
+               f"expected an llm span named {OPUS} lasting 2.0 s with attrs\n       {want}\n       got {span}")
+        return "TracedClient turns every Claude call into a span with tokens and cost"
 
-    reset_trace()
-    fake = FakeClaude([fake_response("Hi!", input_tokens=500, output_tokens=60, cache_read=700)], seconds=2.0)
-    try:
-        response = TracedClient(fake).beta.messages.create(model=OPUS, max_tokens=100, messages=[])
-    except Exception as e:
-        print(f"[FAIL] TODO 4 crashed: {type(e).__name__}: {e}")
-        return
-    span = TRACE[0] if TRACE else {}
-    want = {"input_tokens": 500, "output_tokens": 60, "cache_read": 700, "cache_write": 0,
-            "cost": ref.cost_of(response.usage, OPUS), "stop_reason": "end_turn", "ttft": None}
-    if span.get("kind") != "llm" or span.get("name") != OPUS or span.get("attrs") != want or span["end"] - span["start"] != 2.0:
-        print(f"[FAIL] TODO 4: expected an llm span named {OPUS} lasting 2.0 s with attrs\n       {want}\n       got {span}")
-        return
-    print("[PASS] TODO 4: TracedClient turns every Claude call into a span with tokens and cost")
+    def todo5():
+        question = "Where is order 1043 and can I return it if I don't like it?"
+        use_fake_clock()
+        with ready_made(globals(), traced_node=ref.traced_node, traced_tool=ref.traced_tool, TracedClient=ref.TracedClient, **tracing):
+            out = run_traced(SimClaude(), question, task_id="demo")
+        expect(isinstance(out, (tuple, list)) and len(out) == 2, f"run_traced should return (state, trace), got {out!r}"[:300])
+        state, trace = out
+        use_fake_clock()
+        _, want = ref.run_traced(SimClaude(), question, task_id="demo")
+        shape = lambda t: [(s["id"], s["parent"], s["kind"], s["name"], round(s["end"] - s["start"], 6)) for s in t]
+        expect(trace and shape(trace) == shape(want) and trace[0]["attrs"].get("steps") == 2
+               and "packed" in trace[0]["attrs"].get("answer", ""),
+               f"the trace should have {len(want)} spans: run > node:agent > llm, node:tools > 2 tools, node:agent > llm;"
+               f" got {len(trace or [])} (and the run span needs answer= and steps=)")
+        print(timeline(trace))
+        return f"a full run traced: {len(trace)} spans (the timeline is above)"
 
-    use_fake_clock()
-    try:
-        state, trace = run_traced(SimClaude(), "Where is order 1043 and can I return it if I don't like it?", task_id="demo")
-    except Exception as e:
-        print(f"[FAIL] TODO 5 crashed: {type(e).__name__}: {e}")
-        return
-    use_fake_clock()
-    _, want = ref.run_traced(SimClaude(), "Where is order 1043 and can I return it if I don't like it?", task_id="demo")
-    shape = lambda t: [(s["id"], s["parent"], s["kind"], s["name"], round(s["end"] - s["start"], 6)) for s in t]
-    if shape(trace) != shape(want) or trace[0]["attrs"].get("steps") != 2 or "packed" not in trace[0]["attrs"].get("answer", ""):
-        print(f"[FAIL] TODO 5: the trace should have {len(want)} spans: run > node:agent > llm, node:tools > 2 tools, node:agent > llm;"
-              f" got {len(trace or [])}")
-        return
-    print(f"[PASS] TODO 5: a full run traced: {len(trace)} spans\n")
-    print(timeline(trace))
-    print("\nModule 2 complete! More timelines:  .\\.venv\\Scripts\\python module2_tracing\\exercise.py fake")
+    run_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4), (5, todo5)],
+                   "Module 2 complete! More timelines:  .\\.venv\\Scripts\\python module2_tracing\\exercise.py fake",
+                   ".\\.venv\\Scripts\\python module2_tracing\\exercise.py")
 
 
 def run(live_mode=False):

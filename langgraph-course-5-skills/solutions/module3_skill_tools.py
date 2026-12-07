@@ -98,91 +98,82 @@ def build_graph():
 # Running this file: don't edit below this line.
 # ---------------------------------------------------------------------------
 def check():
-    global client
-    from course_helpers import FakeClaude, fake_text, fake_tool_calls, node_path
-
-    try:
-        before = [t["name"] for t in tools_for({"loaded": []})]
-        after = [t["name"] for t in tools_for({"loaded": ["shipping-calculator"]})]
-    except Exception as e:
-        print(f"[FAIL] TODO 1 crashed: {type(e).__name__}: {e}")
-        return
-    if before == ["load_skill", "read_skill_file"] and after == ["load_skill", "read_skill_file", "calculate_shipping"]:
-        print("[PASS] TODO 1: calculate_shipping is offered only after shipping-calculator is loaded")
-    else:
-        print(f"[FAIL] TODO 1: expected {['load_skill', 'read_skill_file']} then + ['calculate_shipping'], got {before} / {after}")
-        return
-
-    rates = (CATALOG["shipping-calculator"]["folder"] / "rates.md").read_text(encoding="utf-8")
-    cases = [
-        ((["shipping-calculator"], "shipping-calculator", "rates.md"), (rates, False), "a listed file"),
-        (([], "shipping-calculator", "rates.md"), ("Load the skill 'shipping-calculator' first.", True), "a skill that isn't loaded"),
-        ((["returns-helper"], "returns-helper", "../../course_helpers.py"),
-         ("returns-helper has no readable file '../../course_helpers.py'. Files: policy.md", True), "a '../' path"),
-        ((["shipping-calculator"], "shipping-calculator", "tools.py"),
-         ("shipping-calculator has no readable file 'tools.py'. Files: rates.md, tools.py", True), "tools.py"),
-    ]
-    for args, want, label in cases:
-        try:
-            got = read_skill_file(*args)
-        except Exception as e:
-            print(f"[FAIL] TODO 2 crashed on {label}: {type(e).__name__}: {e}")
-            return
-        if got != want:
-            print(f"[FAIL] TODO 2 on {label}: expected {want!r:.120}\n       got {got!r:.120}")
-            return
-    print("[PASS] TODO 2: read_skill_file reads listed files only ('../' paths and tools.py are refused)")
-
-    graph = build_graph()
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
+    from course_helpers import FakeClaude, Nok, crash_line, expect, fake_text, fake_tool_calls, node_path, ready_made, run_todo_tests, solution
+    sol = solution("module3_skill_tools")
 
     def run(thread, text, script):
         global client
-        client = fake = FakeClaude(script)
+        client = sol.client = fake = FakeClaude(script)
+        graph = build_graph()
         config = {"configurable": {"thread_id": thread}}
         path = node_path(graph, {"messages": [{"role": "user", "content": text}]}, config)
         return path, graph.get_state(config).values, fake
 
-    try:
-        path, state, fake = run("s", "Shipping for a 30 dollar order?", [
-            fake_tool_calls(("toolu_1", "load_skill", {"name": "shipping-calculator"})),
-            fake_tool_calls(("toolu_2", "calculate_shipping", {"order_total": 30})),
-            fake_text("Standard shipping is $4.90 and takes 3 to 5 business days."),
-        ])
-    except Exception as e:
-        print(f"[FAIL] The shipping conversation crashed: {type(e).__name__}: {e}")
-        return
-    offered = [[t["name"] for t in r.get("tools", [])] for r in fake.requests]
-    if offered[:2] != [["load_skill", "read_skill_file"], ["load_skill", "read_skill_file", "calculate_shipping"]]:
-        print(f"[FAIL] TODO 3: the agent should offer tools_for(state) on every call. Offered: {offered}")
-        return
-    print("[PASS] TODO 3: after load_skill, the next call to Claude offers calculate_shipping")
-    sent = fake.requests[2]["messages"][-1]["content"] if len(fake.requests) > 2 else None
-    want = [{"type": "tool_result", "tool_use_id": "toolu_2", "content": "Standard: $4.90, arrives in 3 to 5 business days."}]
-    if path == ["agent", "tools", "agent", "tools", "agent"] and sent == want:
-        print("[PASS] TODO 4: the skill's calculate_shipping ran and its answer went back to Claude")
-    else:
-        print(f"[FAIL] TODO 4: expected calculate_shipping's answer {want}\n       got {sent} (path {path})")
-        return
+    def todo1():
+        before = [t["name"] for t in tools_for({"loaded": []}) or []]
+        after = [t["name"] for t in tools_for({"loaded": ["shipping-calculator"]}) or []]
+        expect(before == ["load_skill", "read_skill_file"] and after == ["load_skill", "read_skill_file", "calculate_shipping"],
+               f"expected {['load_skill', 'read_skill_file']} then + ['calculate_shipping'], got {before} / {after}")
+        return "calculate_shipping is offered only after shipping-calculator is loaded"
 
-    try:
-        path, state, fake = run("t", "Express shipping?", [
-            fake_tool_calls(("toolu_3", "calculate_shipping", {"order_total": 20, "express": True})),
-            fake_text("Let me load the right skill first."),
-        ])
-    except Exception as e:
-        print(f"[FAIL] A tool from an unloaded skill crashed: {type(e).__name__}: {e}")
-        return
-    sent = fake.requests[1]["messages"][-1]["content"] if len(fake.requests) > 1 else None
-    want = [{"type": "tool_result", "tool_use_id": "toolu_3", "is_error": True,
-             "content": "Tool 'calculate_shipping' is not available. Load its skill first."}]
-    if sent == want:
-        print("[PASS] TODO 4: a tool from a skill that isn't loaded is refused with a helpful error")
-    else:
-        print(f"[FAIL] TODO 4: expected {want}\n       got {sent}")
-        return
+    def todo2():
+        rates = (CATALOG["shipping-calculator"]["folder"] / "rates.md").read_text(encoding="utf-8")
+        cases = [((["shipping-calculator"], "shipping-calculator", "rates.md"), (rates, False), "a listed file"),
+                 (([], "shipping-calculator", "rates.md"), ("Load the skill 'shipping-calculator' first.", True), "a skill that isn't loaded"),
+                 ((["returns-helper"], "returns-helper", "../../course_helpers.py"),
+                  ("returns-helper has no readable file '../../course_helpers.py'. Files: policy.md", True), "a '../' path"),
+                 ((["shipping-calculator"], "shipping-calculator", "tools.py"),
+                  ("shipping-calculator has no readable file 'tools.py'. Files: rates.md, tools.py", True), "tools.py")]
+        for args, want, label in cases:
+            try:
+                got = read_skill_file(*args)
+            except Exception as e:
+                raise Nok(f"crashed on {label}: {type(e).__name__}: {e}{crash_line(e)}")
+            expect(tuple(got) == want if isinstance(got, (tuple, list)) else False,
+                   f"on {label}: expected {want!r:.120}\n       got {got!r:.120}")
+        return "read_skill_file reads listed files only ('../' paths and tools.py are refused)"
 
-    print("\nModule 3 complete! Chat with your skill agent for free:")
-    print("  .\\.venv\\Scripts\\python module3_skill_tools\\exercise.py fake")
+    def todo3():
+        global client
+        client = FakeClaude([fake_text("Hi!")])
+        with ready_made(globals(), tools_for=sol.tools_for):
+            out = agent({"messages": [{"role": "user", "content": "Hi"}], "loaded": []})
+        expect(isinstance(out, dict) and isinstance(out.get("messages"), list) and out["messages"],
+               f"agent should return {{'messages': [Claude's message as a dict]}}, got {out!r}")
+        with ready_made(globals(), tools_for=sol.tools_for, tools=sol.tools):
+            path, state, fake = run("s", "Shipping for a 30 dollar order?", [
+                fake_tool_calls(("toolu_1", "load_skill", {"name": "shipping-calculator"})),
+                fake_tool_calls(("toolu_2", "calculate_shipping", {"order_total": 30})),
+                fake_text("Standard shipping is $4.90 and takes 3 to 5 business days.")])
+        offered = [[t["name"] for t in r.get("tools", [])] for r in fake.requests]
+        expect(offered[:2] == [["load_skill", "read_skill_file"], ["load_skill", "read_skill_file", "calculate_shipping"]],
+               f"the agent should offer tools_for(state) on every call (system=SYSTEM). Offered: {offered}")
+        expect(all(r.get("system") == SYSTEM for r in fake.requests), "the agent should send system=SYSTEM")
+        return "after load_skill, the next call to Claude offers calculate_shipping"
+
+    def todo4():
+        with ready_made(globals(), agent=sol.agent, tools_for=sol.tools_for, read_skill_file=sol.read_skill_file):
+            path, state, fake = run("s", "Shipping for a 30 dollar order?", [
+                fake_tool_calls(("toolu_1", "load_skill", {"name": "shipping-calculator"})),
+                fake_tool_calls(("toolu_2", "calculate_shipping", {"order_total": 30})),
+                fake_text("Standard shipping is $4.90 and takes 3 to 5 business days.")])
+            sent = fake.requests[2]["messages"][-1]["content"] if len(fake.requests) > 2 else None
+            want = [{"type": "tool_result", "tool_use_id": "toolu_2", "content": "Standard: $4.90, arrives in 3 to 5 business days."}]
+            expect(path == ["agent", "tools", "agent", "tools", "agent"] and sent == want,
+                   f"expected calculate_shipping's answer {want}\n       got {sent} (path {path})")
+            path, state, fake = run("t", "Express shipping?", [
+                fake_tool_calls(("toolu_3", "calculate_shipping", {"order_total": 20, "express": True})),
+                fake_text("Let me load the right skill first.")])
+            sent = fake.requests[1]["messages"][-1]["content"] if len(fake.requests) > 1 else None
+        want = [{"type": "tool_result", "tool_use_id": "toolu_3", "is_error": True,
+                 "content": "Tool 'calculate_shipping' is not available. Load its skill first."}]
+        expect(sent == want, f"a tool from a skill that isn't loaded: expected {want}\n       got {sent}")
+        return "the skill's calculate_shipping runs once its skill is loaded, and is refused before that"
+
+    run_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4)],
+                   "Module 3 complete! Chat with your skill agent for free:\n  .\\.venv\\Scripts\\python module3_skill_tools\\exercise.py fake",
+                   ".\\.venv\\Scripts\\python module3_skill_tools\\exercise.py")
 
 
 def live(pretend=False):

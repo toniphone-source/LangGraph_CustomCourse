@@ -75,88 +75,66 @@ def over_budget(rows, limit):
 # Running this file: don't edit below this line.
 # ---------------------------------------------------------------------------
 def check():
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     import obs_library as ref
-    from course_helpers import EVAL_CASES, SimClaude, use_fake_clock
+    from course_helpers import EVAL_CASES, SimClaude, expect, ready_made, run_todo_tests, use_fake_clock
     use_fake_clock()
     client = SimClaude()
-    traces = []
-    for case in EVAL_CASES:
-        _, trace = run_traced(client, case["question"], task_id=case["id"])
-        traces.append((trace, case))
-    try:
-        rows = [summarize_run(t, c) for t, c in traces]
+    traces = [(run_traced(client, case["question"], task_id=case["id"])[1], case) for case in EVAL_CASES]
+    rows = [ref.summarize_run(t, c) for t, c in traces]          # what TODO 1 should produce
+
+    def todo1():
+        got = [summarize_run(t, c) for t, c in traces]
+        if got != rows:
+            bad = next((i for i, (a, b) in enumerate(zip(got, rows)) if a != b), 0)
+            expect(False, f"for {rows[bad]['task_id']} expected\n       {rows[bad]}\n       got\n       {got[bad]}")
         no_case = summarize_run(traces[0][0])
-    except Exception as e:
-        print(f"[FAIL] TODO 1 crashed: {type(e).__name__}: {e}")
-        return
-    want = [ref.summarize_run(t, c) for t, c in traces]
-    if rows != want or no_case != ref.summarize_run(traces[0][0]):
-        bad = next((i for i, (a, b) in enumerate(zip(rows, want)) if a != b), 0)
-        print(f"[FAIL] TODO 1: for {want[bad]['task_id']} expected\n       {want[bad]}\n       got\n       {rows[bad]}")
-        return
-    print(f"[PASS] TODO 1: {len(rows)} tasks summarized (e.g. {rows[6]['task_id']}: ${rows[6]['cost']:.5f}, "
-          f"{rows[6]['llm_calls']} Claude calls, {rows[6]['tool_calls']} tools, {rows[6]['seconds']:.2f}s)")
+        expect(no_case == ref.summarize_run(traces[0][0]),
+               f"without a case: expected {ref.summarize_run(traces[0][0])}\n       got {no_case}")
+        r = got[6]
+        return (f"{len(got)} tasks summarized (e.g. {r['task_id']}: ${r['cost']:.5f}, {r['llm_calls']} Claude calls, "
+                f"{r['tool_calls']} tools, {r['seconds']:.2f}s)")
 
-    tests = [(([5, 1, 4, 2, 3], 50), 3), (([5, 1, 4, 2, 3], 95), 5), (([7], 10), 7), (([], 50), 0.0),
-             ((list(range(1, 101)), 95), 95), ((list(range(1, 101)), 1), 1)]
-    for args, want in tests:
-        try:
+    def todo2():
+        tests = [(([5, 1, 4, 2, 3], 50), 3), (([5, 1, 4, 2, 3], 95), 5), (([7], 10), 7), (([], 50), 0.0),
+                 ((list(range(1, 101)), 95), 95), ((list(range(1, 101)), 1), 1)]
+        for args, want in tests:
             got = percentile(*args)
-        except Exception as e:
-            print(f"[FAIL] TODO 2: percentile crashed: {type(e).__name__}: {e}")
-            return
-        if got != want:
-            print(f"[FAIL] TODO 2: percentile({args[0] if len(args[0]) < 8 else '1..100'}, {args[1]}) should be {want}, got {got}")
-            return
-    print("[PASS] TODO 2: percentile (nearest rank)")
+            expect(got == want, f"percentile({args[0] if len(args[0]) < 8 else '1..100'}, {args[1]}) should be {want}, got {got}")
+        return "percentile (nearest rank)"
 
-    try:
-        groups = group_by(rows, "type")
-    except Exception as e:
-        print(f"[FAIL] TODO 3 crashed: {type(e).__name__}: {e}")
-        return
-    if groups != ref.group_by(rows, "type") or list(groups) != list(ref.group_by(rows, "type")):
-        print(f"[FAIL] TODO 3: expected groups {list(ref.group_by(rows, 'type'))} in that order")
-        return
-    print(f"[PASS] TODO 3: group_by -> {', '.join(f'{k} ({len(v)})' for k, v in groups.items())}")
+    def todo3():
+        groups, want = group_by(rows, "type"), ref.group_by(rows, "type")
+        expect(groups == want and list(groups) == list(want), f"expected groups {list(want)} in that order, got {groups}"[:400])
+        return f"group_by -> {', '.join(f'{k} ({len(v)})' for k, v in groups.items())}"
 
-    try:
-        report = cost_report(rows, "type")
-    except Exception as e:
-        print(f"[FAIL] TODO 4 crashed: {type(e).__name__}: {e}")
-        return
-    want = {}
-    for k, g in ref.group_by(rows, "type").items():
-        costs = [r["cost"] for r in g]
-        want[k] = {"tasks": len(g), "total": sum(costs), "average": sum(costs) / len(costs), "p95": ref.percentile(costs, 95)}
-    if report != want:
-        print(f"[FAIL] TODO 4: expected {want}\n       got {report}")
-        return
-    print("[PASS] TODO 4: cost_report per task type")
+    def todo4():
+        with ready_made(globals(), group_by=ref.group_by, percentile=ref.percentile):
+            report = cost_report(rows, "type")
+        want = {}
+        for k, g in ref.group_by(rows, "type").items():
+            costs = [r["cost"] for r in g]
+            want[k] = {"tasks": len(g), "total": sum(costs), "average": sum(costs) / len(costs), "p95": ref.percentile(costs, 95)}
+        expect(report == want, f"expected {want}\n       got {report}")
+        return "cost_report per task type"
 
-    sample = [{"ok": True, "cost": 0.01}, {"ok": True, "cost": 0.01}, {"ok": False, "cost": 0.01}, {"ok": True, "cost": 0.01}]
-    try:
+    def todo5():
+        sample = [{"ok": True, "cost": 0.01}, {"ok": True, "cost": 0.01}, {"ok": False, "cost": 0.01}, {"ok": True, "cost": 0.01}]
         got = (cost_per_completed(sample), cost_per_completed([{"ok": False, "cost": 0.02}]))
-    except Exception as e:
-        print(f"[FAIL] TODO 5 crashed: {type(e).__name__}: {e}")
-        return
-    if abs(got[0] - 0.04 / 3) > 1e-12 or got[1] != float("inf"):
-        print(f"[FAIL] TODO 5: expected 0.01333... and inf, got {got}")
-        return
-    print("[PASS] TODO 5: cost_per_completed (a failure makes every success more expensive)")
+        expect(isinstance(got[0], (int, float)) and abs(got[0] - 0.04 / 3) < 1e-12 and got[1] == float("inf"),
+               f"expected 0.01333... (all 4 costs / 3 completed) and inf (nothing completed), got {got}")
+        return "cost_per_completed (a failure makes every success more expensive)"
 
-    limit = ref.percentile([r["cost"] for r in rows], 70)
-    try:
+    def todo6():
+        limit = ref.percentile([r["cost"] for r in rows], 70)
         got = over_budget(rows, limit)
-    except Exception as e:
-        print(f"[FAIL] TODO 6 crashed: {type(e).__name__}: {e}")
-        return
-    want = [r["task_id"] for r in sorted(rows, key=lambda r: r["cost"], reverse=True) if r["cost"] > limit]
-    if got != want:
-        print(f"[FAIL] TODO 6: expected {want}, got {got}")
-        return
-    print(f"[PASS] TODO 6: over budget (${limit:.5f}): {', '.join(got)}")
-    print("\nModule 3 complete! The full report:  .\\.venv\\Scripts\\python module3_cost_per_task\\exercise.py fake")
+        want = [r["task_id"] for r in sorted(rows, key=lambda r: r["cost"], reverse=True) if r["cost"] > limit]
+        expect(got == want, f"expected {want}, got {got}")
+        return f"over budget (${limit:.5f}): {', '.join(got)}"
+
+    run_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4), (5, todo5), (6, todo6)],
+                   "Module 3 complete! The full report:  .\\.venv\\Scripts\\python module3_cost_per_task\\exercise.py fake",
+                   ".\\.venv\\Scripts\\python module3_cost_per_task\\exercise.py")
 
 
 def run(live_mode=False):

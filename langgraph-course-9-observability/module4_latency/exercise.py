@@ -64,87 +64,66 @@ def latency_by_type(rows):
 # Running this file: don't edit below this line.
 # ---------------------------------------------------------------------------
 def check():
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     import obs_library as ref
-    from course_helpers import EVAL_CASES, SimClaude, use_fake_clock
+    from course_helpers import EVAL_CASES, SimClaude, expect, ready_made, run_todo_tests, use_fake_clock
+    question = "Where is order 1043 and can I return it if I don't like it?"
     use_fake_clock()
-    _, trace = run_traced(SimClaude(), "Where is order 1043 and can I return it if I don't like it?", task_id="t")
-    try:
-        got = [s["id"] for s in children(trace, trace[0])]
-    except Exception as e:
-        print(f"[FAIL] TODO 1 crashed: {type(e).__name__}: {e}")
-        return
-    if got != [s["id"] for s in ref.children(trace, trace[0])]:
-        print(f"[FAIL] TODO 1: the run's children are spans {[s['id'] for s in ref.children(trace, trace[0])]}, got {got}")
-        return
-    print(f"[PASS] TODO 1: children -> the run span has {len(got)} children (agent, tools, agent)")
+    _, trace = run_traced(SimClaude(), question, task_id="t")
+    use_fake_clock()
+    _, par = run_traced(SimClaude(), question, {"parallel_tools": True})
+    helpers = dict(children=ref.children, covered_seconds=ref.covered_seconds)
 
-    tests = [([(0, 2), (1, 3), (5, 6)], 4.0), ([(0, 10), (2, 3), (4, 5)], 10.0), ([(3, 4), (0, 1)], 2.0), ([], 0.0),
-             ([(0, 2), (2, 3)], 3.0)]
-    for pairs, want in tests:
-        try:
+    def todo1():
+        got = children(trace, trace[0])
+        want = [s["id"] for s in ref.children(trace, trace[0])]
+        expect([s["id"] for s in got or []] == want, f"the run's children are spans {want}, got {[s.get('id') for s in got or []]}")
+        return f"children -> the run span has {len(want)} children (agent, tools, agent)"
+
+    def todo2():
+        tests = [([(0, 2), (1, 3), (5, 6)], 4.0), ([(0, 10), (2, 3), (4, 5)], 10.0), ([(3, 4), (0, 1)], 2.0), ([], 0.0),
+                 ([(0, 2), (2, 3)], 3.0)]
+        for pairs, want in tests:
             got = covered_seconds([{"start": a, "end": b} for a, b in pairs])
-        except Exception as e:
-            print(f"[FAIL] TODO 2: covered_seconds({pairs}) crashed: {type(e).__name__}: {e}")
-            return
-        if got != want:
-            print(f"[FAIL] TODO 2: covered_seconds({pairs}) should be {want}, got {got}")
-            return
-    print("[PASS] TODO 2: covered_seconds counts overlapping time once")
+            expect(got == want, f"covered_seconds({pairs}) should be {want}, got {got}")
+        return "covered_seconds counts overlapping time once"
 
-    use_fake_clock()
-    _, par = run_traced(SimClaude(), "Where is order 1043 and can I return it if I don't like it?", {"parallel_tools": True})
-    for t in (trace, par):
-        try:
-            got = breakdown(t)
-        except Exception as e:
-            print(f"[FAIL] TODO 3 crashed: {type(e).__name__}: {e}")
-            return
-        want = ref.breakdown(t)
-        if not isinstance(got, dict) or set(got) != set(want) or any(abs(got[k] - want[k]) > 1e-9 for k in want):
-            print(f"[FAIL] TODO 3: expected {want}\n       got {got}")
-            return
-    print(f"[PASS] TODO 3: breakdown: llm {want['llm']:.2f}s, tools {want['tools']:.2f}s of {want['total']:.2f}s "
-          f"(tools side by side: overlap counted once)")
+    def todo3():
+        with ready_made(globals(), **helpers):
+            for t in (trace, par):
+                got, want = breakdown(t), ref.breakdown(t)
+                expect(isinstance(got, dict) and set(got) == set(want) and all(abs(got[k] - want[k]) < 1e-9 for k in want),
+                       f"expected {want}\n       got {got}")
+        return (f"breakdown: llm {want['llm']:.2f}s, tools {want['tools']:.2f}s of {want['total']:.2f}s "
+                f"(tools side by side: overlap counted once)")
 
-    try:
+    def todo4():
         got = slowest(trace, "tool", 2)
-    except Exception as e:
-        print(f"[FAIL] TODO 4 crashed: {type(e).__name__}: {e}")
-        return
-    want = [(s["name"], ref.duration(s)) for s in sorted((s for s in trace if s["kind"] == "tool"), key=ref.duration, reverse=True)[:2]]
-    if got != want:
-        print(f"[FAIL] TODO 4: expected {want}, got {got}")
-        return
-    print(f"[PASS] TODO 4: slowest tools: {', '.join(f'{n} {s:.2f}s' for n, s in got)}")
+        want = [(s["name"], ref.duration(s)) for s in sorted((s for s in trace if s["kind"] == "tool"), key=ref.duration, reverse=True)[:2]]
+        expect([tuple(g) if isinstance(g, list) else g for g in got or []] == want, f"expected {want}, got {got}")
+        return f"slowest tools: {', '.join(f'{n} {s:.2f}s' for n, s in want)}"
 
-    try:
-        got = (parallel_saving(trace), parallel_saving(par))
-    except Exception as e:
-        print(f"[FAIL] TODO 5 crashed: {type(e).__name__}: {e}")
-        return
-    if abs(got[0] - ref.parallel_saving(trace)) > 1e-9 or abs(got[1] - ref.parallel_saving(par)) > 1e-9:
-        print(f"[FAIL] TODO 5: expected {ref.parallel_saving(trace):.2f}s, got {got[0]}")
-        return
-    print(f"[PASS] TODO 5: running the two tools side by side saves {got[0]:.2f}s per run")
+    def todo5():
+        with ready_made(globals(), **helpers):
+            got = (parallel_saving(trace), parallel_saving(par))
+        want = (ref.parallel_saving(trace), ref.parallel_saving(par))
+        expect(all(isinstance(g, (int, float)) for g in got) and abs(got[0] - want[0]) < 1e-9 and abs(got[1] - want[1]) < 1e-9,
+               f"expected {want[0]:.2f}s for the normal run and {want[1]:.2f}s when the tools already run side by side, got {got}")
+        return f"running the two tools side by side saves {got[0]:.2f}s per run"
 
-    use_fake_clock()
-    client = SimClaude()
-    rows = []
-    for case in EVAL_CASES:
-        _, t = run_traced(client, case["question"], task_id=case["id"])
-        rows.append(summarize_run(t, case))
-    try:
+    def todo6():
+        use_fake_clock()
+        client = SimClaude()
+        rows = [summarize_run(run_traced(client, c["question"], task_id=c["id"])[1], c) for c in EVAL_CASES]
         got = latency_by_type(rows)
-    except Exception as e:
-        print(f"[FAIL] TODO 6 crashed: {type(e).__name__}: {e}")
-        return
-    want = {t: {"p50": ref.percentile([r["seconds"] for r in g], 50), "p95": ref.percentile([r["seconds"] for r in g], 95)}
-            for t, g in ref.group_by(rows, "type").items()}
-    if got != want:
-        print(f"[FAIL] TODO 6: expected {want}\n       got {got}")
-        return
-    print("[PASS] TODO 6: latency_by_type (p50 and p95 per task type)")
-    print("\nModule 4 complete! The latency report:  .\\.venv\\Scripts\\python module4_latency\\exercise.py fake")
+        want = {t: {"p50": ref.percentile([r["seconds"] for r in g], 50), "p95": ref.percentile([r["seconds"] for r in g], 95)}
+                for t, g in ref.group_by(rows, "type").items()}
+        expect(got == want, f"expected {want}\n       got {got}")
+        return "latency_by_type (p50 and p95 per task type)"
+
+    run_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4), (5, todo5), (6, todo6)],
+                   "Module 4 complete! The latency report:  .\\.venv\\Scripts\\python module4_latency\\exercise.py fake",
+                   ".\\.venv\\Scripts\\python module4_latency\\exercise.py")
 
 
 def run(live_mode=False):

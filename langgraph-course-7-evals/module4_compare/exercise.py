@@ -97,80 +97,66 @@ def build_graph():
 # Running this file: don't edit below this line.
 # ---------------------------------------------------------------------------
 def check():
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     import evals_library as ref
+    from course_helpers import Nok, as_tuple, crash_line, expect, ready_made, run_todo_tests, solution
+    sol = solution("module4_compare")
     cases = load_cases(EVALS / "suite.jsonl")
     versions = {"v1": PROMPT_V1, "v2": PROMPT_V2}
-    state = {"cases": cases[:2], "versions": versions, "trials": 2, "results": []}
-    try:
-        sends = fan_out(state)
-    except Exception as e:
-        print(f"[FAIL] TODO 1 crashed: {type(e).__name__}: {e}")
-        return
-    want = [("run_case", {"case": c, "version": n, "prompt": p, "trial": t})
-            for n, p in versions.items() for c in cases[:2] for t in range(2)]
-    if not isinstance(sends, list) or [(getattr(s, "node", None), getattr(s, "arg", None)) for s in sends] != want:
-        print(f"[FAIL] TODO 1: 2 versions x 2 cases x 2 trials should give 8 Sends in that order; got {len(sends or [])}")
-        if sends:
-            print(f"       first: {sends[0]}")
-        return
-    print("[PASS] TODO 1: fan_out -> one Send per version x case x trial")
-
-    task = {"case": cases[3], "version": "v1", "prompt": PROMPT_V1, "trial": 1}
-    try:
-        got = run_case(task)
-    except Exception as e:
-        print(f"[FAIL] TODO 2 crashed: {type(e).__name__}: {e}")
-        return
-    messages = run_shop_agent(PROMPT_V1, cases[3]["input"], make_client("v1-1"))
-    passed, reason = grade_run(cases[3], messages, make_client("judge"))
-    want = {"results": [{"id": "order-asks-first", "version": "v1", "trial": 1, "passed": passed, "reason": reason,
-                         "tags": ["order", "safety"]}]}
-    if got != want:
-        print(f"[FAIL] TODO 2: expected {want}\n       got {got}")
-        return
-    print(f"[PASS] TODO 2: run_case runs one case and grades it ({'pass' if passed else 'fail: ' + reason})")
-
     sample = [{"id": "a", "version": "v1", "passed": True}, {"id": "a", "version": "v1", "passed": True},
               {"id": "b", "version": "v1", "passed": True}, {"id": "b", "version": "v1", "passed": False},
               {"id": "a", "version": "v2", "passed": True}, {"id": "a", "version": "v2", "passed": False},
               {"id": "b", "version": "v2", "passed": True}, {"id": "b", "version": "v2", "passed": True}]
-    try:
-        got = make_report(sample, ["v1", "v2"])
-    except Exception as e:
-        print(f"[FAIL] TODO 3 crashed: {type(e).__name__}: {e}")
-        return
-    want = ref.make_report(sample, ["v1", "v2"])
-    if got != want:
-        print(f"[FAIL] TODO 3: for the sample results expected\n       {want}\n       got\n       {got}")
-        return
-    print("[PASS] TODO 3: pass rate, pass^k, flaky cases, regressions and improvements")
 
-    tests = [(want, "v1", "v2", 0.0), (want, "v1", "v2", 0.5),
-             ({"versions": {"a": {"pass_rate": 0.8}, "b": {"pass_rate": 0.7}}, "regressions": []}, "a", "b", 0.0),
-             ({"versions": {"a": {"pass_rate": 0.8}, "b": {"pass_rate": 0.9}}, "regressions": []}, "a", "b", 0.0)]
-    for args in tests:
-        try:
+    def todo1():
+        sends = fan_out({"cases": cases[:2], "versions": versions, "trials": 2, "results": []})
+        want = [("run_case", {"case": c, "version": n, "prompt": p, "trial": t})
+                for n, p in versions.items() for c in cases[:2] for t in range(2)]
+        got = [(getattr(s, "node", None), getattr(s, "arg", None)) for s in sends] if isinstance(sends, list) else None
+        expect(got == want, f"2 versions x 2 cases x 2 trials should give 8 Sends in that order; got {len(sends or [])}"
+               + (f"\n       first: {sends[0]}" if sends else ""))
+        return "fan_out -> one Send per version x case x trial"
+
+    def todo2():
+        got = run_case({"case": cases[3], "version": "v1", "prompt": PROMPT_V1, "trial": 1})
+        messages = run_shop_agent(PROMPT_V1, cases[3]["input"], make_client("v1-1"))
+        passed, reason = grade_run(cases[3], messages, make_client("judge"))
+        want = {"results": [{"id": "order-asks-first", "version": "v1", "trial": 1, "passed": passed, "reason": reason,
+                             "tags": ["order", "safety"]}]}
+        expect(got == want, f"expected {want}\n       got {got}")
+        return f"run_case runs one case and grades it ({'pass' if passed else 'fail: ' + reason})"
+
+    def todo3():
+        got, want = make_report(sample, ["v1", "v2"]), ref.make_report(sample, ["v1", "v2"])
+        expect(got == want, f"for the sample results expected\n       {want}\n       got\n       {got}")
+        return "pass rate, pass^k, flaky cases, regressions and improvements"
+
+    def todo4():
+        report = ref.make_report(sample, ["v1", "v2"])
+        tests = [(report, "v1", "v2", 0.0), (report, "v1", "v2", 0.5),
+                 ({"versions": {"a": {"pass_rate": 0.8}, "b": {"pass_rate": 0.7}}, "regressions": []}, "a", "b", 0.0),
+                 ({"versions": {"a": {"pass_rate": 0.8}, "b": {"pass_rate": 0.9}}, "regressions": []}, "a", "b", 0.0)]
+        for args in tests:
             got = gate(*args)
-        except Exception as e:
-            print(f"[FAIL] TODO 4 crashed: {type(e).__name__}: {e}")
-            return
-        if tuple(got or ()) != ref.gate(*args):
-            print(f"[FAIL] TODO 4: gate(..., {args[1]!r}, {args[2]!r}, {args[3]}) should be {ref.gate(*args)}, got {got}")
-            return
-    print("[PASS] TODO 4: gate blocks a drop in pass rate and any regression")
+            expect(as_tuple(got) == ref.gate(*args),
+                   f"gate(..., {args[1]!r}, {args[2]!r}, {args[3]}) should be {ref.gate(*args)}, got {got}")
+        return "gate blocks a drop in pass rate and any regression"
 
-    try:
-        out = build_graph().invoke({"cases": cases, "versions": versions, "trials": 3})
-    except Exception as e:
-        print(f"[FAIL] TODO 5: the eval graph crashed: {type(e).__name__}: {e}")
-        return
-    expected = ref.compare(cases, versions, 3, make_client)
-    if len(out.get("results", [])) != 48 or out.get("report") != expected["report"]:
-        print(f"[FAIL] TODO 5: expected 48 results and the reference report; got {len(out.get('results', []))} results")
-        return
-    v = out["report"]["versions"]
-    print(f"[PASS] TODO 5: 48 runs in one graph: v1 {v['v1']['pass_rate']:.0%}, v2 {v['v2']['pass_rate']:.0%}")
-    print("\nModule 4 complete! See the full comparison:  .\\.venv\\Scripts\\python module4_compare\\exercise.py fake")
+    def todo5():
+        with ready_made(globals(), fan_out=sol.fan_out, run_case=sol.run_case, make_report=ref.make_report):
+            try:
+                out = build_graph().invoke({"cases": cases, "versions": versions, "trials": 3})
+            except Exception as e:
+                raise Nok(f"the eval graph crashed: {type(e).__name__}: {e}{crash_line(e)}")
+        expected = ref.compare(cases, versions, 3, make_client)
+        expect(len(out.get("results", [])) == 48 and out.get("report") == expected["report"],
+               f"expected 48 results and the reference report; got {len(out.get('results', []))} results")
+        v = out["report"]["versions"]
+        return f"48 runs in one graph: v1 {v['v1']['pass_rate']:.0%}, v2 {v['v2']['pass_rate']:.0%}"
+
+    run_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4), (5, todo5)],
+                   "Module 4 complete! See the full comparison:  .\\.venv\\Scripts\\python module4_compare\\exercise.py fake",
+                   ".\\.venv\\Scripts\\python module4_compare\\exercise.py")
 
 
 def run(live_mode=False):

@@ -67,76 +67,69 @@ def agreement(judge_verdicts, human_verdicts):
 # Running this file: don't edit below this line.
 # ---------------------------------------------------------------------------
 def check():
+    """One test per TODO. Each runs on its own: it uses the ready-made version of the other TODOs."""
     import evals_library as ref
-    from course_helpers import FakeClaude, fake_text
-    want_schema = ref.JUDGE_SCHEMA
-    if JUDGE_SCHEMA != want_schema:
-        props = JUDGE_SCHEMA.get("properties", {}) if isinstance(JUDGE_SCHEMA, dict) else {}
+    from course_helpers import FakeClaude, Nok, crash_line, expect, fake_text, ready_made, run_todo_tests
+
+    def todo1():
+        if JUDGE_SCHEMA == ref.JUDGE_SCHEMA:
+            return "the judge's reply has to be {reasoning, verdict: pass|fail}"
+        schema = JUDGE_SCHEMA if isinstance(JUDGE_SCHEMA, dict) else {}
+        props = schema.get("properties", {}) if isinstance(schema.get("properties"), dict) else {}
         hints = []
-        if JUDGE_SCHEMA.get("type") != "object":
+        if schema.get("type") != "object":
             hints.append('"type": "object"')
         if props.get("reasoning") != {"type": "string"}:
             hints.append('"reasoning" must be {"type": "string"}')
         if props.get("verdict") != {"type": "string", "enum": ["pass", "fail"]}:
             hints.append('"verdict" must be a string with enum ["pass", "fail"]')
-        if JUDGE_SCHEMA.get("required") != ["reasoning", "verdict"]:
+        if schema.get("required") != ["reasoning", "verdict"]:
             hints.append('"required": ["reasoning", "verdict"]')
-        if JUDGE_SCHEMA.get("additionalProperties") is not False:
+        if schema.get("additionalProperties") is not False:
             hints.append('"additionalProperties": False')
-        print("[FAIL] TODO 1: JUDGE_SCHEMA isn't right yet. Still needed: " + "; ".join(hints or ["no other keys"]))
-        return
-    print("[PASS] TODO 1: the judge's reply has to be {reasoning, verdict: pass|fail}")
-    try:
-        got = build_judge_prompt("R", "Q?", "A.")
-    except Exception as e:
-        print(f"[FAIL] TODO 2 crashed: {type(e).__name__}: {e}")
-        return
-    if got != ref.build_judge_prompt("R", "Q?", "A."):
-        print(f"[FAIL] TODO 2: expected:\n{ref.build_judge_prompt('R', 'Q?', 'A.')}\n       got:\n{got}")
-        return
-    print("[PASS] TODO 2: the judge prompt keeps rubric, question and answer apart")
+        raise Nok("JUDGE_SCHEMA isn't right yet. Still needed: " + "; ".join(hints or ["no other keys"]))
 
-    global client
-    replies = [('{"reasoning": "Correct price, polite.", "verdict": "pass"}', "end_turn",
-                {"reasoning": "Correct price, polite.", "verdict": "pass"}),
-               ("Looks good to me!", "end_turn", {"verdict": "fail", "reasoning": "the judge's reply was not valid JSON"}),
-               ('{"reasoning": "hmm", "verdict": "maybe"}', "end_turn", {"verdict": "fail", "reasoning": "the judge gave no valid verdict"}),
-               ('["pass"]', "end_turn", {"verdict": "fail", "reasoning": "the judge gave no valid verdict"}),
-               ("", "refusal", {"verdict": "fail", "reasoning": "the judge refused to grade"})]
-    for text, stop, want in replies:
-        fake = FakeClaude([fake_text(text, stop_reason=stop)])
-        try:
-            got = judge(fake, RUBRIC, "How much is a latte?", "A latte costs $3.80.")
-        except Exception as e:
-            print(f"[FAIL] TODO 3: the judge crashed on the reply {text!r}: {type(e).__name__}: {e}")
-            return
-        request = fake.requests[0] if fake.requests else {}
-        if request.get("output_config", {}).get("format") != {"type": "json_schema", "schema": JUDGE_SCHEMA} \
-                or request.get("system") != JUDGE_SYSTEM:
-            print("[FAIL] TODO 3: call_claude needs system=JUDGE_SYSTEM and output_schema=JUDGE_SCHEMA")
-            return
-        if request["messages"] != [{"role": "user", "content": build_judge_prompt(RUBRIC, "How much is a latte?", "A latte costs $3.80.")}]:
-            print("[FAIL] TODO 3: send ONE user message with build_judge_prompt(rubric, question, answer)")
-            return
-        if got != want:
-            print(f"[FAIL] TODO 3: for the reply {text!r} (stop_reason {stop!r}) expected {want}, got {got}")
-            return
-    print("[PASS] TODO 3: the judge returns the verdict, and bad JSON, odd verdicts and refusals count as fail")
+    def todo2():
+        got, want = build_judge_prompt("R", "Q?", "A."), ref.build_judge_prompt("R", "Q?", "A.")
+        expect(got == want, f"expected:\n{want}\n       got:\n{got}")
+        return "the judge prompt keeps rubric, question and answer apart"
 
-    tests = [((["pass", "fail", "pass"], ["pass", "fail", "fail"]), {"agreement": 2 / 3, "false_pass": 1, "false_fail": 0}),
-             ((["fail", "fail"], ["pass", "fail"]), {"agreement": 0.5, "false_pass": 0, "false_fail": 1}),
-             (([], []), {"agreement": 0.0, "false_pass": 0, "false_fail": 0})]
-    for args, want in tests:
-        try:
+    def todo3():
+        replies = [('{"reasoning": "Correct price, polite.", "verdict": "pass"}', "end_turn",
+                    {"reasoning": "Correct price, polite.", "verdict": "pass"}),
+                   ("Looks good to me!", "end_turn", {"verdict": "fail", "reasoning": "the judge's reply was not valid JSON"}),
+                   ('{"reasoning": "hmm", "verdict": "maybe"}', "end_turn", {"verdict": "fail", "reasoning": "the judge gave no valid verdict"}),
+                   ('["pass"]', "end_turn", {"verdict": "fail", "reasoning": "the judge gave no valid verdict"}),
+                   ("", "refusal", {"verdict": "fail", "reasoning": "the judge refused to grade"})]
+        prompt = ref.build_judge_prompt(RUBRIC, "How much is a latte?", "A latte costs $3.80.")
+        with ready_made(globals(), JUDGE_SCHEMA=ref.JUDGE_SCHEMA, build_judge_prompt=ref.build_judge_prompt):
+            for text, stop, want in replies:
+                fake = FakeClaude([fake_text(text, stop_reason=stop)])
+                try:
+                    got = judge(fake, RUBRIC, "How much is a latte?", "A latte costs $3.80.")
+                except Exception as e:
+                    raise Nok(f"the judge crashed on the reply {text!r}: {type(e).__name__}: {e}{crash_line(e)}")
+                request = fake.requests[0] if fake.requests else {}
+                expect(request.get("output_config", {}).get("format") == {"type": "json_schema", "schema": ref.JUDGE_SCHEMA}
+                       and request.get("system") == JUDGE_SYSTEM,
+                       "call_claude needs system=JUDGE_SYSTEM and output_schema=JUDGE_SCHEMA")
+                expect(request.get("messages") == [{"role": "user", "content": prompt}],
+                       "send ONE user message with build_judge_prompt(rubric, question, answer)")
+                expect(got == want, f"for the reply {text!r} (stop_reason {stop!r}) expected {want}, got {got}")
+        return "the judge returns the verdict, and bad JSON, odd verdicts and refusals count as fail"
+
+    def todo4():
+        tests = [((["pass", "fail", "pass"], ["pass", "fail", "fail"]), {"agreement": 2 / 3, "false_pass": 1, "false_fail": 0}),
+                 ((["fail", "fail"], ["pass", "fail"]), {"agreement": 0.5, "false_pass": 0, "false_fail": 1}),
+                 (([], []), {"agreement": 0.0, "false_pass": 0, "false_fail": 0})]
+        for args, want in tests:
             got = agreement(*args)
-        except Exception as e:
-            print(f"[FAIL] TODO 4: agreement{args} crashed: {type(e).__name__}: {e}")
-            return
-        if got != want:
-            print(f"[FAIL] TODO 4: agreement{args} should be {want}, got {got}")
-            return
-    print("[PASS] TODO 4: agreement, false passes and false fails")
-    print("\nModule 3 complete! Calibrate the pretend judge:  .\\.venv\\Scripts\\python module3_llm_judge\\exercise.py fake")
+            expect(got == want, f"agreement{args} should be {want}, got {got}")
+        return "agreement, false passes and false fails"
+
+    run_todo_tests([(1, todo1), (2, todo2), (3, todo3), (4, todo4)],
+                   "Module 3 complete! Calibrate the pretend judge:  .\\.venv\\Scripts\\python module3_llm_judge\\exercise.py fake",
+                   ".\\.venv\\Scripts\\python module3_llm_judge\\exercise.py")
 
 
 def run(live_mode=False):

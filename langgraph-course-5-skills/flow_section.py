@@ -50,10 +50,10 @@ def run_status(modules):
             results[folder] = {"status": "error", "passed": 0, "failed": 0, "next": "The self-check didn't finish (an endless loop?)"}
             continue
         passed = len(re.findall(r"\[PASS\]", text))
-        fails = [l.strip() for l in text.splitlines() if "[FAIL]" in l]
+        fails = [l.strip() for l in text.splitlines() if "[FAIL]" in l or "[NOK]" in l]
         if fails:
             status = "progress" if passed else "todo"
-            nxt = fails[0].replace("[FAIL]", "").strip()
+            nxt = fails[0].replace("[FAIL]", "").replace("[NOK]", "").strip()
         elif passed and "Traceback" not in out.stdout:
             status, nxt = "done", ""
         else:
